@@ -1,0 +1,223 @@
+import fs from "node:fs";
+import {
+  AgentWorkflowRunner,
+  OmegaRuntime,
+  ToolRegistry,
+  defineWorkflow,
+  inputStep,
+  outputStep,
+  tool,
+  toolStep
+} from "@future-agi/omega-core";
+import { GitHubClient } from "../github/gh.js";
+import { parseWorkflows } from "../scout/parseWorkflows.js";
+import { ImageShiftManifest, ScoredJob, scoreJobRisk, sortScoredJobs } from "../scout/scoreRisk.js";
+import { CheckpointStore, omegaCheckpointSaver } from "../store/checkpointStore.js";
+import { Ledger } from "../store/ledger.js";
+
+export interface ScoutWorkflowInput {
+  repo: string;
+  ref: string;
+  manifestPath: string;
+}
+
+export function createScoutTools({ gh, ledger }: { gh: GitHubClient; ledger: Ledger }) {
+  const fetchWorkflows = tool({
+    name: "fetch_workflows",
+    description: "Fetch all GitHub Actions workflow files for a repository",
+    inputSchema: { repo: "string", ref: "string" },
+    execute: async (input: any) => {
+      const repo = String(input.repo);
+      const ref = String(input.ref);
+      ledger.append("fetch_workflows", "started", { repo, ref });
+      const files = await gh.listWorkflowFiles(repo, ref);
+      ledger.append("fetch_workflows", "completed", { fileCount: files.length });
+      return { files } as any;
+    }
+  });
+
+  const loadManifest = tool({
+    name: "load_manifest",
+    description: "Load image shift manifest from JSON file",
+    inputSchema: { manifestPath: "string" },
+    execute: (input: any) => {
+      const manifestPath = String(input.manifestPath);
+      ledger.append("load_manifest", "started", { manifestPath });
+      const raw = fs.readFileSync(manifestPath, "utf8");
+      const manifest = JSON.parse(raw) as ImageShiftManifest;
+      ledger.append("load_manifest", "completed", { from: manifest.from, to: manifest.to, changesCount: manifest.changes.length });
+      return { manifest } as any;
+    }
+  });
+
+  const scoreJobs = tool({
+    name: "score_jobs",
+    description: "Parse workflows and score job risk against manifest",
+    inputSchema: { files: "any", manifest: "any" },
+    execute: (input: any) => {
+      const files = input.files;
+      const manifest = input.manifest as ImageShiftManifest;
+      ledger.append("score_jobs", "started", { fileCount: Array.isArray(files) ? files.length : 0 });
+      const parsedWorkflows = parseWorkflows(Array.isArray(files) ? files : []);
+      const scoredJobs: ScoredJob[] = [];
+      for (const workflow of parsedWorkflows) {
+        for (const job of workflow.jobs) {
+          scoredJobs.push(scoreJobRisk(job, manifest));
+        }
+      }
+      const sorted = sortScoredJobs(scoredJobs);
+      ledger.append("score_jobs", "completed", {
+        totalJobs: sorted.length,
+        highRisk: sorted.filter((j) => j.risk === "high").length
+      });
+      return { scoredJobs: sorted } as any;
+    }
+  });
+
+  return [fetchWorkflows, loadManifest, scoreJobs];
+}
+
+export function buildScoutWorkflow() {
+  return defineWorkflow({
+    id: "scout-workflow",
+    name: "Scout Workflow",
+    steps: [
+      inputStep(),
+      toolStep("fetch_workflows", "fetch_workflows", {
+        arguments: { repo: "{{input.repo}}", ref: "{{input.ref}}" }
+      }),
+      toolStep("load_manifest", "load_manifest", {
+        arguments: { manifestPath: "{{input.manifestPath}}" }
+      }),
+      toolStep("score_jobs", "score_jobs", {
+        arguments: {
+          files: "{{nodes.fetch_workflows.content.files}}",
+          manifest: "{{nodes.load_manifest.content.manifest}}"
+        }
+      }),
+      outputStep("output", { inputFrom: "nodes.score_jobs.content" })
+    ]
+  }).workflow;
+}
+
+export interface RunScoutWorkflowOptions {
+  repo: string;
+  ref?: string;
+  manifestPath?: string;
+  gh: GitHubClient;
+  store: CheckpointStore;
+  runId?: string;
+  runsDir?: string;
+}
+
+function extractScoredJobs(output: any): ScoredJob[] {
+  if (Array.isArray(output)) {
+    return output as ScoredJob[];
+  }
+  if (output && Array.isArray(output.scoredJobs)) {
+    return output.scoredJobs as ScoredJob[];
+  }
+  return [];
+}
+
+export async function runScoutWorkflow({
+  repo,
+  ref = "main",
+  manifestPath = "data/image-shifts/ubuntu-24.04_to_ubuntu-26.04.json",
+  gh,
+  store,
+  runId,
+  runsDir = "runs"
+}: RunScoutWorkflowOptions) {
+  const actualRunId = runId ?? `scout-${Date.now()}`;
+  const ledger = new Ledger({ runId: actualRunId, runsDir });
+  ledger.append("workflow", "started", { repo, ref, manifestPath });
+
+  const toolsList = createScoutTools({ gh, ledger });
+  const toolRegistry = new ToolRegistry();
+  for (const t of toolsList) {
+    toolRegistry.register(t);
+  }
+
+  const runtime = new OmegaRuntime({ tools: toolRegistry });
+  const saver = omegaCheckpointSaver(store, actualRunId);
+  const onEvent = (event: any) => {
+    if (event?.kind) {
+      ledger.append("omega", event.kind, { superstep: event.superstep, nodeId: event.nodeId });
+    }
+    saver(event);
+  };
+
+  const runner = new AgentWorkflowRunner({ runtime, onEvent });
+  const workflow = buildScoutWorkflow();
+
+  const result = await runner.run(workflow, {
+    input: { repo, ref, manifestPath }
+  });
+
+  ledger.append("workflow", "completed", { status: result.status });
+  const scoredJobs = extractScoredJobs(result.output);
+
+  return {
+    runId: actualRunId,
+    status: result.status,
+    scoredJobs,
+    result
+  };
+}
+
+export interface ResumeScoutWorkflowOptions {
+  runId: string;
+  gh: GitHubClient;
+  store: CheckpointStore;
+  runsDir?: string;
+}
+
+export async function resumeScoutWorkflow({
+  runId,
+  gh,
+  store,
+  runsDir = "runs"
+}: ResumeScoutWorkflowOptions) {
+  const savedData = store.load(runId);
+  if (!savedData || !savedData.checkpoint) {
+    throw new Error(`No saved checkpoint found for runId '${runId}'`);
+  }
+
+  const ledger = new Ledger({ runId, runsDir });
+  ledger.append("workflow", "resumed", { superstep: savedData.checkpoint.superstep });
+
+  const toolsList = createScoutTools({ gh, ledger });
+  const toolRegistry = new ToolRegistry();
+  for (const t of toolsList) {
+    toolRegistry.register(t);
+  }
+
+  const runtime = new OmegaRuntime({ tools: toolRegistry });
+  const saver = omegaCheckpointSaver(store, runId);
+  const onEvent = (event: any) => {
+    if (event?.kind) {
+      ledger.append("omega", event.kind, { superstep: event.superstep, nodeId: event.nodeId });
+    }
+    saver(event);
+  };
+
+  const runner = new AgentWorkflowRunner({ runtime, onEvent });
+  const workflow = buildScoutWorkflow();
+
+  const result = await runner.resume(
+    workflow,
+    { input: savedData.checkpoint.state.input },
+    { checkpoint: savedData.checkpoint }
+  );
+
+  ledger.append("workflow", "completed", { status: result.status });
+  const scoredJobs = extractScoredJobs(result.output);
+
+  return {
+    runId,
+    status: result.status,
+    scoredJobs,
+    result
+  };
+}
