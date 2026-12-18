@@ -16,12 +16,13 @@ function readEffects(dir: string): Array<{ op: string; ts: number }> {
 
 describe("Crash and Resume Workflow (Recipe 39 style)", () => {
   it("resumes from saved checkpoint without re-running completed steps", async () => {
-    const testDir = path.join(os.tmpdir(), `brownout-crash-test-${Date.now()}`);
+    const runId = `crash-test-${Date.now()}`;
+    const testDir = path.join(os.tmpdir(), `brownout-test-${runId}`);
     const stateDir = path.join(testDir, "state");
     fs.mkdirSync(testDir, { recursive: true });
 
     const childScript = path.join(__dirname, "fixtures/runChild.ts");
-    const child = spawn(process.execPath, ["--import", "tsx", childScript, testDir, "--hang"], {
+    const child = spawn(process.execPath, ["--import", "tsx/esm", childScript, runId, "--hang"], {
       stdio: "ignore"
     });
 

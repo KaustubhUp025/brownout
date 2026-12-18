@@ -1,0 +1,2 @@
+# Saved log excerpt from live canary run in .brownout-state/canary-v2-KaustubhUp025-keep-a-changelog-08d0df5-ubuntu-24.04--ubuntu-26.04/logs/canary-CI-checks-axe.log
+ERROR: Playwright does not support chromium on ubuntu26.04-x64

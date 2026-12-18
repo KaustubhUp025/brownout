@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { CanaryResult } from "./canary/canary.js";
 import { resumeCanaryWorkflow, runCanaryWorkflow } from "./crew/canaryWorkflow.js";
+import { Diagnosis, resumeDiagnoserWorkflow, runDiagnoserWorkflow } from "./crew/diagnoserWorkflow.js";
 import { resumeScoutWorkflow, runScoutWorkflow } from "./crew/scoutWorkflow.js";
 import { GhCliClient } from "./github/gh.js";
 import { ScoredJob } from "./scout/scoreRisk.js";
@@ -84,6 +85,41 @@ function printCanaryTable(result: CanaryResult) {
     );
   }
   console.log("================================\n");
+}
+
+function printDiagnoserTable(diagnoses: Diagnosis[]) {
+  console.log("\n=== Diagnoser Execution Results ===");
+  if (!diagnoses || diagnoses.length === 0) {
+    console.log("No environment regression diagnoses.");
+    return;
+  }
+
+  const headers = ["JOB", "COMPONENT", "KIND", "METHOD", "CONFIDENCE", "FIX SURFACE"];
+  console.log(
+    `${headers[0].padEnd(15)} | ${headers[1].padEnd(15)} | ${headers[2].padEnd(15)} | ${headers[3].padEnd(10)} | ${headers[4].padEnd(10)} | ${headers[5]}`
+  );
+  console.log("-".repeat(110));
+
+  for (const diag of diagnoses) {
+    const safeJob = sanitizeTerminalOutput(diag.job);
+    const safeComp = sanitizeTerminalOutput(diag.component);
+    const safeKind = sanitizeTerminalOutput(diag.kind);
+    const safeMethod = sanitizeTerminalOutput(diag.method);
+    const confStr = `${diag.confidence}`;
+    const fixCount = `${diag.fixSurface.length} refs`;
+
+    console.log(
+      `${safeJob.padEnd(15)} | ${safeComp.padEnd(15)} | ${safeKind.padEnd(15)} | ${safeMethod.padEnd(10)} | ${confStr.padEnd(10)} | ${fixCount}`
+    );
+  }
+  console.log("===================================\n");
+
+  for (const diag of diagnoses) {
+    if (diag.markdownSummary) {
+      console.log(diag.markdownSummary);
+      console.log();
+    }
+  }
 }
 
 export async function main() {
@@ -222,6 +258,15 @@ export async function main() {
         });
         printCanaryTable(result.result);
         console.log(`Resumed canary run ${sanitizeTerminalOutput(runId)} completed with status: ${result.status}`);
+      } else if (runId.startsWith("diagnoser:") || (inputState && typeof inputState.canaryPath === "string")) {
+        const result = await resumeDiagnoserWorkflow({
+          runKey: runId,
+          gh,
+          store,
+          runsDir
+        });
+        printDiagnoserTable(result.diagnoses);
+        console.log(`Resumed diagnoser run ${sanitizeTerminalOutput(runId)} completed with status: ${result.status}`);
       } else {
         const result = await resumeScoutWorkflow({
           runId,
@@ -237,10 +282,38 @@ export async function main() {
       console.error(`Resume failed: ${sanitizeTerminalOutput(msg)}`);
       process.exit(1);
     }
+  } else if (command === "diagnose") {
+    const canaryPath = options.canary;
+    if (!canaryPath) {
+      console.error("Error: --canary <path-to-canary-result.json> is required for diagnose command.");
+      process.exit(1);
+    }
+    const method = (options.method === "llm" ? "llm" : "auto") as "auto" | "llm";
+    const manifestPath = options.manifest || "data/image-shifts/ubuntu-24.04_to_ubuntu-26.04.json";
+
+    console.log(`Running diagnoser workflow for ${sanitizeTerminalOutput(canaryPath)} (method: ${method})...`);
+
+    try {
+      const outcome = await runDiagnoserWorkflow({
+        canaryPath,
+        method,
+        manifestPath,
+        gh,
+        store,
+        runsDir
+      });
+
+      printDiagnoserTable(outcome.diagnoses);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.error(`Diagnose failed: ${sanitizeTerminalOutput(msg)}`);
+      process.exit(1);
+    }
   } else {
     console.log("Usage:");
     console.log("  brownout scout --repo <owner/name> [--ref main] [--manifest <file>]");
     console.log("  brownout canary --repo <owner/name> --to <label> [--from <label>] [--poll-seconds 30] [--timeout-minutes 90]");
+    console.log("  brownout diagnose --canary <path-to-canary-result.json> [--method auto|llm]");
     console.log("  brownout resume --run <runId>");
     process.exit(command ? 1 : 0);
   }

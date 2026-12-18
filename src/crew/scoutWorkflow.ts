@@ -10,7 +10,7 @@ import {
   tool,
   toolStep
 } from "@future-agi/omega-core";
-import { GitHubClient } from "../github/gh.js";
+import { GitHubClient, WorkflowFile } from "../github/gh.js";
 import { parseWorkflows } from "../scout/parseWorkflows.js";
 import { ImageShiftManifest, ScoredJob, scoreJobRisk, sortScoredJobs } from "../scout/scoreRisk.js";
 import { CheckpointStore, OmegaEvent, omegaCheckpointSaver } from "../store/checkpointStore.js";
@@ -68,7 +68,7 @@ export function createScoutTools({ gh, ledger, onToolStart }: CreateScoutToolsOp
     description: "Parse workflows and score job risk against manifest",
     inputSchema: { files: "array", manifest: "object" },
     execute: async (input: Record<string, unknown>) => {
-      const files = input.files as any;
+      const files = input.files as WorkflowFile[] | undefined;
       const manifest = input.manifest as ImageShiftManifest;
       ledger.append("score_jobs", "started", { fileCount: Array.isArray(files) ? files.length : 0 });
       if (onToolStart) {

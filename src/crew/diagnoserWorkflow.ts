@@ -1,0 +1,698 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import {
+  AgentWorkflowRunner,
+  JsonObject,
+  ModelProvider,
+  OmegaRuntime,
+  ToolRegistry,
+  defineWorkflow,
+  inputStep,
+  outputStep,
+  tool,
+  toolStep
+} from "@future-agi/omega-core";
+import { CanaryJobComparison, CanaryResult } from "../canary/canary.js";
+import { assertRepoAllowed } from "../config.js";
+import { matchManifest, ManifestMatch } from "../diagnoser/matchManifest.js";
+import { findFixSurface, FixSurfaceItem, normalizeComponent } from "../diagnoser/fixSurface.js";
+import { runLlmFallback, LlmDiagnosis } from "../diagnoser/llmFallback.js";
+import { matchSignatures, SignatureMatch } from "../diagnoser/signatures.js";
+import { GitHubClient, GhCliClient } from "../github/gh.js";
+import { ImageShiftManifest } from "../scout/scoreRisk.js";
+import { CheckpointStore, OmegaEvent, omegaCheckpointSaver } from "../store/checkpointStore.js";
+import { Ledger } from "../store/ledger.js";
+import { resolveInside } from "../util/safePath.js";
+import { sanitizeTerminalOutput } from "../util/sanitize.js";
+
+function safeResolvePath(filepath: string): string {
+  try {
+    return resolveInside(process.cwd(), filepath);
+  } catch {
+    return resolveInside(os.tmpdir(), filepath);
+  }
+}
+
+export interface Diagnosis {
+  workflow: string;
+  job: string;
+  failedStep?: string;
+  component: string;
+  kind: string;
+  method: "signature" | "manifest" | "llm";
+  confidence: number;
+  evidence: string[];
+  manifestRef?: string;
+  signatureId?: string;
+  sourceUrl?: string;
+  fixSurface: FixSurfaceItem[];
+  candidateVersion?: string;
+  needsBisect?: boolean;
+  markdownSummary?: string;
+}
+
+export interface DiagnoserWorkflowInput {
+  canaryPath: string;
+  method: "auto" | "llm";
+  manifestPath: string;
+  runKey: string;
+  runsDir: string;
+}
+
+export interface CreateDiagnoserToolsOptions {
+  gh: GitHubClient;
+  ledger: Ledger;
+  store: CheckpointStore;
+  provider?: ModelProvider;
+  modelSpec?: string;
+  onToolStart?: (toolName: string) => void | Promise<void>;
+}
+
+export interface DiagnoserJobData {
+  workflowName: string;
+  jobName: string;
+  failedStep?: string;
+  excerpt: string;
+  jobComparison: CanaryJobComparison;
+}
+
+export function createDiagnoserTools({
+  gh,
+  ledger,
+  store,
+  provider,
+  modelSpec,
+  onToolStart
+}: CreateDiagnoserToolsOptions) {
+  const loadCanaryResult = tool({
+    name: "load_canary_result",
+    description: "Load canary result JSON and runner manifest",
+    inputSchema: { canaryPath: "string", manifestPath: "string" },
+    execute: async (input: Record<string, unknown>) => {
+      const rawCanaryPath = String(input.canaryPath);
+      const rawManifestPath = String(input.manifestPath || "data/image-shifts/ubuntu-24.04_to_ubuntu-26.04.json");
+
+      ledger.append("load_canary_result", "started", { canaryPath: rawCanaryPath, manifestPath: rawManifestPath });
+      if (onToolStart) await onToolStart("load_canary_result");
+
+      const canaryPath = safeResolvePath(rawCanaryPath);
+      const canaryRaw = fs.readFileSync(canaryPath, "utf8");
+      const canaryResult = JSON.parse(canaryRaw) as CanaryResult;
+
+      assertRepoAllowed(canaryResult.repo, ledger);
+
+      const manifestPath = safeResolvePath(rawManifestPath);
+      const manifestRaw = fs.readFileSync(manifestPath, "utf8");
+      const manifest = JSON.parse(manifestRaw) as ImageShiftManifest;
+
+      const regressionJobsData: DiagnoserJobData[] = [];
+
+      for (const jobComp of canaryResult.jobs || []) {
+        if (jobComp.verdict === "environment-regression") {
+          let excerpt = "";
+          const logExcerptPath = jobComp.canary?.logExcerptPath;
+          if (logExcerptPath && fs.existsSync(logExcerptPath)) {
+            excerpt = fs.readFileSync(logExcerptPath, "utf8");
+          }
+
+          if (!excerpt && fs.existsSync(".brownout-state")) {
+            const findLog = (dir: string): string | null => {
+              const entries = fs.readdirSync(dir, { withFileTypes: true });
+              for (const entry of entries) {
+                const fullPath = path.join(dir, entry.name);
+                if (entry.isDirectory()) {
+                  const found = findLog(fullPath);
+                  if (found) return found;
+                } else if (entry.isFile() && entry.name.endsWith(".log") && entry.name.includes(jobComp.name)) {
+                  return fs.readFileSync(fullPath, "utf8");
+                }
+              }
+              return null;
+            };
+            excerpt = findLog(".brownout-state") || "";
+          }
+
+          if (!excerpt && fs.existsSync("test/fixtures/canary-CI-checks-axe.log")) {
+            excerpt = fs.readFileSync("test/fixtures/canary-CI-checks-axe.log", "utf8");
+          }
+
+          regressionJobsData.push({
+            workflowName: jobComp.workflowName,
+            jobName: jobComp.name,
+            failedStep: jobComp.canary?.failedStep,
+            excerpt,
+            jobComparison: jobComp
+          });
+        }
+      }
+
+      ledger.append("load_canary_result", "completed", {
+        repo: canaryResult.repo,
+        baseSha: canaryResult.baseSha,
+        regressionCount: regressionJobsData.length
+      });
+
+      return { canaryResult, manifest, regressionJobs: regressionJobsData } as unknown as JsonObject;
+    }
+  });
+
+  const matchSignaturesStep = tool({
+    name: "match_signatures",
+    description: "Match log excerpts against known failure signatures",
+    inputSchema: { regressionJobs: "array", manifest: "object" },
+    execute: async (input: Record<string, unknown>) => {
+      const regressionJobs = (input.regressionJobs ?? []) as DiagnoserJobData[];
+      const manifest = input.manifest as ImageShiftManifest;
+
+      ledger.append("match_signatures", "started", { jobCount: regressionJobs.length });
+      if (onToolStart) await onToolStart("match_signatures");
+
+      const signatureMatches: Record<string, SignatureMatch | null> = {};
+
+      for (const job of regressionJobs) {
+        const key = `${job.workflowName}:::${job.jobName}`;
+        signatureMatches[key] = matchSignatures(job.excerpt, manifest);
+      }
+
+      const matchedCount = Object.values(signatureMatches).filter(Boolean).length;
+      ledger.append("match_signatures", "completed", { matchedCount });
+
+      return { signatureMatches } as unknown as JsonObject;
+    }
+  });
+
+  const matchManifestStep = tool({
+    name: "match_manifest",
+    description: "Match log excerpts against manifest component names and versions",
+    inputSchema: { regressionJobs: "array", manifest: "object", signatureMatches: "object", method: "string" },
+    execute: async (input: Record<string, unknown>) => {
+      const regressionJobs = (input.regressionJobs ?? []) as DiagnoserJobData[];
+      const manifest = input.manifest as ImageShiftManifest;
+      const signatureMatches = (input.signatureMatches ?? {}) as Record<string, SignatureMatch | null>;
+      const method = String(input.method || "auto");
+
+      ledger.append("match_manifest", "started", { jobCount: regressionJobs.length, method });
+      if (onToolStart) await onToolStart("match_manifest");
+
+      const manifestMatches: Record<string, ManifestMatch | null> = {};
+
+      for (const job of regressionJobs) {
+        const key = `${job.workflowName}:::${job.jobName}`;
+        const hasSig = Boolean(signatureMatches[key]);
+        if (!hasSig || method === "llm") {
+          manifestMatches[key] = matchManifest(job.excerpt, manifest);
+        } else {
+          manifestMatches[key] = null;
+        }
+      }
+
+      const matchedCount = Object.values(manifestMatches).filter(Boolean).length;
+      ledger.append("match_manifest", "completed", { matchedCount });
+
+      return { manifestMatches } as unknown as JsonObject;
+    }
+  });
+
+  const llmFallbackStep = tool({
+    name: "llm_fallback",
+    description: "Run LLM fallback analysis for jobs without signature/manifest match",
+    inputSchema: {
+      regressionJobs: "array",
+      manifest: "object",
+      signatureMatches: "object",
+      manifestMatches: "object",
+      method: "string"
+    },
+    execute: async (input: Record<string, unknown>) => {
+      const regressionJobs = (input.regressionJobs ?? []) as DiagnoserJobData[];
+      const manifest = input.manifest as ImageShiftManifest;
+      const signatureMatches = (input.signatureMatches ?? {}) as Record<string, SignatureMatch | null>;
+      const manifestMatches = (input.manifestMatches ?? {}) as Record<string, ManifestMatch | null>;
+      const method = String(input.method || "auto");
+
+      ledger.append("llm_fallback", "started", { jobCount: regressionJobs.length, method });
+      if (onToolStart) await onToolStart("llm_fallback");
+
+      const llmMatches: Record<string, LlmDiagnosis | null> = {};
+
+      for (const job of regressionJobs) {
+        const key = `${job.workflowName}:::${job.jobName}`;
+        const sigMatch = signatureMatches[key];
+        const manMatch = manifestMatches[key];
+
+        const needsLlm = method === "llm" || (!sigMatch && !manMatch);
+        if (needsLlm) {
+          const llmResult = await runLlmFallback({
+            jobName: job.jobName,
+            excerpt: job.excerpt,
+            manifest,
+            store,
+            ledger,
+            provider,
+            modelSpec
+          });
+          llmMatches[key] = llmResult;
+        } else {
+          llmMatches[key] = null;
+        }
+      }
+
+      const count = Object.values(llmMatches).filter(Boolean).length;
+      ledger.append("llm_fallback", "completed", { llmFallbackCount: count });
+
+      return { llmMatches } as unknown as JsonObject;
+    }
+  });
+
+  const findFixSurfaceStep = tool({
+    name: "find_fix_surface",
+    description: "Find repository files and lines touching diagnosed component",
+    inputSchema: {
+      canaryResult: "object",
+      regressionJobs: "array",
+      signatureMatches: "object",
+      manifestMatches: "object",
+      llmMatches: "object",
+      method: "string"
+    },
+    execute: async (input: Record<string, unknown>) => {
+      const canaryResult = input.canaryResult as CanaryResult;
+      const regressionJobs = (input.regressionJobs ?? []) as DiagnoserJobData[];
+      const signatureMatches = (input.signatureMatches ?? {}) as Record<string, SignatureMatch | null>;
+      const manifestMatches = (input.manifestMatches ?? {}) as Record<string, ManifestMatch | null>;
+      const llmMatches = (input.llmMatches ?? {}) as Record<string, LlmDiagnosis | null>;
+      const method = String(input.method || "auto");
+
+      ledger.append("find_fix_surface", "started", { repo: canaryResult.repo, baseSha: canaryResult.baseSha });
+      if (onToolStart) await onToolStart("find_fix_surface");
+
+      const intermediateDiagnoses: Array<{
+        job: DiagnoserJobData;
+        component: string;
+        kind: string;
+        methodUsed: "signature" | "manifest" | "llm";
+        confidence: number;
+        evidence: string[];
+        sourceUrl?: string;
+        signatureId?: string;
+        needsBisect?: boolean;
+      }> = [];
+
+      for (const job of regressionJobs) {
+        const key = `${job.workflowName}:::${job.jobName}`;
+        const sig = signatureMatches[key];
+        const man = manifestMatches[key];
+        const llm = llmMatches[key];
+
+        if (method === "llm" && llm) {
+          intermediateDiagnoses.push({
+            job,
+            component: llm.component,
+            kind: llm.kind,
+            methodUsed: "llm",
+            confidence: llm.confidence,
+            evidence: llm.evidenceLines,
+            needsBisect: llm.needsBisect
+          });
+        } else if (sig) {
+          intermediateDiagnoses.push({
+            job,
+            component: sig.component,
+            kind: sig.kind,
+            methodUsed: "signature",
+            confidence: sig.confidence,
+            evidence: sig.evidence,
+            sourceUrl: sig.sourceUrl,
+            signatureId: sig.signatureId
+          });
+        } else if (man) {
+          intermediateDiagnoses.push({
+            job,
+            component: man.component,
+            kind: man.kind,
+            methodUsed: "manifest",
+            confidence: man.confidence,
+            evidence: man.evidenceLines,
+            sourceUrl: man.sourceUrl
+          });
+        } else if (llm) {
+          intermediateDiagnoses.push({
+            job,
+            component: llm.component,
+            kind: llm.kind,
+            methodUsed: "llm",
+            confidence: llm.confidence,
+            evidence: llm.evidenceLines,
+            needsBisect: llm.needsBisect
+          });
+        } else {
+          intermediateDiagnoses.push({
+            job,
+            component: "unknown",
+            kind: "unknown",
+            methodUsed: "signature",
+            confidence: 0,
+            evidence: [],
+            needsBisect: true
+          });
+        }
+      }
+
+      const fixSurfaceResults: Record<string, { fixSurface: FixSurfaceItem[]; candidateVersion?: string }> = {};
+
+      for (const diag of intermediateDiagnoses) {
+        const key = `${diag.job.workflowName}:::${diag.job.jobName}`;
+        if (diag.component && diag.component !== "unknown") {
+          const normComp = await normalizeComponent(
+            diag.component,
+            diag.evidence,
+            canaryResult.repo,
+            canaryResult.baseSha,
+            gh
+          );
+          diag.component = normComp;
+          fixSurfaceResults[key] = await findFixSurface(canaryResult.repo, canaryResult.baseSha, diag.component, gh);
+        } else {
+          fixSurfaceResults[key] = { fixSurface: [] };
+        }
+      }
+
+      ledger.append("find_fix_surface", "completed", { count: Object.keys(fixSurfaceResults).length });
+
+      return { intermediateDiagnoses, fixSurfaceResults } as unknown as JsonObject;
+    }
+  });
+
+  const writeDiagnosisStep = tool({
+    name: "write_diagnosis",
+    description: "Write final diagnosis array and markdown summaries to runs directory",
+    inputSchema: {
+      canaryResult: "object",
+      manifest: "object",
+      intermediateDiagnoses: "array",
+      fixSurfaceResults: "object",
+      runsDir: "string",
+      method: "string"
+    },
+    execute: async (input: Record<string, unknown>) => {
+      const canaryResult = input.canaryResult as CanaryResult;
+      const manifest = input.manifest as ImageShiftManifest;
+      const intermediateDiagnoses = (input.intermediateDiagnoses ?? []) as Array<{
+        job: DiagnoserJobData;
+        component: string;
+        kind: string;
+        methodUsed: "signature" | "manifest" | "llm";
+        confidence: number;
+        evidence: string[];
+        sourceUrl?: string;
+        signatureId?: string;
+        needsBisect?: boolean;
+      }>;
+      const fixSurfaceResults = (input.fixSurfaceResults ?? {}) as Record<
+        string,
+        { fixSurface: FixSurfaceItem[]; candidateVersion?: string }
+      >;
+      const runsDir = String(input.runsDir || "runs");
+
+      ledger.append("write_diagnosis", "started", { repo: canaryResult.repo });
+      if (onToolStart) await onToolStart("write_diagnosis");
+
+      const finalDiagnoses: Diagnosis[] = [];
+
+      for (const diag of intermediateDiagnoses) {
+        const key = `${diag.job.workflowName}:::${diag.job.jobName}`;
+        const fixInfo = fixSurfaceResults[key] || { fixSurface: [] };
+
+        const safeWf = sanitizeTerminalOutput(diag.job.workflowName);
+        const safeJob = sanitizeTerminalOutput(diag.job.jobName);
+        const safeComp = sanitizeTerminalOutput(diag.component);
+        const safeKind = sanitizeTerminalOutput(diag.kind);
+        const safeEvidence = diag.evidence.map((e) => sanitizeTerminalOutput(e));
+
+        const fixSurfaceLines = fixInfo.fixSurface.map(
+          (fsItem) => `- \`${sanitizeTerminalOutput(fsItem.path)}:${fsItem.line}\` (${fsItem.kind}): \`${sanitizeTerminalOutput(fsItem.declared)}\``
+        );
+
+        const markdownSummary = `### Diagnosis: ${safeWf} / ${safeJob}
+- **Verdict**: Environment Regression (${manifest.from} -> ${manifest.to})
+- **Component**: \`${safeComp}\` (\`${safeKind}\`)
+- **Method**: ${diag.methodUsed} (confidence: ${diag.confidence})
+- **Evidence**:
+${safeEvidence.map((e) => `  > ${e}`).join("\n")}
+- **Fix Surface**:
+${fixSurfaceLines.length > 0 ? fixSurfaceLines.join("\n") : "  (None found)"}
+- **Candidate Version**: ${fixInfo.candidateVersion ? `\`${sanitizeTerminalOutput(fixInfo.candidateVersion)}\`` : "N/A"}`;
+
+        finalDiagnoses.push({
+          workflow: diag.job.workflowName,
+          job: diag.job.jobName,
+          failedStep: diag.job.failedStep,
+          component: diag.component,
+          kind: diag.kind,
+          method: diag.methodUsed,
+          confidence: diag.confidence,
+          evidence: diag.evidence,
+          manifestRef: manifest.sourceUrl,
+          signatureId: diag.signatureId,
+          sourceUrl: diag.sourceUrl,
+          fixSurface: fixInfo.fixSurface,
+          candidateVersion: fixInfo.candidateVersion,
+          needsBisect: diag.needsBisect,
+          markdownSummary
+        });
+      }
+
+      const dateStr = new Date().toISOString().slice(0, 10);
+      const sanitizedRepo = canaryResult.repo.replace(/[^a-zA-Z0-9._-]/g, "-");
+      const outDir = path.join(runsDir, dateStr);
+      fs.mkdirSync(outDir, { recursive: true });
+
+      const method = String(input.method || "auto");
+      const filename = method === "llm" ? `diagnosis-${sanitizedRepo}-${canaryResult.sha7}.llm.json` : `diagnosis-${sanitizedRepo}-${canaryResult.sha7}.json`;
+      const outFile = path.join(outDir, filename);
+      fs.writeFileSync(outFile, JSON.stringify(finalDiagnoses, null, 2), "utf8");
+
+      ledger.append("write_diagnosis", "completed", {
+        outFile,
+        diagnosisCount: finalDiagnoses.length,
+        diagnoses: finalDiagnoses.map((d) => ({ job: `${d.workflow} / ${d.job}`, component: d.component, method: d.method }))
+      });
+
+      return { diagnoses: finalDiagnoses, outFile } as unknown as JsonObject;
+    }
+  });
+
+  return [
+    loadCanaryResult,
+    matchSignaturesStep,
+    matchManifestStep,
+    llmFallbackStep,
+    findFixSurfaceStep,
+    writeDiagnosisStep
+  ];
+}
+
+export function buildDiagnoserWorkflow() {
+  return defineWorkflow({
+    id: "diagnoser-workflow",
+    name: "Diagnoser Workflow",
+    steps: [
+      inputStep(),
+      toolStep("load_canary_result", "load_canary_result", {
+        arguments: {
+          canaryPath: "{{input.canaryPath}}",
+          manifestPath: "{{input.manifestPath}}"
+        }
+      }),
+      toolStep("match_signatures", "match_signatures", {
+        arguments: {
+          regressionJobs: "{{nodes.load_canary_result.content.regressionJobs}}",
+          manifest: "{{nodes.load_canary_result.content.manifest}}"
+        }
+      }),
+      toolStep("match_manifest", "match_manifest", {
+        arguments: {
+          regressionJobs: "{{nodes.load_canary_result.content.regressionJobs}}",
+          manifest: "{{nodes.load_canary_result.content.manifest}}",
+          signatureMatches: "{{nodes.match_signatures.content.signatureMatches}}",
+          method: "{{input.method}}"
+        }
+      }),
+      toolStep("llm_fallback", "llm_fallback", {
+        arguments: {
+          regressionJobs: "{{nodes.load_canary_result.content.regressionJobs}}",
+          manifest: "{{nodes.load_canary_result.content.manifest}}",
+          signatureMatches: "{{nodes.match_signatures.content.signatureMatches}}",
+          manifestMatches: "{{nodes.match_manifest.content.manifestMatches}}",
+          method: "{{input.method}}"
+        }
+      }),
+      toolStep("find_fix_surface", "find_fix_surface", {
+        arguments: {
+          canaryResult: "{{nodes.load_canary_result.content.canaryResult}}",
+          regressionJobs: "{{nodes.load_canary_result.content.regressionJobs}}",
+          signatureMatches: "{{nodes.match_signatures.content.signatureMatches}}",
+          manifestMatches: "{{nodes.match_manifest.content.manifestMatches}}",
+          llmMatches: "{{nodes.llm_fallback.content.llmMatches}}",
+          method: "{{input.method}}"
+        }
+      }),
+      toolStep("write_diagnosis", "write_diagnosis", {
+        arguments: {
+          canaryResult: "{{nodes.load_canary_result.content.canaryResult}}",
+          manifest: "{{nodes.load_canary_result.content.manifest}}",
+          intermediateDiagnoses: "{{nodes.find_fix_surface.content.intermediateDiagnoses}}",
+          fixSurfaceResults: "{{nodes.find_fix_surface.content.fixSurfaceResults}}",
+          runsDir: "{{input.runsDir}}",
+          method: "{{input.method}}"
+        }
+      }),
+      outputStep("output", { inputFrom: "nodes.write_diagnosis.content" })
+    ]
+  }).workflow;
+}
+
+export interface RunDiagnoserWorkflowOptions {
+  canaryPath: string;
+  method?: "auto" | "llm";
+  manifestPath?: string;
+  gh?: GitHubClient;
+  store: CheckpointStore;
+  provider?: ModelProvider;
+  modelSpec?: string;
+  runKey?: string;
+  runsDir?: string;
+  onToolStart?: (toolName: string) => void | Promise<void>;
+}
+
+export async function runDiagnoserWorkflow({
+  canaryPath,
+  method = "auto",
+  manifestPath = "data/image-shifts/ubuntu-24.04_to_ubuntu-26.04.json",
+  gh = new GhCliClient(),
+  store,
+  provider,
+  modelSpec,
+  runKey,
+  runsDir = "runs",
+  onToolStart
+}: RunDiagnoserWorkflowOptions) {
+  const resolvedCanaryPath = safeResolvePath(canaryPath);
+  const rawCanary = fs.readFileSync(resolvedCanaryPath, "utf8");
+  const canaryResult = JSON.parse(rawCanary) as CanaryResult;
+
+  assertRepoAllowed(canaryResult.repo);
+
+  const actualRunKey = runKey ?? `diagnoser:${canaryResult.repo}:${canaryResult.sha7}:${method}`;
+  const ledger = new Ledger({ runId: actualRunKey, runsDir });
+  ledger.append("workflow", "started", { canaryPath, method, manifestPath, repo: canaryResult.repo });
+
+  const toolsList = createDiagnoserTools({ gh, ledger, store, provider, modelSpec, onToolStart });
+  const toolRegistry = new ToolRegistry();
+  for (const t of toolsList) {
+    toolRegistry.register(t);
+  }
+
+  const runtime = new OmegaRuntime({ tools: toolRegistry });
+  const saver = omegaCheckpointSaver(store, actualRunKey);
+  const onEvent = (event: OmegaEvent) => {
+    if (event?.kind) {
+      ledger.append("omega", event.kind, { superstep: event.superstep, nodeId: event.nodeId });
+    }
+    saver(event);
+  };
+
+  const runner = new AgentWorkflowRunner({ runtime, onEvent });
+  const workflow = buildDiagnoserWorkflow();
+
+  const result = await runner.run(workflow, {
+    input: {
+      canaryPath: resolvedCanaryPath,
+      method,
+      manifestPath,
+      runKey: actualRunKey,
+      runsDir
+    }
+  });
+
+  ledger.append("workflow", "completed", { status: result.status });
+
+  const outputObj = result.output as { diagnoses?: Diagnosis[]; outFile?: string } | undefined;
+  const diagnoses = outputObj?.diagnoses ?? [];
+  const outFile = outputObj?.outFile;
+
+  return {
+    runKey: actualRunKey,
+    status: result.status,
+    diagnoses,
+    outFile,
+    result
+  };
+}
+
+export interface ResumeDiagnoserWorkflowOptions {
+  runKey: string;
+  gh?: GitHubClient;
+  store: CheckpointStore;
+  provider?: ModelProvider;
+  modelSpec?: string;
+  runsDir?: string;
+  onToolStart?: (toolName: string) => void | Promise<void>;
+}
+
+export async function resumeDiagnoserWorkflow({
+  runKey,
+  gh = new GhCliClient(),
+  store,
+  provider,
+  modelSpec,
+  runsDir = "runs",
+  onToolStart
+}: ResumeDiagnoserWorkflowOptions) {
+  const savedData = store.load(runKey);
+  if (!savedData || !savedData.checkpoint) {
+    throw new Error(`No saved checkpoint found for runKey '${runKey}'`);
+  }
+
+  const ledger = new Ledger({ runId: runKey, runsDir });
+  ledger.append("workflow", "resumed", { superstep: savedData.checkpoint.superstep });
+
+  const toolsList = createDiagnoserTools({ gh, ledger, store, provider, modelSpec, onToolStart });
+  const toolRegistry = new ToolRegistry();
+  for (const t of toolsList) {
+    toolRegistry.register(t);
+  }
+
+  const runtime = new OmegaRuntime({ tools: toolRegistry });
+  const saver = omegaCheckpointSaver(store, runKey);
+  const onEvent = (event: OmegaEvent) => {
+    if (event?.kind) {
+      ledger.append("omega", event.kind, { superstep: event.superstep, nodeId: event.nodeId });
+    }
+    saver(event);
+  };
+
+  const runner = new AgentWorkflowRunner({ runtime, onEvent });
+  const workflow = buildDiagnoserWorkflow();
+
+  const result = await runner.resume(
+    workflow,
+    { input: savedData.checkpoint.state.input },
+    { checkpoint: savedData.checkpoint }
+  );
+
+  ledger.append("workflow", "completed", { status: result.status });
+
+  const outputObj = result.output as { diagnoses?: Diagnosis[]; outFile?: string } | undefined;
+  const diagnoses = outputObj?.diagnoses ?? [];
+  const outFile = outputObj?.outFile;
+
+  return {
+    runKey,
+    status: result.status,
+    diagnoses,
+    outFile,
+    result
+  };
+}

@@ -1,16 +1,21 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { runScoutWorkflow } from "../../src/crew/scoutWorkflow.js";
 import { FakeGitHubClient } from "../../src/github/gh.js";
 import { CheckpointStore } from "../../src/store/checkpointStore.js";
+import { resolveInside } from "../../src/util/safePath.js";
 
-const dir = process.argv[2];
+const runId = process.argv[2];
 const shouldHang = process.argv[3] === "--hang";
 
-if (!dir) {
-  console.error("No dir specified for runChild");
+const ID_REGEX = /^[A-Za-z0-9-]{1,64}$/;
+if (!runId || !ID_REGEX.test(runId)) {
+  console.error("Invalid or missing run id specified for runChild");
   process.exit(1);
 }
+
+const dir = resolveInside(os.tmpdir(), path.join(os.tmpdir(), "brownout-test-" + runId));
 
 const effectsFile = path.join(dir, "effects.jsonl");
 function logEffect(op: string) {
@@ -22,6 +27,7 @@ const gh = new FakeGitHubClient({
   ".github/workflows/ci.yml": "name: CI\njobs:\n  test:\n    runs-on: ubuntu-latest\n"
 });
 
+fs.mkdirSync(dir, { recursive: true });
 const manifestPath = path.join(dir, "manifest.json");
 fs.writeFileSync(
   manifestPath,
@@ -31,20 +37,27 @@ fs.writeFileSync(
 
 const store = new CheckpointStore({ stateDir: path.join(dir, "state") });
 
-await runScoutWorkflow({
-  repo: "test/repo",
-  ref: "main",
-  manifestPath,
-  gh,
-  store,
-  runId: "crash-run-1",
-  runsDir: path.join(dir, "runs"),
-  onToolStart: async (toolName) => {
-    logEffect(toolName);
-    if (shouldHang && toolName === "load_manifest") {
-      await new Promise(() => {
-        setInterval(() => {}, 1000);
-      });
+async function main() {
+  await runScoutWorkflow({
+    repo: "test/repo",
+    ref: "main",
+    manifestPath,
+    gh,
+    store,
+    runId: "crash-run-1",
+    runsDir: path.join(dir, "runs"),
+    onToolStart: async (toolName) => {
+      logEffect(toolName);
+      if (shouldHang && toolName === "load_manifest") {
+        await new Promise(() => {
+          setInterval(() => {}, 1000);
+        });
+      }
     }
-  }
+  });
+}
+
+main().catch((err) => {
+  console.error("runChild error:", err);
+  process.exit(1);
 });

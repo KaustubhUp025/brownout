@@ -6,15 +6,16 @@ import { FakeGitHubClient, WorkflowRun } from "../../src/github/gh.js";
 import { CheckpointStore } from "../../src/store/checkpointStore.js";
 import { resolveInside } from "../../src/util/safePath.js";
 
-const rawDir = process.argv[2];
+const runId = process.argv[2];
 const shouldHang = process.argv[3] === "--hang";
 
-if (!rawDir) {
-  console.error("No dir specified for runCanaryChild");
+const ID_REGEX = /^[A-Za-z0-9-]{1,64}$/;
+if (!runId || !ID_REGEX.test(runId)) {
+  console.error("Invalid or missing run id specified for runCanaryChild");
   process.exit(1);
 }
 
-const dir = resolveInside(os.tmpdir(), rawDir);
+const dir = resolveInside(os.tmpdir(), path.join(os.tmpdir(), "brownout-test-" + runId));
 
 const effectsFile = path.join(dir, "effects.jsonl");
 function logEffect(op: string, details?: unknown) {
@@ -73,28 +74,32 @@ const store = new CheckpointStore({ stateDir: path.join(dir, "state") });
 const runsDir = path.join(dir, "runs");
 const runKey = `canary:v2:${repo}:08d0df5:ubuntu-24.04->ubuntu-26.04`;
 
-await runCanaryWorkflow({
-  repo,
-  to: "ubuntu-26.04",
-  from: "ubuntu-24.04",
-  baseRef: "main",
-  pollIntervalMs: 50,
-  settleWindowMs: 200,
-  timeoutMs: 30000,
-  gh,
-  store,
-  runKey,
-  runsDir,
-  onToolStart: async (toolName) => {
-    logEffect(toolName);
-    if (shouldHang && toolName === "canary_await_runs") {
-      logEffect("await_runs_polling_started");
-      await new Promise(() => {
-        setInterval(() => {}, 1000);
-      });
+async function main() {
+  await runCanaryWorkflow({
+    repo,
+    to: "ubuntu-26.04",
+    from: "ubuntu-24.04",
+    baseRef: "main",
+    pollIntervalMs: 50,
+    settleWindowMs: 200,
+    timeoutMs: 30000,
+    gh,
+    store,
+    runKey,
+    runsDir,
+    onToolStart: async (toolName) => {
+      logEffect(toolName);
+      if (shouldHang && toolName === "canary_await_runs") {
+        logEffect("await_runs_polling_started");
+        await new Promise(() => {
+          setInterval(() => {}, 1000);
+        });
+      }
     }
-  }
-}).catch((err) => {
+  });
+}
+
+main().catch((err) => {
   console.error("CHILD RUN ERROR:", err);
   process.exit(1);
 });

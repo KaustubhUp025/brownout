@@ -1,0 +1,81 @@
+[
+  {
+    "workflow": "CI checks",
+    "job": "axe",
+    "failedStep": "Install Playwright Chromium",
+    "component": "playwright",
+    "kind": "os-support",
+    "method": "signature",
+    "confidence": 0.95,
+    "evidence": [
+      "ERROR: Playwright does not support chromium on ubuntu26.04-x64"
+    ],
+    "manifestRef": "https://github.com/actions/runner-images/issues/14226",
+    "signatureId": "playwright-unsupported-os",
+    "sourceUrl": "https://github.com/olivierlacan/keep-a-changelog/issues/763",
+    "fixSurface": [
+      {
+        "path": "package.json",
+        "line": 6,
+        "declared": "\"@axe-core/playwright\": \"^4.11.3\",",
+        "kind": "dependency"
+      },
+      {
+        "path": "package.json",
+        "line": 7,
+        "declared": "\"@playwright/test\": \"^1.60.0\",",
+        "kind": "dependency"
+      },
+      {
+        "path": "package-lock.json",
+        "line": 9,
+        "declared": "\"@axe-core/playwright\": \"^4.11.3\", (version 4.11.3)",
+        "kind": "dependency"
+      },
+      {
+        "path": "package-lock.json",
+        "line": 10,
+        "declared": "\"@playwright/test\": \"^1.60.0\", (version 1.60.0)",
+        "kind": "dependency"
+      },
+      {
+        "path": "package-lock.json",
+        "line": 16,
+        "declared": "\"node_modules/@axe-core/playwright\": { (version 4.11.3)",
+        "kind": "dependency"
+      },
+      {
+        "path": "package-lock.json",
+        "line": 294,
+        "declared": "\"node_modules/@playwright/test\": { (version 1.60.0)",
+        "kind": "dependency"
+      },
+      {
+        "path": "package-lock.json",
+        "line": 300,
+        "declared": "\"playwright\": \"1.60.0\" (version 1.60.0)",
+        "kind": "dependency"
+      },
+      {
+        "path": "package-lock.json",
+        "line": 1078,
+        "declared": "\"node_modules/playwright\": { (version 1.60.0)",
+        "kind": "dependency"
+      },
+      {
+        "path": ".github/workflows/ci.yml",
+        "line": 73,
+        "declared": "run: npx playwright install --with-deps chromium",
+        "kind": "run-step"
+      },
+      {
+        "path": ".github/workflows/ci.yml",
+        "line": 80,
+        "declared": "run: npx playwright test test/visual/a11y.spec.js --project=chromium",
+        "kind": "run-step"
+      }
+    ],
+    "candidateVersion": "1.66.1",
+    "markdownSummary": "### Diagnosis: CI checks / axe\n- **Verdict**: Environment Regression (ubuntu-24.04 -> ubuntu-26.04)\n- **Component**: `playwright` (`os-support`)\n- **Method**: signature (confidence: 0.95)\n- **Evidence**:\n  > ERROR: Playwright does not support chromium on ubuntu26.04-x64\n- **Fix Surface**:\n- `package.json:6` (dependency): `\"@axe-core/playwright\": \"^4.11.3\",`\n- `package.json:7` (dependency): `\"@playwright/test\": \"^1.60.0\",`\n- `package-lock.json:9` (dependency): `\"@axe-core/playwright\": \"^4.11.3\", (version 4.11.3)`\n- `package-lock.json:10` (dependency): `\"@playwright/test\": \"^1.60.0\", (version 1.60.0)`\n- `package-lock.json:16` (dependency): `\"node_modules/@axe-core/playwright\": { (version 4.11.3)`\n- `package-lock.json:294` (dependency): `\"node_modules/@playwright/test\": { (version 1.60.0)`\n- `package-lock.json:300` (dependency): `\"playwright\": \"1.60.0\" (version 1.60.0)`\n- `package-lock.json:1078` (dependency): `\"node_modules/playwright\": { (version 1.60.0)`\n- `.github/workflows/ci.yml:73` (run-step): `run: npx playwright install --with-deps chromium`\n- `.github/workflows/ci.yml:80` (run-step): `run: npx playwright test test/visual/a11y.spec.js --project=chromium`\n- **Candidate Version**: `1.66.1`"
+  }
+]

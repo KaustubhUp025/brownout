@@ -17,13 +17,14 @@ function readEffects(dir: string): Array<{ op: string; ts: number; details?: unk
 
 describe("Pull-the-plug Canary Workflow Crash & Resume", () => {
   it("resumes canary polling after SIGKILL without creating duplicate branches, PRs or run IDs", async () => {
-    const testDir = path.join(os.tmpdir(), `brownout-canary-crash-${Date.now()}`);
+    const runId = `canary-crash-${Date.now()}`;
+    const testDir = path.join(os.tmpdir(), `brownout-test-${runId}`);
     const stateDir = path.join(testDir, "state");
     const runsDir = path.join(testDir, "runs");
     fs.mkdirSync(testDir, { recursive: true });
 
     const childScript = path.join(__dirname, "fixtures/runCanaryChild.ts");
-    const child = spawn(process.execPath, ["--import", "tsx", childScript, testDir, "--hang"], {
+    const child = spawn(process.execPath, ["--import", "tsx/esm", childScript, runId, "--hang"], {
       stdio: "pipe"
     });
 

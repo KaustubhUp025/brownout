@@ -36,8 +36,8 @@ export function rewriteRunsOn(
         const runsOnPair = jobValue.items.find((item) => String(item.key) === "runs-on");
         if (runsOnPair && runsOnPair.value) {
           const valNode = runsOnPair.value;
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          const rawValue = (valNode as any).toJSON ? (valNode as any).toJSON() : String(valNode);
+          const valObj = valNode as { toJSON?: () => unknown } | null | undefined;
+          const rawValue = typeof valObj?.toJSON === "function" ? valObj.toJSON() : String(valNode);
           const strValue = String(rawValue);
 
           if (strValue.includes("${{")) {

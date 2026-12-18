@@ -1,0 +1,9 @@
+{
+  "name": "keep-a-changelog",
+  "version": "2.0.0",
+  "private": true,
+  "devDependencies": {
+    "@axe-core/playwright": "^4.10.1",
+    "@playwright/test": "^1.60.0"
+  }
+}

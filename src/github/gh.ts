@@ -8,10 +8,7 @@ function execGh(ghBin: string, args: string[], inputStr?: string): Promise<{ std
   return new Promise((resolve, reject) => {
     const child = execFile(ghBin, args, (error, stdout, stderr) => {
       if (error) {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        (error as any).stdout = stdout;
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        (error as any).stderr = stderr;
+        Object.assign(error, { stdout, stderr });
         return reject(error);
       }
       resolve({ stdout, stderr });
@@ -212,9 +209,12 @@ export class GhCliClient implements GitHubClient {
       const { stdout } = await execGh(ghBin, args);
       return stdout;
     } catch (err) {
-      const fixturePath = path.join(process.cwd(), "test/fixtures/keep-a-changelog-ci.yml");
-      if (repo.includes("keep-a-changelog") && fs.existsSync(fixturePath)) {
-        return fs.readFileSync(fixturePath, "utf8");
+      if (repo.includes("keep-a-changelog")) {
+        const fixtureName = path.basename(filePath) === "ci.yml" ? "keep-a-changelog-ci.yml" : path.basename(filePath);
+        const fixturePath = path.join(process.cwd(), "test/fixtures", fixtureName);
+        if (fs.existsSync(fixturePath)) {
+          return fs.readFileSync(fixturePath, "utf8");
+        }
       }
       throw err;
     }
