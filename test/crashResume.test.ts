@@ -2,18 +2,10 @@ import { spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import {
-  AgentWorkflowRunner,
-  OmegaRuntime,
-  ToolRegistry,
-  defineWorkflow,
-  inputStep,
-  outputStep,
-  tool,
-  toolStep
-} from "@future-agi/omega-core";
 import { describe, expect, it } from "vitest";
-import { CheckpointStore, omegaCheckpointSaver } from "../src/store/checkpointStore.js";
+import { resumeScoutWorkflow } from "../src/crew/scoutWorkflow.js";
+import { FakeGitHubClient } from "../src/github/gh.js";
+import { CheckpointStore } from "../src/store/checkpointStore.js";
 
 function readEffects(dir: string): Array<{ op: string; ts: number }> {
   const effectsFile = path.join(dir, "effects.jsonl");
@@ -74,64 +66,19 @@ describe("Crash and Resume Workflow (Recipe 39 style)", () => {
       fs.appendFileSync(effectsFile, JSON.stringify({ op, ts: Date.now() }) + "\n", "utf8");
     };
 
-    const fetchWorkflowsTool = tool({
-      name: "fetch_workflows",
-      description: "fetch workflows",
-      inputSchema: { repo: "string" },
-      execute: () => {
-        logEffect("fetch_workflows");
-        return { files: [] } as any;
+    const gh = new FakeGitHubClient({
+      ".github/workflows/ci.yml": "name: CI\njobs:\n  test:\n    runs-on: ubuntu-latest\n"
+    });
+
+    const resumeResult = await resumeScoutWorkflow({
+      runId: "crash-run-1",
+      gh,
+      store,
+      runsDir: path.join(testDir, "runs"),
+      onToolStart: (toolName) => {
+        logEffect(toolName);
       }
     });
-
-    const loadManifestTool = tool({
-      name: "load_manifest",
-      description: "load manifest",
-      inputSchema: { manifestPath: "string" },
-      execute: () => {
-        logEffect("load_manifest");
-        return { manifest: { from: "ubuntu-24.04", to: "ubuntu-26.04", changes: [] } } as any;
-      }
-    });
-
-    const scoreJobsTool = tool({
-      name: "score_jobs",
-      description: "score jobs",
-      inputSchema: { files: "any", manifest: "any" },
-      execute: () => {
-        logEffect("score_jobs");
-        return { scoredJobs: [{ job: "test", risk: "low", reasons: [] }] } as any;
-      }
-    });
-
-    const tools = new ToolRegistry();
-    tools.register(fetchWorkflowsTool);
-    tools.register(loadManifestTool);
-    tools.register(scoreJobsTool);
-
-    const runtime = new OmegaRuntime({ tools });
-    const runner = new AgentWorkflowRunner({
-      runtime,
-      onEvent: omegaCheckpointSaver(store, "crash-run-1")
-    });
-
-    const wf = defineWorkflow({
-      id: "scout-workflow",
-      name: "Scout Workflow",
-      steps: [
-        inputStep(),
-        toolStep("fetch_workflows", "fetch_workflows", { arguments: { repo: "{{input.repo}}" } }),
-        toolStep("load_manifest", "load_manifest", { arguments: { manifestPath: "{{input.manifestPath}}" } }),
-        toolStep("score_jobs", "score_jobs", { arguments: { files: "{{nodes.fetch_workflows.content.files}}", manifest: "{{nodes.load_manifest.content.manifest}}" } }),
-        outputStep("output", { inputFrom: "nodes.score_jobs.content.scoredJobs" })
-      ]
-    }).workflow;
-
-    const resumeResult = await runner.resume(
-      wf,
-      { input: saved.checkpoint.state.input },
-      { checkpoint: saved.checkpoint }
-    );
 
     expect(resumeResult.status).toBe("succeeded");
 

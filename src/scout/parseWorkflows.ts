@@ -1,5 +1,8 @@
 import YAML from "yaml";
 import { WorkflowFile } from "../github/gh.js";
+import { Ledger } from "../store/ledger.js";
+
+const JOB_ID_REGEX = /^[A-Za-z_][A-Za-z0-9_-]*$/;
 
 export interface ParsedJob {
   id: string;
@@ -40,7 +43,7 @@ function resolveMatrixValue(val: any, matrix?: Record<string, any>): string | nu
   return null;
 }
 
-export function parseWorkflowYaml(content: string, path: string): ParsedWorkflow {
+export function parseWorkflowYaml(content: string, path: string, ledger?: Ledger): ParsedWorkflow {
   let doc: any = {};
   try {
     doc = YAML.parse(content) || {};
@@ -54,6 +57,17 @@ export function parseWorkflowYaml(content: string, path: string): ParsedWorkflow
 
   for (const [jobId, jobObj] of Object.entries<any>(rawJobs)) {
     if (!jobObj || typeof jobObj !== "object") continue;
+
+    if (!JOB_ID_REGEX.test(jobId)) {
+      if (ledger) {
+        ledger.append("parser", "warning", {
+          path,
+          jobId,
+          reason: `Skipped job with invalid job ID '${jobId}'`
+        });
+      }
+      continue;
+    }
 
     const matrix = jobObj.strategy?.matrix || undefined;
     const runsOnRaw = jobObj["runs-on"];
@@ -108,6 +122,6 @@ export function parseWorkflowYaml(content: string, path: string): ParsedWorkflow
   };
 }
 
-export function parseWorkflows(files: WorkflowFile[]): ParsedWorkflow[] {
-  return files.map((file) => parseWorkflowYaml(file.content, file.path));
+export function parseWorkflows(files: WorkflowFile[], ledger?: Ledger): ParsedWorkflow[] {
+  return files.map((file) => parseWorkflowYaml(file.content, file.path, ledger));
 }

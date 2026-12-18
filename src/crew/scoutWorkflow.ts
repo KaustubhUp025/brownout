@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import {
   AgentWorkflowRunner,
+  JsonObject,
   OmegaRuntime,
   ToolRegistry,
   defineWorkflow,
@@ -21,7 +22,13 @@ export interface ScoutWorkflowInput {
   manifestPath: string;
 }
 
-export function createScoutTools({ gh, ledger }: { gh: GitHubClient; ledger: Ledger }) {
+export interface CreateScoutToolsOptions {
+  gh: GitHubClient;
+  ledger: Ledger;
+  onToolStart?: (toolName: string) => void | Promise<void>;
+}
+
+export function createScoutTools({ gh, ledger, onToolStart }: CreateScoutToolsOptions) {
   const fetchWorkflows = tool({
     name: "fetch_workflows",
     description: "Fetch all GitHub Actions workflow files for a repository",
@@ -30,9 +37,12 @@ export function createScoutTools({ gh, ledger }: { gh: GitHubClient; ledger: Led
       const repo = String(input.repo);
       const ref = String(input.ref);
       ledger.append("fetch_workflows", "started", { repo, ref });
+      if (onToolStart) {
+        await onToolStart("fetch_workflows");
+      }
       const files = await gh.listWorkflowFiles(repo, ref);
       ledger.append("fetch_workflows", "completed", { fileCount: files.length });
-      return { files } as any;
+      return { files } as unknown as JsonObject;
     }
   });
 
@@ -40,13 +50,16 @@ export function createScoutTools({ gh, ledger }: { gh: GitHubClient; ledger: Led
     name: "load_manifest",
     description: "Load image shift manifest from JSON file",
     inputSchema: { manifestPath: "string" },
-    execute: (input: any) => {
+    execute: async (input: any) => {
       const manifestPath = String(input.manifestPath);
       ledger.append("load_manifest", "started", { manifestPath });
+      if (onToolStart) {
+        await onToolStart("load_manifest");
+      }
       const raw = fs.readFileSync(manifestPath, "utf8");
       const manifest = JSON.parse(raw) as ImageShiftManifest;
       ledger.append("load_manifest", "completed", { from: manifest.from, to: manifest.to, changesCount: manifest.changes.length });
-      return { manifest } as any;
+      return { manifest } as unknown as JsonObject;
     }
   });
 
@@ -54,11 +67,14 @@ export function createScoutTools({ gh, ledger }: { gh: GitHubClient; ledger: Led
     name: "score_jobs",
     description: "Parse workflows and score job risk against manifest",
     inputSchema: { files: "any", manifest: "any" },
-    execute: (input: any) => {
+    execute: async (input: any) => {
       const files = input.files;
       const manifest = input.manifest as ImageShiftManifest;
       ledger.append("score_jobs", "started", { fileCount: Array.isArray(files) ? files.length : 0 });
-      const parsedWorkflows = parseWorkflows(Array.isArray(files) ? files : []);
+      if (onToolStart) {
+        await onToolStart("score_jobs");
+      }
+      const parsedWorkflows = parseWorkflows(Array.isArray(files) ? files : [], ledger);
       const scoredJobs: ScoredJob[] = [];
       for (const workflow of parsedWorkflows) {
         for (const job of workflow.jobs) {
@@ -70,7 +86,7 @@ export function createScoutTools({ gh, ledger }: { gh: GitHubClient; ledger: Led
         totalJobs: sorted.length,
         highRisk: sorted.filter((j) => j.risk === "high").length
       });
-      return { scoredJobs: sorted } as any;
+      return { scoredJobs: sorted } as unknown as JsonObject;
     }
   });
 
@@ -108,6 +124,7 @@ export interface RunScoutWorkflowOptions {
   store: CheckpointStore;
   runId?: string;
   runsDir?: string;
+  onToolStart?: (toolName: string) => void | Promise<void>;
 }
 
 function extractScoredJobs(output: any): ScoredJob[] {
@@ -127,13 +144,14 @@ export async function runScoutWorkflow({
   gh,
   store,
   runId,
-  runsDir = "runs"
+  runsDir = "runs",
+  onToolStart
 }: RunScoutWorkflowOptions) {
   const actualRunId = runId ?? `scout-${Date.now()}`;
   const ledger = new Ledger({ runId: actualRunId, runsDir });
   ledger.append("workflow", "started", { repo, ref, manifestPath });
 
-  const toolsList = createScoutTools({ gh, ledger });
+  const toolsList = createScoutTools({ gh, ledger, onToolStart });
   const toolRegistry = new ToolRegistry();
   for (const t of toolsList) {
     toolRegistry.register(t);
@@ -171,13 +189,15 @@ export interface ResumeScoutWorkflowOptions {
   gh: GitHubClient;
   store: CheckpointStore;
   runsDir?: string;
+  onToolStart?: (toolName: string) => void | Promise<void>;
 }
 
 export async function resumeScoutWorkflow({
   runId,
   gh,
   store,
-  runsDir = "runs"
+  runsDir = "runs",
+  onToolStart
 }: ResumeScoutWorkflowOptions) {
   const savedData = store.load(runId);
   if (!savedData || !savedData.checkpoint) {
@@ -187,7 +207,7 @@ export async function resumeScoutWorkflow({
   const ledger = new Ledger({ runId, runsDir });
   ledger.append("workflow", "resumed", { superstep: savedData.checkpoint.superstep });
 
-  const toolsList = createScoutTools({ gh, ledger });
+  const toolsList = createScoutTools({ gh, ledger, onToolStart });
   const toolRegistry = new ToolRegistry();
   for (const t of toolsList) {
     toolRegistry.register(t);

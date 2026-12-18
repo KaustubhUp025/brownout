@@ -6,6 +6,7 @@ import { resumeScoutWorkflow, runScoutWorkflow } from "./crew/scoutWorkflow.js";
 import { GhCliClient } from "./github/gh.js";
 import { ScoredJob } from "./scout/scoreRisk.js";
 import { CheckpointStore } from "./store/checkpointStore.js";
+import { sanitizeTerminalOutput } from "./util/sanitize.js";
 
 function parseArgs(args: string[]) {
   const command = args[0];
@@ -36,9 +37,11 @@ function printTable(jobs: ScoredJob[]) {
   console.log("-".repeat(90));
 
   for (const job of jobs) {
-    const reasons = job.reasons.join("; ");
+    const safeJob = sanitizeTerminalOutput(job.job);
+    const safeWorkflowPath = sanitizeTerminalOutput(job.workflowPath);
+    const safeReasons = job.reasons.map((r) => sanitizeTerminalOutput(r)).join("; ");
     console.log(
-      `${job.job.padEnd(15)} | ${job.risk.toUpperCase().padEnd(8)} | ${job.workflowPath.padEnd(30)} | ${reasons}`
+      `${safeJob.padEnd(15)} | ${job.risk.toUpperCase().padEnd(8)} | ${safeWorkflowPath.padEnd(30)} | ${safeReasons}`
     );
   }
   console.log("==============================\n");
@@ -62,7 +65,7 @@ export async function main() {
     const ref = options.ref || "main";
     const manifestPath = options.manifest || "data/image-shifts/ubuntu-24.04_to_ubuntu-26.04.json";
 
-    console.log(`Running scout workflow for ${repo} (${ref})...`);
+    console.log(`Running scout workflow for ${sanitizeTerminalOutput(repo)} (${sanitizeTerminalOutput(ref)})...`);
 
     try {
       const result = await runScoutWorkflow({
@@ -94,8 +97,9 @@ export async function main() {
 
       fs.writeFileSync(outFile, JSON.stringify(outData, null, 2), "utf8");
       console.log(`Scout results written to ${outFile}`);
-    } catch (err: any) {
-      console.error(`Scout failed: ${err.message}`);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.error(`Scout failed: ${sanitizeTerminalOutput(msg)}`);
       process.exit(1);
     }
   } else if (command === "resume") {
@@ -105,7 +109,7 @@ export async function main() {
       process.exit(1);
     }
 
-    console.log(`Resuming workflow run ${runId}...`);
+    console.log(`Resuming workflow run ${sanitizeTerminalOutput(runId)}...`);
 
     try {
       const result = await resumeScoutWorkflow({
@@ -116,9 +120,10 @@ export async function main() {
       });
 
       printTable(result.scoredJobs);
-      console.log(`Resumed run ${runId} completed with status: ${result.status}`);
-    } catch (err: any) {
-      console.error(`Resume failed: ${err.message}`);
+      console.log(`Resumed run ${sanitizeTerminalOutput(runId)} completed with status: ${result.status}`);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.error(`Resume failed: ${sanitizeTerminalOutput(msg)}`);
       process.exit(1);
     }
   } else {
@@ -130,5 +135,9 @@ export async function main() {
 }
 
 if (process.argv[1] && (process.argv[1].endsWith("cli.js") || process.argv[1].endsWith("cli.ts"))) {
-  main();
+  await main().catch((err: unknown) => {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.error(`Unhandled error: ${sanitizeTerminalOutput(msg)}`);
+    process.exit(1);
+  });
 }

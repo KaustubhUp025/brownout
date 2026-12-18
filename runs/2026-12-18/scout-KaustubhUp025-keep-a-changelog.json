@@ -2,8 +2,8 @@
   "repo": "KaustubhUp025/keep-a-changelog",
   "ref": "main",
   "manifestPath": "data/image-shifts/ubuntu-24.04_to_ubuntu-26.04.json",
-  "runId": "scout-1797584428585",
-  "scoutedAt": "2026-12-18T09:00:28.731Z",
+  "runId": "scout-1797585400724",
+  "scoutedAt": "2026-12-18T09:16:43.405Z",
   "jobs": [
     {
       "job": "axe",
@@ -13,6 +13,42 @@
       "reasons": [
         "OS change ubuntu-24.04 -> ubuntu-26.04: Playwright --with-deps installs OS-coupled packages",
         "Explicitly pinned Ruby version (3.3) via setup action",
+        "Explicitly pinned Node.js version (20) via setup action"
+      ]
+    },
+    {
+      "job": "apply",
+      "workflowPath": ".github/workflows/release.yml",
+      "label": "ubuntu-latest",
+      "risk": "low",
+      "reasons": [
+        "Explicitly pinned Ruby version (3.3) via setup action"
+      ]
+    },
+    {
+      "job": "deploy",
+      "workflowPath": ".github/workflows/deploy.yml",
+      "label": "ubuntu-latest",
+      "risk": "low",
+      "reasons": [
+        "Explicitly pinned Ruby version (3.3) via setup action"
+      ]
+    },
+    {
+      "job": "plan",
+      "workflowPath": ".github/workflows/release.yml",
+      "label": "ubuntu-latest",
+      "risk": "low",
+      "reasons": [
+        "Explicitly pinned Ruby version (3.3) via setup action"
+      ]
+    },
+    {
+      "job": "stylelint",
+      "workflowPath": ".github/workflows/css-lint.yml",
+      "label": "ubuntu-latest",
+      "risk": "low",
+      "reasons": [
         "Explicitly pinned Node.js version (20) via setup action"
       ]
     },
