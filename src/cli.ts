@@ -6,6 +6,8 @@ import { CanaryResult } from "./canary/canary.js";
 import { resumeCanaryWorkflow, runCanaryWorkflow } from "./crew/canaryWorkflow.js";
 import { Diagnosis, resumeDiagnoserWorkflow, runDiagnoserWorkflow } from "./crew/diagnoserWorkflow.js";
 import { MigrationResult, resumeMigratorWorkflow, runMigratorWorkflow } from "./crew/migratorWorkflow.js";
+import { DockerSandboxRunner } from "./sandbox/runner.js";
+import { DockerLockfileRegenerator } from "./boundary/lockfileRules.js";
 import { resumeScoutWorkflow, runScoutWorkflow } from "./crew/scoutWorkflow.js";
 import { GhCliClient } from "./github/gh.js";
 import { ScoredJob } from "./scout/scoreRisk.js";
@@ -291,11 +293,15 @@ export async function main() {
         printDiagnoserTable(result.diagnoses);
         console.log(`Resumed diagnoser run ${sanitizeTerminalOutput(runId)} completed with status: ${result.status}`);
       } else if (runId.startsWith("migrator:") || (inputState && typeof inputState.diagnosisPath === "string")) {
+        const sandboxRunner = new DockerSandboxRunner();
+        const lockfileRegenerator = new DockerLockfileRegenerator(sandboxRunner);
         const result = await resumeMigratorWorkflow({
           runKey: runId,
           gh,
           store,
-          runsDir
+          runsDir,
+          sandboxRunner,
+          lockfileRegenerator
         });
         printMigratorTable(result.result);
         console.log(`Resumed migrator run ${sanitizeTerminalOutput(runId)} completed with status: ${result.status}`);
@@ -353,13 +359,17 @@ export async function main() {
     console.log(`Running migrator workflow for ${sanitizeTerminalOutput(diagnosisPath)}...`);
 
     try {
+      const sandboxRunner = new DockerSandboxRunner();
+      const lockfileRegenerator = new DockerLockfileRegenerator(sandboxRunner);
       const outcome = await runMigratorWorkflow({
         diagnosisPath,
         tirionTimeoutSecs,
         maxAttempts,
         gh,
         store,
-        runsDir
+        runsDir,
+        sandboxRunner,
+        lockfileRegenerator
       });
 
       printMigratorTable(outcome.result);

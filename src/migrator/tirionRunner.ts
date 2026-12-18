@@ -52,6 +52,7 @@ export interface RunTirionSubagentOptions {
   maxAttempts?: number;
   ledger?: Ledger;
   runner?: SandboxRunner;
+  env?: Record<string, string>;
 }
 
 export async function runTirionSubagent(options: RunTirionSubagentOptions): Promise<TirionRunResult> {
@@ -83,6 +84,7 @@ export async function runTirionSubagent(options: RunTirionSubagentOptions): Prom
     model,
     timeoutSecs,
     maxAttempts,
-    ledger
+    ledger,
+    env: options.env
   });
 }

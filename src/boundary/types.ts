@@ -21,6 +21,5 @@ export interface CheckBoundaryOptions {
   workDir: string;
   fixSurface?: FixSurfaceItem[];
   allowTestRegistry?: boolean;
-  fakeLockfileContent?: string;
-  regenerator?: LockfileRegenerator;
+  lockfileRegenerator?: LockfileRegenerator;
 }

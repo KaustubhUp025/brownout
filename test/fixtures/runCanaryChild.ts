@@ -2,7 +2,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { runCanaryWorkflow } from "../../src/crew/canaryWorkflow.js";
-import { FakeGitHubClient, WorkflowRun } from "../../src/github/gh.js";
+import { WorkflowRun } from "../../src/github/gh.js";
+import { FakeGitHubClient } from "../fakes/FakeGitHubClient.js";
 import { CheckpointStore } from "../../src/store/checkpointStore.js";
 import { resolveInside } from "../../src/util/safePath.js";
 

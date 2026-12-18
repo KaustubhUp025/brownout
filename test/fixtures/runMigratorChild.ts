@@ -2,7 +2,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { runMigratorWorkflow } from "../../src/crew/migratorWorkflow.js";
-import { FakeGitHubClient } from "../../src/github/gh.js";
+import { FakeGitHubClient } from "../fakes/FakeGitHubClient.js";
+import { FakeLockfileRegenerator } from "../fakes/FakeLockfileRegenerator.js";
 import { CheckpointStore } from "../../src/store/checkpointStore.js";
 import { resolveInside } from "../../src/util/safePath.js";
 
@@ -75,6 +76,7 @@ async function main() {
     store,
     runKey: `migrator:${runId}`,
     runsDir: path.join(dir, "runs"),
+    lockfileRegenerator: new FakeLockfileRegenerator(),
     onToolStart: async (toolName) => {
       logEffect(toolName);
       if (hangStage === "--hang-during-tirion" && toolName === "migrator_run_tirion") {

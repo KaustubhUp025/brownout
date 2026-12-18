@@ -2,7 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { runDiagnoserWorkflow } from "../../src/crew/diagnoserWorkflow.js";
-import { FakeGitHubClient } from "../../src/github/gh.js";
+import { FakeGitHubClient } from "../fakes/FakeGitHubClient.js";
 import { CheckpointStore } from "../../src/store/checkpointStore.js";
 import { resolveInside } from "../../src/util/safePath.js";
 

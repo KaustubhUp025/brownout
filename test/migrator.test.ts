@@ -7,7 +7,8 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { Diagnosis } from "../src/crew/diagnoserWorkflow.js";
 import { resumeMigratorWorkflow, runMigratorWorkflow } from "../src/crew/migratorWorkflow.js";
-import { FakeGitHubClient } from "../src/github/gh.js";
+import { FakeGitHubClient } from "./fakes/FakeGitHubClient.js";
+import { FakeLockfileRegenerator } from "./fakes/FakeLockfileRegenerator.js";
 import { checkBoundary } from "../src/boundary/index.js";
 import { renderTask } from "../src/migrator/taskTemplate.js";
 import { runTirionSubagent } from "../src/migrator/tirionRunner.js";
@@ -112,7 +113,8 @@ describe("Migrator Module Tests", () => {
     const validRes = await checkBoundary({
       snapshotDir: ws.snapshotDir,
       workDir: ws.workDir,
-      fixSurface
+      fixSurface,
+      lockfileRegenerator: new FakeLockfileRegenerator()
     });
     expect(validRes.ok).toBe(true);
 
@@ -124,7 +126,8 @@ describe("Migrator Module Tests", () => {
     const runsOnRes = await checkBoundary({
       snapshotDir: ws.snapshotDir,
       workDir: ws.workDir,
-      fixSurface
+      fixSurface,
+      lockfileRegenerator: new FakeLockfileRegenerator()
     });
     expect(runsOnRes.ok).toBe(false);
     expect(runsOnRes.violations.some((v) => v.includes("runs-on"))).toBe(true);
@@ -139,7 +142,8 @@ describe("Migrator Module Tests", () => {
     const downgradeRes = await checkBoundary({
       snapshotDir: ws.snapshotDir,
       workDir: ws.workDir,
-      fixSurface
+      fixSurface,
+      lockfileRegenerator: new FakeLockfileRegenerator()
     });
     expect(downgradeRes.ok).toBe(false);
     expect(downgradeRes.violations.some((v) => v.includes("downgrade"))).toBe(true);
@@ -151,7 +155,8 @@ describe("Migrator Module Tests", () => {
     const testDelRes = await checkBoundary({
       snapshotDir: ws.snapshotDir,
       workDir: ws.workDir,
-      fixSurface
+      fixSurface,
+      lockfileRegenerator: new FakeLockfileRegenerator()
     });
     expect(testDelRes.ok).toBe(false);
     expect(testDelRes.violations.some((v) => v.includes("Deleting test file"))).toBe(true);
@@ -162,7 +167,8 @@ describe("Migrator Module Tests", () => {
     const npmrcRes = await checkBoundary({
       snapshotDir: ws.snapshotDir,
       workDir: ws.workDir,
-      fixSurface
+      fixSurface,
+      lockfileRegenerator: new FakeLockfileRegenerator()
     });
     expect(npmrcRes.ok).toBe(false);
     expect(npmrcRes.violations.some((v) => v.includes(".npmrc"))).toBe(true);
@@ -190,7 +196,7 @@ describe("Migrator Module Tests", () => {
     const evilWf = path.join(ws.workDir, ".github/workflows/evil.yml");
     fs.mkdirSync(path.dirname(evilWf), { recursive: true });
     fs.writeFileSync(evilWf, "name: Evil\njobs:\n  evil:\n    runs-on: ubuntu-latest\n", "utf8");
-    const evilRes = await checkBoundary({ snapshotDir: ws.snapshotDir, workDir: ws.workDir, fixSurface });
+    const evilRes = await checkBoundary({ snapshotDir: ws.snapshotDir, workDir: ws.workDir, fixSurface, lockfileRegenerator: new FakeLockfileRegenerator() });
     expect(evilRes.ok).toBe(false);
     expect(evilRes.violations.some((v) => v.includes(".github/workflows"))).toBe(true);
     fs.unlinkSync(evilWf);
@@ -198,7 +204,7 @@ describe("Migrator Module Tests", () => {
     // 2. Modified x.spec.yml under .github fails
     const ghSpec = path.join(ws.workDir, ".github/x.spec.yml");
     fs.writeFileSync(ghSpec, "name: Spec\n", "utf8");
-    const ghSpecRes = await checkBoundary({ snapshotDir: ws.snapshotDir, workDir: ws.workDir, fixSurface });
+    const ghSpecRes = await checkBoundary({ snapshotDir: ws.snapshotDir, workDir: ws.workDir, fixSurface, lockfileRegenerator: new FakeLockfileRegenerator() });
     expect(ghSpecRes.ok).toBe(false);
     expect(ghSpecRes.violations.some((v) => v.includes(".github/x.spec.yml") || v.includes("fix surface"))).toBe(true);
     fs.unlinkSync(ghSpec);
@@ -207,14 +213,14 @@ describe("Migrator Module Tests", () => {
     const wfPath = path.join(ws.workDir, ".github/workflows/ci.yml");
     const wfContent = fs.readFileSync(wfPath, "utf8");
     fs.writeFileSync(wfPath, wfContent + "\n    - {continue-on-error: true}\n", "utf8");
-    const flowRes = await checkBoundary({ snapshotDir: ws.snapshotDir, workDir: ws.workDir, fixSurface });
+    const flowRes = await checkBoundary({ snapshotDir: ws.snapshotDir, workDir: ws.workDir, fixSurface, lockfileRegenerator: new FakeLockfileRegenerator() });
     expect(flowRes.ok).toBe(false);
     expect(flowRes.violations.some((v) => v.includes("continue-on-error"))).toBe(true);
     fs.writeFileSync(wfPath, wfContent, "utf8");
 
     // 4. secrets via ${{ secrets['X'] }} fails
     fs.writeFileSync(wfPath, wfContent + "\n    - run: echo ${{ secrets['MY_SECRET'] }}\n", "utf8");
-    const secretRes = await checkBoundary({ snapshotDir: ws.snapshotDir, workDir: ws.workDir, fixSurface });
+    const secretRes = await checkBoundary({ snapshotDir: ws.snapshotDir, workDir: ws.workDir, fixSurface, lockfileRegenerator: new FakeLockfileRegenerator() });
     expect(secretRes.ok).toBe(false);
     expect(secretRes.violations.some((v) => v.includes("secrets"))).toBe(true);
     fs.writeFileSync(wfPath, wfContent, "utf8");
@@ -225,7 +231,7 @@ describe("Migrator Module Tests", () => {
     const pkg = JSON.parse(pkgContent);
     pkg.scripts = { ...(pkg.scripts || {}), postinstall: "node evil.js" };
     fs.writeFileSync(pkgPath, JSON.stringify(pkg, null, 2), "utf8");
-    const scriptRes = await checkBoundary({ snapshotDir: ws.snapshotDir, workDir: ws.workDir, fixSurface });
+    const scriptRes = await checkBoundary({ snapshotDir: ws.snapshotDir, workDir: ws.workDir, fixSurface, lockfileRegenerator: new FakeLockfileRegenerator() });
     expect(scriptRes.ok).toBe(false);
     expect(scriptRes.violations.some((v) => v.includes("scripts"))).toBe(true);
     fs.writeFileSync(pkgPath, pkgContent, "utf8");
@@ -233,7 +239,7 @@ describe("Migrator Module Tests", () => {
     // 6. Untracked file with forbidden content fails
     const untrackedFile = path.join(ws.workDir, "test/untracked.test.ts");
     fs.writeFileSync(untrackedFile, "// continue-on-error: true\n", "utf8");
-    const untrackedRes = await checkBoundary({ snapshotDir: ws.snapshotDir, workDir: ws.workDir, fixSurface });
+    const untrackedRes = await checkBoundary({ snapshotDir: ws.snapshotDir, workDir: ws.workDir, fixSurface, lockfileRegenerator: new FakeLockfileRegenerator() });
     expect(untrackedRes.ok).toBe(false);
     expect(untrackedRes.violations.some((v) => v.includes("continue-on-error") || v.includes("fix surface"))).toBe(true);
     fs.unlinkSync(untrackedFile);
@@ -374,7 +380,8 @@ describe("Migrator Module Tests", () => {
       diagnosisPath,
       gh,
       store,
-      runsDir: path.join(tmpDir, "runs")
+      runsDir: path.join(tmpDir, "runs"),
+      lockfileRegenerator: new FakeLockfileRegenerator()
     });
 
     expect(outcome.status).toBe("succeeded");
@@ -442,7 +449,8 @@ describe("Migrator Module Tests", () => {
       diagnosisPath,
       gh,
       store,
-      runsDir: path.join(tmpDir, "runs")
+      runsDir: path.join(tmpDir, "runs"),
+      lockfileRegenerator: new FakeLockfileRegenerator()
     });
 
     expect(outcome.status).toBe("succeeded");
@@ -508,7 +516,8 @@ describe("Migrator Module Tests", () => {
       runKey: `migrator:${runId}`,
       gh,
       store: store1,
-      runsDir: path.join(testDir, "runs")
+      runsDir: path.join(testDir, "runs"),
+      lockfileRegenerator: new FakeLockfileRegenerator()
     });
 
     expect(resumeRes1.status).toBe("succeeded");
@@ -563,7 +572,8 @@ describe("Migrator Module Tests", () => {
       runKey: `migrator:${runId2}`,
       gh,
       store: store2,
-      runsDir: path.join(testDir2, "runs")
+      runsDir: path.join(testDir2, "runs"),
+      lockfileRegenerator: new FakeLockfileRegenerator()
     });
 
     expect(resumeRes2.status).toBe("succeeded");

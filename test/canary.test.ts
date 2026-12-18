@@ -6,7 +6,8 @@ import { classifyVerdict, extractLogExcerpt } from "../src/canary/canary.js";
 import { rewriteRunsOn } from "../src/canary/rewriteRunsOn.js";
 import { assertRepoAllowed, isRepoAllowed } from "../src/config.js";
 import { createCanaryTools } from "../src/crew/canaryWorkflow.js";
-import { FakeGitHubClient, WorkflowRun } from "../src/github/gh.js";
+import { WorkflowRun } from "../src/github/gh.js";
+import { FakeGitHubClient } from "./fakes/FakeGitHubClient.js";
 import { CheckpointStore } from "../src/store/checkpointStore.js";
 import { Ledger } from "../src/store/ledger.js";
 

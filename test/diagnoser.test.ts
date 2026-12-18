@@ -10,7 +10,7 @@ import { findFixSurface, normalizeComponent } from "../src/diagnoser/fixSurface.
 import { runLlmFallback } from "../src/diagnoser/llmFallback.js";
 import { matchManifest } from "../src/diagnoser/matchManifest.js";
 import { matchSignatures } from "../src/diagnoser/signatures.js";
-import { FakeGitHubClient } from "../src/github/gh.js";
+import { FakeGitHubClient } from "./fakes/FakeGitHubClient.js";
 import { ImageShiftManifest } from "../src/scout/scoreRisk.js";
 import { CheckpointStore } from "../src/store/checkpointStore.js";
 import { Ledger } from "../src/store/ledger.js";

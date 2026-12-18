@@ -5,7 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { SavedRunsData, resumeCanaryWorkflow } from "../src/crew/canaryWorkflow.js";
-import { FakeGitHubClient } from "../src/github/gh.js";
+import { FakeGitHubClient } from "./fakes/FakeGitHubClient.js";
 import { CheckpointStore } from "../src/store/checkpointStore.js";
 import { Ledger } from "../src/store/ledger.js";
 

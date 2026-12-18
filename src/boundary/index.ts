@@ -20,9 +20,9 @@ export * from "./testRules.js";
 export * from "./secretRules.js";
 
 export async function checkBoundary(
-  options: CheckBoundaryOptions & { fakeLockfileContent?: string }
+  options: CheckBoundaryOptions
 ): Promise<BoundaryResult> {
-  const { snapshotDir, workDir, fixSurface = [], allowTestRegistry = false, fakeLockfileContent } = options;
+  const { snapshotDir, workDir, fixSurface = [], allowTestRegistry = false, lockfileRegenerator } = options;
 
   const violations: string[] = [];
   const tierReasons: string[] = [];
@@ -115,8 +115,7 @@ export async function checkBoundary(
       regeneratedLockfile = await regenerateLockfile({
         approvedPkgStr,
         allowTestRegistry,
-        fakeLockfileContent: options.fakeLockfileContent,
-        regenerator: options.regenerator
+        regenerator: lockfileRegenerator
       });
     } catch (err: any) {
       const sanitizedErr = String(err?.message || err);

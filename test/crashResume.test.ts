@@ -5,7 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { resumeScoutWorkflow } from "../src/crew/scoutWorkflow.js";
-import { FakeGitHubClient } from "../src/github/gh.js";
+import { FakeGitHubClient } from "./fakes/FakeGitHubClient.js";
 import { CheckpointStore } from "../src/store/checkpointStore.js";
 
 function readEffects(dir: string): Array<{ op: string; ts: number }> {

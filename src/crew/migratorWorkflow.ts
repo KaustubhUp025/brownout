@@ -23,7 +23,8 @@ import { runTirionSubagent, TirionRunResult, getTirionVersion } from "../migrato
 import { prepareWorkspace } from "../migrator/workspace.js";
 import { applyChangeSet, ApplyChangeSetResult } from "../migrator/applyChangeSet.js";
 import { cleanWorkCopy } from "../sandbox/workCopy.js";
-import { isDockerAvailable } from "../sandbox/runner.js";
+import { isDockerAvailable, SandboxRunner, DockerSandboxRunner, LocalProcessSandboxRunner } from "../sandbox/runner.js";
+import { LockfileRegenerator, DockerLockfileRegenerator } from "../boundary/lockfileRules.js";
 import { ensureSandboxInfra } from "../sandbox/infra.js";
 import { CheckpointStore, OmegaEvent, omegaCheckpointSaver } from "../store/checkpointStore.js";
 import { Ledger } from "../store/ledger.js";
@@ -180,6 +181,9 @@ export interface RunMigratorWorkflowOptions {
   runKey?: string;
   runsDir?: string;
   onToolStart?: (toolName: string) => void | Promise<void>;
+  sandboxRunner?: SandboxRunner;
+  lockfileRegenerator?: LockfileRegenerator;
+  allowTestRegistry?: boolean;
 }
 
 export interface CreateMigratorToolsOptions {
@@ -191,6 +195,9 @@ export interface CreateMigratorToolsOptions {
   provider?: string;
   model?: string;
   onToolStart?: (toolName: string) => void | Promise<void>;
+  sandboxRunner?: SandboxRunner;
+  lockfileRegenerator?: LockfileRegenerator;
+  allowTestRegistry?: boolean;
 }
 
 export function createSanitizedDiff(changeSet?: ChangeSet): string {
@@ -232,7 +239,10 @@ export function createMigratorTools({
   maxAttempts = 2,
   provider,
   model,
-  onToolStart
+  onToolStart,
+  sandboxRunner,
+  lockfileRegenerator,
+  allowTestRegistry = false
 }: CreateMigratorToolsOptions) {
   const loadDiagnosis = tool({
     name: "migrator_load_diagnosis",
@@ -392,14 +402,16 @@ export function createMigratorTools({
           model,
           timeoutSecs: tirionTimeoutSecs,
           maxAttempts,
-          ledger
+          ledger,
+          runner: sandboxRunner
         });
 
         let boundaryRes = await checkBoundary({
           snapshotDir,
           workDir,
           fixSurface: diagnosis.fixSurface,
-          allowTestRegistry: process.env.NODE_ENV === "test" || process.env.VITEST === "true"
+          allowTestRegistry,
+          lockfileRegenerator
         });
 
         let attemptCount = 1;
@@ -423,14 +435,16 @@ export function createMigratorTools({
             model,
             timeoutSecs: tirionTimeoutSecs,
             maxAttempts: 1,
-            ledger
+            ledger,
+            runner: sandboxRunner
           });
 
           boundaryRes = await checkBoundary({
             snapshotDir,
             workDir,
             fixSurface: diagnosis.fixSurface,
-            allowTestRegistry: process.env.NODE_ENV === "test" || process.env.VITEST === "true"
+            allowTestRegistry,
+            lockfileRegenerator
           });
 
           attemptCount++;
@@ -497,7 +511,8 @@ export function createMigratorTools({
         snapshotDir,
         workDir,
         fixSurface: diagnosis.fixSurface,
-        allowTestRegistry: process.env.NODE_ENV === "test" || process.env.VITEST === "true"
+        allowTestRegistry,
+        lockfileRegenerator
       });
 
       ledger.append("check_boundary", "completed", { ok: res.ok, violations: res.violations, tier: res.tier });
@@ -957,7 +972,10 @@ export async function runMigratorWorkflow({
   store,
   runKey,
   runsDir = "runs",
-  onToolStart
+  onToolStart,
+  sandboxRunner,
+  lockfileRegenerator,
+  allowTestRegistry
 }: RunMigratorWorkflowOptions) {
   const resolvedDiagPath = safeResolvePath(diagnosisPath);
   const diagDataTemp = loadDiagnosisFile(resolvedDiagPath);
@@ -972,7 +990,19 @@ export async function runMigratorWorkflow({
   const diagData = loadDiagnosisFile(resolvedDiagPath, ledger);
   ledger.append("workflow", "started", { diagnosisPath, repo, baseSha });
 
-  if (process.env.BROWNOUT_SANDBOX_RUNNER !== "local" && process.env.NODE_ENV !== "test") {
+  const actualSandboxRunner: SandboxRunner =
+    sandboxRunner ??
+    (process.env.BROWNOUT_SANDBOX_RUNNER === "local" || process.env.BROWNOUT_TIRION_BIN
+      ? new LocalProcessSandboxRunner()
+      : new DockerSandboxRunner());
+
+  const actualLockfileRegenerator: LockfileRegenerator | undefined =
+    lockfileRegenerator ??
+    (actualSandboxRunner instanceof DockerSandboxRunner
+      ? new DockerLockfileRegenerator(actualSandboxRunner)
+      : undefined);
+
+  if (actualSandboxRunner instanceof DockerSandboxRunner) {
     const dockerOk = await isDockerAvailable();
     if (!dockerOk) {
       ledger.append("sandbox.unavailable", "failed", { reason: "Docker is unavailable" });
@@ -989,7 +1019,10 @@ export async function runMigratorWorkflow({
     maxAttempts,
     provider,
     model,
-    onToolStart
+    onToolStart,
+    sandboxRunner: actualSandboxRunner,
+    lockfileRegenerator: actualLockfileRegenerator,
+    allowTestRegistry
   });
 
   const toolRegistry = new ToolRegistry();
@@ -1040,6 +1073,9 @@ export interface ResumeMigratorWorkflowOptions {
   maxAttempts?: number;
   runsDir?: string;
   onToolStart?: (toolName: string) => void | Promise<void>;
+  sandboxRunner?: SandboxRunner;
+  lockfileRegenerator?: LockfileRegenerator;
+  allowTestRegistry?: boolean;
 }
 
 export async function resumeMigratorWorkflow({
@@ -1049,7 +1085,10 @@ export async function resumeMigratorWorkflow({
   tirionTimeoutSecs,
   maxAttempts,
   runsDir = "runs",
-  onToolStart
+  onToolStart,
+  sandboxRunner,
+  lockfileRegenerator,
+  allowTestRegistry
 }: ResumeMigratorWorkflowOptions) {
   const savedData = store.load(runKey);
   if (!savedData || !savedData.checkpoint) {
@@ -1059,13 +1098,28 @@ export async function resumeMigratorWorkflow({
   const ledger = new Ledger({ runId: runKey, runsDir });
   ledger.append("workflow", "resumed", { superstep: savedData.checkpoint.superstep });
 
+  const actualSandboxRunner: SandboxRunner =
+    sandboxRunner ??
+    (process.env.BROWNOUT_SANDBOX_RUNNER === "local" || process.env.BROWNOUT_TIRION_BIN
+      ? new LocalProcessSandboxRunner()
+      : new DockerSandboxRunner());
+
+  const actualLockfileRegenerator: LockfileRegenerator | undefined =
+    lockfileRegenerator ??
+    (actualSandboxRunner instanceof DockerSandboxRunner
+      ? new DockerLockfileRegenerator(actualSandboxRunner)
+      : undefined);
+
   const toolsList = createMigratorTools({
     gh,
     ledger,
     store,
     tirionTimeoutSecs,
     maxAttempts,
-    onToolStart
+    onToolStart,
+    sandboxRunner: actualSandboxRunner,
+    lockfileRegenerator: actualLockfileRegenerator,
+    allowTestRegistry
   });
 
   const toolRegistry = new ToolRegistry();

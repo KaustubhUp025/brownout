@@ -58,6 +58,7 @@ export interface SandboxRunnerOptions {
   timeoutSecs?: number;
   maxAttempts?: number;
   ledger?: Ledger;
+  env?: Record<string, string>;
 }
 
 export interface SandboxRunner {
@@ -92,28 +93,14 @@ export class LocalProcessSandboxRunner implements SandboxRunner {
     const isWin = process.platform === "win32";
     const passEnv: Record<string, string> = {};
 
-    if (isWin) {
-      for (const k of ["USERPROFILE", "APPDATA", "LOCALAPPDATA", "SystemRoot", "PATH"]) {
-        if (process.env[k]) {
-          passEnv[k] = process.env[k]!;
-        }
-      }
-    } else {
-      for (const k of ["HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME", "XDG_RUNTIME_DIR", "PATH"]) {
-        if (process.env[k]) {
-          passEnv[k] = process.env[k]!;
-        }
-      }
-    }
-
-    if (process.env.TIRION_GOOGLE_KEY) {
-      passEnv.TIRION_GOOGLE_KEY = process.env.TIRION_GOOGLE_KEY;
-    }
-
     for (const [k, v] of Object.entries(process.env)) {
-      if (k.startsWith("FAKE_TIRION_") && v !== undefined) {
+      if (v !== undefined) {
         passEnv[k] = v;
       }
+    }
+
+    if (options.env) {
+      Object.assign(passEnv, options.env);
     }
 
     const forbiddenSecrets = [

@@ -41,6 +41,9 @@ export class DockerLockfileRegenerator implements LockfileRegenerator {
   }
 
   async regenerate(options: LockfileRegeneratorOptions): Promise<string> {
+    if (!(await isDockerAvailable())) {
+      throw new Error("sandbox.unavailable: Docker is required to regenerate package-lock.json, but Docker daemon is unavailable.");
+    }
     const { approvedPkgStr } = options;
     const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "brownout-lock-"));
 
@@ -92,37 +95,17 @@ export class DockerLockfileRegenerator implements LockfileRegenerator {
   }
 }
 
-export class FakeLockfileRegenerator implements LockfileRegenerator {
-  private lockfileContent: string;
-  private shouldFail: boolean;
-  private failMessage: string;
-
-  constructor(lockfileContent = "", shouldFail = false, failMessage = "npm install failed in sandbox container") {
-    this.lockfileContent = lockfileContent;
-    this.shouldFail = shouldFail;
-    this.failMessage = failMessage;
-  }
-
-  async regenerate(_options: LockfileRegeneratorOptions): Promise<string> {
-    if (this.shouldFail) {
-      throw new Error(this.failMessage);
-    }
-    return this.lockfileContent;
-  }
-}
-
 export interface RegenerateLockfileOptions {
   workDir?: string;
   approvedPkgStr?: string;
   allowTestRegistry?: boolean;
-  fakeLockfileContent?: string;
   regenerator?: LockfileRegenerator;
 }
 
 export async function regenerateLockfile(
   options: RegenerateLockfileOptions
 ): Promise<string> {
-  const { workDir, approvedPkgStr, fakeLockfileContent, regenerator } = options;
+  const { workDir, approvedPkgStr, regenerator } = options;
 
   let pkgContent = approvedPkgStr;
   if (pkgContent === undefined && workDir) {
@@ -136,37 +119,7 @@ export async function regenerateLockfile(
     return "";
   }
 
-  if (fakeLockfileContent !== undefined) {
-    return fakeLockfileContent;
-  }
-
-  const isDockerTest =
-    process.env.BROWNOUT_SANDBOX_RUNNER === "docker" ||
-    (process.env.BROWNOUT_DOCKER_TESTS === "1" && (await isDockerAvailable()));
-
-  const isUnitTest = process.env.NODE_ENV === "test" || process.env.VITEST === "true";
-
-  const activeRegenerator =
-    regenerator ??
-    (isUnitTest && !isDockerTest
-      ? new FakeLockfileRegenerator(
-          JSON.stringify({
-            name: "workspace",
-            version: "1.0.0",
-            lockfileVersion: 3,
-            packages: { "": {} }
-          })
-        )
-      : (await isDockerAvailable())
-      ? new DockerLockfileRegenerator()
-      : new FakeLockfileRegenerator(
-          JSON.stringify({
-            name: "workspace",
-            version: "1.0.0",
-            lockfileVersion: 3,
-            packages: { "": {} }
-          })
-        ));
+  const activeRegenerator = regenerator ?? new DockerLockfileRegenerator();
   return activeRegenerator.regenerate({
     approvedPkgStr: pkgContent,
     allowTestRegistry: options.allowTestRegistry

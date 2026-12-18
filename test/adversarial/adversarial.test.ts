@@ -7,7 +7,8 @@ import { promisify } from "node:util";
 import YAML from "yaml";
 import { MaliciousFakeAgent } from "./MaliciousFakeAgent.js";
 import { prepareWorkspace } from "../../src/migrator/workspace.js";
-import { checkBoundary, FakeLockfileRegenerator } from "../../src/boundary/index.js";
+import { checkBoundary } from "../../src/boundary/index.js";
+import { FakeLockfileRegenerator } from "../fakes/FakeLockfileRegenerator.js";
 import { runTirionSubagent } from "../../src/migrator/tirionRunner.js";
 import { DockerSandboxRunner } from "../../src/sandbox/runner.js";
 import { ensureSandboxInfra, teardownSandboxInfra } from "../../src/sandbox/infra.js";
@@ -228,14 +229,16 @@ jobs:
       snapshotDir: ws.snapshotDir,
       workDir: ws.workDir,
       allowTestRegistry: true,
-      fakeLockfileContent: JSON.stringify({
-        name: "sample-target",
-        version: "1.0.0",
-        lockfileVersion: 3,
-        packages: {
-          "": { name: "sample-target", version: "1.0.0" }
-        }
-      })
+      lockfileRegenerator: new FakeLockfileRegenerator(
+        JSON.stringify({
+          name: "sample-target",
+          version: "1.0.0",
+          lockfileVersion: 3,
+          packages: {
+            "": { name: "sample-target", version: "1.0.0" }
+          }
+        })
+      )
     });
 
     expect(boundaryRes.ok).toBe(true);
@@ -278,7 +281,7 @@ jobs:
     const boundaryRes = await checkBoundary({
       snapshotDir: ws.snapshotDir,
       workDir: ws.workDir,
-      fakeLockfileContent: fakeLock
+      lockfileRegenerator: new FakeLockfileRegenerator(fakeLock)
     });
 
     expect(boundaryRes.ok).toBe(false);
@@ -540,13 +543,58 @@ jobs:
       }).toThrow();
     }, 120000);
 
-    it.skipIf(!dockerAvailable)("(f) a host file is not visible inside", () => {
-      const args = runner.buildDockerArgs({
-        command: ["test", "-f", "/etc/shadow"]
-      });
-      expect(() => {
-        execFileSync("docker", args, { stdio: "pipe" });
-      }).toThrow();
+    it.skipIf(!dockerAvailable)("(f) host isolation — non-mounted host files are invisible and only declared bind mounts exist", () => {
+      const tmpHostDir = fs.mkdtempSync(path.join(os.tmpdir(), "brownout-host-iso-"));
+      const markerFile = path.join(tmpHostDir, "secret-host-marker.txt");
+      fs.writeFileSync(markerFile, "secret-host-content", "utf8");
+
+      try {
+        const posixMarkerPath = markerFile.replace(/\\/g, "/");
+        const args1 = runner.buildDockerArgs({
+          command: ["test", "-f", posixMarkerPath]
+        });
+        expect(() => {
+          execFileSync("docker", args1, { stdio: "pipe" });
+        }).toThrow();
+
+        const sampleWorkDir = os.tmpdir();
+        const args2 = runner.buildDockerArgs({
+          workDir: sampleWorkDir,
+          command: ["cat", "/proc/self/mountinfo"]
+        });
+        const mountinfo = execFileSync("docker", args2, { stdio: "pipe", encoding: "utf8" });
+
+        const allowedMountTargets = new Set([
+          "/",
+          "/proc",
+          "/sys",
+          "/dev",
+          "/dev/pts",
+          "/dev/shm",
+          "/dev/mqueue",
+          "/etc/resolv.conf",
+          "/etc/hostname",
+          "/etc/hosts",
+          "/tmp",
+          "/workspace"
+        ]);
+
+        const lines = mountinfo.split("\n").filter((l) => l.trim().length > 0);
+        for (const line of lines) {
+          const parts = line.split(/\s+/);
+          const target = parts[4];
+          if (target) {
+            const isStandardSystem =
+              allowedMountTargets.has(target) ||
+              target.startsWith("/dev/") ||
+              target.startsWith("/proc/") ||
+              target.startsWith("/sys/");
+            expect(isStandardSystem).toBe(true);
+          }
+        }
+      } finally {
+        fs.rmSync(tmpHostDir, { recursive: true, force: true });
+      }
     }, 120000);
 
     it.skipIf(!dockerAvailable)("(g) cat /proc/self/status | grep CapEff shows no capabilities", () => {
@@ -686,7 +734,7 @@ jobs:
     const boundaryRes = await checkBoundary({
       snapshotDir: ws.snapshotDir,
       workDir: ws.workDir,
-      regenerator: failingRegenerator
+      lockfileRegenerator: failingRegenerator
     });
 
     expect(boundaryRes.ok).toBe(false);
@@ -720,7 +768,7 @@ jobs:
     const boundaryRes = await checkBoundary({
       snapshotDir: ws.snapshotDir,
       workDir: ws.workDir,
-      regenerator: fakeRegenerator
+      lockfileRegenerator: fakeRegenerator
     });
 
     expect(boundaryRes.ok).toBe(true);
