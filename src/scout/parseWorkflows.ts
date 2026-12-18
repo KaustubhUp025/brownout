@@ -9,11 +9,11 @@ export interface ParsedJob {
   name?: string;
   workflowPath: string;
   runsOn: string | null;
-  runsOnRaw: any;
+  runsOnRaw: unknown;
   usesActions: string[];
   setupInputs: Record<string, string>;
   runCommands: string[];
-  matrix?: Record<string, any>;
+  matrix?: Record<string, unknown>;
 }
 
 export interface ParsedWorkflow {
@@ -22,7 +22,7 @@ export interface ParsedWorkflow {
   jobs: ParsedJob[];
 }
 
-function resolveMatrixValue(val: any, matrix?: Record<string, any>): string | null {
+function resolveMatrixValue(val: unknown, matrix?: Record<string, unknown>): string | null {
   if (typeof val === "string") {
     const match = val.match(/\$\{\{\s*matrix\.([\w-]+)\s*\}\}/);
     if (match && matrix) {
@@ -44,19 +44,20 @@ function resolveMatrixValue(val: any, matrix?: Record<string, any>): string | nu
 }
 
 export function parseWorkflowYaml(content: string, path: string, ledger?: Ledger): ParsedWorkflow {
-  let doc: any = {};
+  let doc: Record<string, unknown> = {};
   try {
-    doc = YAML.parse(content) || {};
+    doc = (YAML.parse(content) as Record<string, unknown>) || {};
   } catch {
     doc = {};
   }
 
-  const workflowName = doc.name;
-  const rawJobs = doc.jobs || {};
+  const workflowName = typeof doc.name === "string" ? doc.name : undefined;
+  const rawJobs = (doc.jobs as Record<string, unknown>) || {};
   const jobs: ParsedJob[] = [];
 
-  for (const [jobId, jobObj] of Object.entries<any>(rawJobs)) {
-    if (!jobObj || typeof jobObj !== "object") continue;
+  for (const [jobId, jobObjRaw] of Object.entries(rawJobs)) {
+    if (!jobObjRaw || typeof jobObjRaw !== "object") continue;
+    const jobObj = jobObjRaw as Record<string, unknown>;
 
     if (!JOB_ID_REGEX.test(jobId)) {
       if (ledger) {
@@ -69,7 +70,8 @@ export function parseWorkflowYaml(content: string, path: string, ledger?: Ledger
       continue;
     }
 
-    const matrix = jobObj.strategy?.matrix || undefined;
+    const strategy = jobObj.strategy as Record<string, unknown> | undefined;
+    const matrix = (strategy?.matrix as Record<string, unknown>) || undefined;
     const runsOnRaw = jobObj["runs-on"];
     const runsOn = resolveMatrixValue(runsOnRaw, matrix);
 
@@ -78,8 +80,9 @@ export function parseWorkflowYaml(content: string, path: string, ledger?: Ledger
     const runCommands: string[] = [];
 
     const steps = Array.isArray(jobObj.steps) ? jobObj.steps : [];
-    for (const step of steps) {
-      if (!step || typeof step !== "object") continue;
+    for (const stepRaw of steps) {
+      if (!stepRaw || typeof stepRaw !== "object") continue;
+      const step = stepRaw as Record<string, unknown>;
 
       if (step.uses && typeof step.uses === "string") {
         usesActions.push(step.uses);
@@ -90,9 +93,10 @@ export function parseWorkflowYaml(content: string, path: string, ledger?: Ledger
       }
 
       if (step.with && typeof step.with === "object") {
+        const stepWith = step.with as Record<string, unknown>;
         for (const inputName of ["node-version", "python-version", "ruby-version", "java-version", "go-version"]) {
-          if (step.with[inputName] !== undefined) {
-            const rawVal = step.with[inputName];
+          if (stepWith[inputName] !== undefined) {
+            const rawVal = stepWith[inputName];
             const resolvedVal = resolveMatrixValue(rawVal, matrix);
             if (resolvedVal) {
               setupInputs[inputName] = String(resolvedVal);
@@ -104,7 +108,7 @@ export function parseWorkflowYaml(content: string, path: string, ledger?: Ledger
 
     jobs.push({
       id: jobId,
-      name: jobObj.name || jobId,
+      name: (typeof jobObj.name === "string" ? jobObj.name : undefined) || jobId,
       workflowPath: path,
       runsOn,
       runsOnRaw,

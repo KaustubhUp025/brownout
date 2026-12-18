@@ -2,10 +2,13 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import { CanaryResult } from "./canary/canary.js";
+import { resumeCanaryWorkflow, runCanaryWorkflow } from "./crew/canaryWorkflow.js";
 import { resumeScoutWorkflow, runScoutWorkflow } from "./crew/scoutWorkflow.js";
 import { GhCliClient } from "./github/gh.js";
 import { ScoredJob } from "./scout/scoreRisk.js";
 import { CheckpointStore } from "./store/checkpointStore.js";
+import { resolveInside } from "./util/safePath.js";
 import { sanitizeTerminalOutput } from "./util/sanitize.js";
 
 function parseArgs(args: string[]) {
@@ -23,7 +26,7 @@ function parseArgs(args: string[]) {
   return { command, options };
 }
 
-function printTable(jobs: ScoredJob[]) {
+function printScoutTable(jobs: ScoredJob[]) {
   console.log("\n=== Scout Risk Assessment ===");
   if (!jobs || jobs.length === 0) {
     console.log("No jobs found.");
@@ -47,12 +50,50 @@ function printTable(jobs: ScoredJob[]) {
   console.log("==============================\n");
 }
 
+function printCanaryTable(result: CanaryResult) {
+  console.log("\n=== Canary Execution Results ===");
+  console.log(`Repo: ${sanitizeTerminalOutput(result.repo)} (base: ${sanitizeTerminalOutput(result.sha7)})`);
+  console.log(`From: ${sanitizeTerminalOutput(result.from)} -> To: ${sanitizeTerminalOutput(result.to)}\n`);
+
+  if (!result.jobs || result.jobs.length === 0) {
+    console.log("No jobs found.");
+    return;
+  }
+
+  const headers = ["WORKFLOW", "JOB", "VERDICT", `CONTROL (${result.from})`, `CANARY (${result.to})`];
+  console.log(
+    `${headers[0].padEnd(15)} | ${headers[1].padEnd(15)} | ${headers[2].padEnd(23)} | ${headers[3].padEnd(24)} | ${headers[4]}`
+  );
+  console.log("-".repeat(110));
+
+  for (const jobComp of result.jobs) {
+    const safeWf = sanitizeTerminalOutput(jobComp.workflowName ?? "Workflow");
+    const safeJob = sanitizeTerminalOutput(jobComp.name);
+    const verdictStr = sanitizeTerminalOutput(jobComp.verdict.toUpperCase());
+
+    const ctrlConcl = jobComp.control ? sanitizeTerminalOutput(jobComp.control.conclusion ?? "null") : "none";
+    const ctrlDur = jobComp.control ? `${jobComp.control.durationS}s` : "";
+    const ctrlStr = jobComp.control ? `${ctrlConcl} (${ctrlDur})` : "none";
+
+    const canConcl = jobComp.canary ? sanitizeTerminalOutput(jobComp.canary.conclusion ?? "null") : "none";
+    const canDur = jobComp.canary ? `${jobComp.canary.durationS}s` : "";
+    const canStr = jobComp.canary ? `${canConcl} (${canDur})` : "none";
+
+    console.log(
+      `${safeWf.padEnd(15)} | ${safeJob.padEnd(15)} | ${verdictStr.padEnd(23)} | ${ctrlStr.padEnd(24)} | ${canStr}`
+    );
+  }
+  console.log("================================\n");
+}
+
 export async function main() {
   const args = process.argv.slice(2);
   const { command, options } = parseArgs(args);
 
-  const stateDir = options["state-dir"] || ".brownout-state";
-  const runsDir = options["runs-dir"] || "runs";
+  const rawStateDir = options["state-dir"] || ".brownout-state";
+  const rawRunsDir = options["runs-dir"] || "runs";
+  const stateDir = resolveInside(process.cwd(), rawStateDir);
+  const runsDir = resolveInside(process.cwd(), rawRunsDir);
   const store = new CheckpointStore({ stateDir });
   const gh = new GhCliClient();
 
@@ -63,7 +104,8 @@ export async function main() {
       process.exit(1);
     }
     const ref = options.ref || "main";
-    const manifestPath = options.manifest || "data/image-shifts/ubuntu-24.04_to_ubuntu-26.04.json";
+    const rawManifest = options.manifest || "data/image-shifts/ubuntu-24.04_to_ubuntu-26.04.json";
+    const manifestPath = resolveInside(process.cwd(), rawManifest);
 
     console.log(`Running scout workflow for ${sanitizeTerminalOutput(repo)} (${sanitizeTerminalOutput(ref)})...`);
 
@@ -77,11 +119,10 @@ export async function main() {
         runsDir
       });
 
-      printTable(result.scoredJobs);
+      printScoutTable(result.scoredJobs);
 
-      // Write runs/<date>/scout-<repo>.json
       const dateStr = new Date().toISOString().slice(0, 10);
-      const sanitizedRepo = repo.replace(/[^a-zA-Z0-9_-]/g, "-");
+      const sanitizedRepo = repo.replace(/[^a-zA-Z0-9._-]/g, "-");
       const outDir = path.join(runsDir, dateStr);
       fs.mkdirSync(outDir, { recursive: true });
       const outFile = path.join(outDir, `scout-${sanitizedRepo}.json`);
@@ -102,6 +143,59 @@ export async function main() {
       console.error(`Scout failed: ${sanitizeTerminalOutput(msg)}`);
       process.exit(1);
     }
+  } else if (command === "canary") {
+    const repo = options.repo;
+    const to = options.to;
+    if (!repo || !to) {
+      console.error("Error: --repo <owner/name> and --to <label> are required for canary command.");
+      process.exit(1);
+    }
+    const from = options.from || "ubuntu-24.04";
+    const baseRef = options.ref || options["base-ref"] || "main";
+    const pollIntervalMs = (parseInt(options["poll-seconds"] || "30", 10)) * 1000;
+    const timeoutMs = (parseInt(options["timeout-minutes"] || "90", 10)) * 60 * 1000;
+
+    console.log(`Running canary workflow for ${sanitizeTerminalOutput(repo)} (${sanitizeTerminalOutput(from)} -> ${sanitizeTerminalOutput(to)})...`);
+
+    try {
+      const baseSha = await gh.resolveRef(repo, baseRef);
+      const sha7 = baseSha.slice(0, 7);
+      const runKey = `canary:v2:${repo}:${sha7}:${from}->${to}`;
+
+      const savedData = store.load(runKey);
+      let canaryRes: CanaryResult;
+
+      if (savedData && savedData.checkpoint) {
+        console.log(`Resuming existing canary run: ${runKey}`);
+        const outcome = await resumeCanaryWorkflow({
+          runKey,
+          gh,
+          store,
+          runsDir
+        });
+        canaryRes = outcome.result;
+      } else {
+        const outcome = await runCanaryWorkflow({
+          repo,
+          to,
+          from,
+          baseRef,
+          pollIntervalMs,
+          timeoutMs,
+          gh,
+          store,
+          runKey,
+          runsDir
+        });
+        canaryRes = outcome.result;
+      }
+
+      printCanaryTable(canaryRes);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.error(`Canary failed: ${sanitizeTerminalOutput(msg)}`);
+      process.exit(1);
+    }
   } else if (command === "resume") {
     const runId = options.run;
     if (!runId) {
@@ -112,15 +206,32 @@ export async function main() {
     console.log(`Resuming workflow run ${sanitizeTerminalOutput(runId)}...`);
 
     try {
-      const result = await resumeScoutWorkflow({
-        runId,
-        gh,
-        store,
-        runsDir
-      });
+      const savedData = store.load(runId);
+      if (!savedData) {
+        throw new Error(`No saved checkpoint found for runId '${runId}'`);
+      }
 
-      printTable(result.scoredJobs);
-      console.log(`Resumed run ${sanitizeTerminalOutput(runId)} completed with status: ${result.status}`);
+      const inputState = savedData.checkpoint?.state?.input as Record<string, unknown> | undefined;
+
+      if (runId.startsWith("canary:") || (inputState && typeof inputState.to === "string")) {
+        const result = await resumeCanaryWorkflow({
+          runKey: runId,
+          gh,
+          store,
+          runsDir
+        });
+        printCanaryTable(result.result);
+        console.log(`Resumed canary run ${sanitizeTerminalOutput(runId)} completed with status: ${result.status}`);
+      } else {
+        const result = await resumeScoutWorkflow({
+          runId,
+          gh,
+          store,
+          runsDir
+        });
+        printScoutTable(result.scoredJobs);
+        console.log(`Resumed scout run ${sanitizeTerminalOutput(runId)} completed with status: ${result.status}`);
+      }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
       console.error(`Resume failed: ${sanitizeTerminalOutput(msg)}`);
@@ -129,6 +240,7 @@ export async function main() {
   } else {
     console.log("Usage:");
     console.log("  brownout scout --repo <owner/name> [--ref main] [--manifest <file>]");
+    console.log("  brownout canary --repo <owner/name> --to <label> [--from <label>] [--poll-seconds 30] [--timeout-minutes 90]");
     console.log("  brownout resume --run <runId>");
     process.exit(command ? 1 : 0);
   }

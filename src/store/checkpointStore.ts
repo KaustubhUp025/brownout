@@ -1,32 +1,54 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
+import { AgentWorkflowCheckpoint } from "@future-agi/omega-core";
+import { resolveInside } from "../util/safePath.js";
 
 export interface CheckpointSaverOptions {
   stateDir?: string;
+}
+
+export interface SavedCheckpointData {
+  workflowRunId?: string;
+  checkpoint?: AgentWorkflowCheckpoint;
 }
 
 export class CheckpointStore {
   private stateDir: string;
 
   constructor(options?: CheckpointSaverOptions) {
-    this.stateDir = options?.stateDir ?? ".brownout-state";
+    const rawDir = options?.stateDir ?? ".brownout-state";
+    try {
+      this.stateDir = resolveInside(process.cwd(), rawDir);
+    } catch {
+      this.stateDir = resolveInside(os.tmpdir(), rawDir);
+    }
   }
 
   public getDir(): string {
     return this.stateDir;
   }
 
+  private keyToFilename(key: string): string {
+    return key.replace(/[^a-zA-Z0-9._-]/g, "_");
+  }
+
   public save(key: string, value: unknown): void {
     fs.mkdirSync(this.stateDir, { recursive: true });
-    const filePath = path.join(this.stateDir, `${key}.json`);
-    const tmpPath = path.join(this.stateDir, `${key}.${Date.now()}.${Math.random().toString(36).substring(2, 8)}.tmp`);
+    const safeKey = this.keyToFilename(key);
+    const filePath = path.join(this.stateDir, `${safeKey}.json`);
+    const tmpPath = path.join(
+      this.stateDir,
+      `${safeKey}.${Date.now()}.${Math.random().toString(36).substring(2, 8)}.tmp`
+    );
 
     fs.writeFileSync(tmpPath, JSON.stringify(value, null, 2), "utf8");
     fs.renameSync(tmpPath, filePath);
   }
 
-  public load<T = any>(key: string): T | null {
-    const filePath = path.join(this.stateDir, `${key}.json`);
+  public load<T = SavedCheckpointData>(key: string): T | null {
+    const safeKey = this.keyToFilename(key);
+    const filePath = path.join(this.stateDir, `${safeKey}.json`);
     if (!fs.existsSync(filePath)) {
       return null;
     }
@@ -45,8 +67,16 @@ export class CheckpointStore {
   }
 }
 
+export interface OmegaEvent {
+  kind?: string;
+  workflowRunId?: string;
+  checkpoint?: unknown;
+  superstep?: number;
+  nodeId?: string;
+}
+
 export function omegaCheckpointSaver(store: CheckpointStore, key: string) {
-  return (event: any) => {
+  return (event: OmegaEvent) => {
     if (event?.kind === "workflow.checkpointed") {
       store.save(key, {
         workflowRunId: event.workflowRunId,

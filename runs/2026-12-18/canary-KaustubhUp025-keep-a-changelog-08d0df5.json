@@ -1,0 +1,72 @@
+{
+  "repo": "KaustubhUp025/keep-a-changelog",
+  "baseSha": "08d0df5a7e93b71d902def8be0f0d40025b56289",
+  "sha7": "08d0df5",
+  "from": "ubuntu-24.04",
+  "to": "ubuntu-26.04",
+  "timestamp": "2026-12-18T09:54:29.384Z",
+  "canaryPrUrl": "https://github.com/KaustubhUp025/keep-a-changelog/pull/3",
+  "controlPrUrl": "https://github.com/KaustubhUp025/keep-a-changelog/pull/4",
+  "canaryRunUrl": "https://github.com/KaustubhUp025/keep-a-changelog/actions/runs/50267320903",
+  "controlRunUrl": "https://github.com/KaustubhUp025/keep-a-changelog/actions/runs/50267330346",
+  "jobs": [
+    {
+      "workflowName": "CSS Lint",
+      "name": "stylelint",
+      "verdict": "pass",
+      "canary": {
+        "workflowName": "CSS Lint",
+        "name": "stylelint",
+        "conclusion": "success",
+        "durationS": 14,
+        "url": "https://github.com/KaustubhUp025/keep-a-changelog/actions/runs/50267320903/job/155040515722"
+      },
+      "control": {
+        "workflowName": "CSS Lint",
+        "name": "stylelint",
+        "conclusion": "success",
+        "durationS": 20,
+        "url": "https://github.com/KaustubhUp025/keep-a-changelog/actions/runs/50267330346/job/155040547493"
+      }
+    },
+    {
+      "workflowName": "CI checks",
+      "name": "axe",
+      "verdict": "environment-regression",
+      "canary": {
+        "workflowName": "CI checks",
+        "name": "axe",
+        "conclusion": "failure",
+        "durationS": 74,
+        "url": "https://github.com/KaustubhUp025/keep-a-changelog/actions/runs/50267321227/job/155040516779",
+        "failedStep": "Install Playwright Chromium"
+      },
+      "control": {
+        "workflowName": "CI checks",
+        "name": "axe",
+        "conclusion": "success",
+        "durationS": 154,
+        "url": "https://github.com/KaustubhUp025/keep-a-changelog/actions/runs/50267330276/job/155040546961"
+      }
+    },
+    {
+      "workflowName": "CI checks",
+      "name": "test (3.3)",
+      "verdict": "pass",
+      "canary": {
+        "workflowName": "CI checks",
+        "name": "test (3.3)",
+        "conclusion": "success",
+        "durationS": 84,
+        "url": "https://github.com/KaustubhUp025/keep-a-changelog/actions/runs/50267321227/job/155040517026"
+      },
+      "control": {
+        "workflowName": "CI checks",
+        "name": "test (3.3)",
+        "conclusion": "success",
+        "durationS": 81,
+        "url": "https://github.com/KaustubhUp025/keep-a-changelog/actions/runs/50267330276/job/155040546654"
+      }
+    }
+  ]
+}

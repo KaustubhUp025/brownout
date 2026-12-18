@@ -6,7 +6,7 @@ export interface LedgerRecord {
   runId: string;
   step: string;
   event: string;
-  data: any;
+  data: Record<string, unknown> | unknown;
 }
 
 export interface LedgerOptions {
@@ -31,7 +31,7 @@ export class Ledger {
     return path.join(this.runsDir, this.dateStr, "ledger.jsonl");
   }
 
-  public append(step: string, event: string, data: any = {}): LedgerRecord {
+  public append(step: string, event: string, data: Record<string, unknown> | unknown = {}): LedgerRecord {
     const record: LedgerRecord = {
       ts: new Date().toISOString(),
       runId: this.runId,
