@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { resumeScoutWorkflow } from "../src/crew/scoutWorkflow.js";
 import { FakeGitHubClient } from "../src/github/gh.js";
@@ -21,10 +22,14 @@ describe("Crash and Resume Workflow (Recipe 39 style)", () => {
     const stateDir = path.join(testDir, "state");
     fs.mkdirSync(testDir, { recursive: true });
 
-    const childScript = path.join(__dirname, "fixtures/runChild.ts");
-    const child = spawn(process.execPath, ["--import", "tsx/esm", childScript, runId, "--hang"], {
-      stdio: "ignore"
+    const childScript = fileURLToPath(new URL("./fixtures/runChild.ts", import.meta.url));
+    const child = spawn(process.execPath, ["--import", "tsx", childScript, runId, "--hang"], {
+      stdio: "pipe"
     });
+
+    let childLogs = "";
+    child.stdout?.on("data", (d) => { childLogs += d.toString(); });
+    child.stderr?.on("data", (d) => { childLogs += d.toString(); });
 
     // Wait until child process reaches load_manifest
     const start = Date.now();
@@ -35,7 +40,7 @@ describe("Crash and Resume Workflow (Recipe 39 style)", () => {
       }
       if (Date.now() - start > 15000) {
         child.kill("SIGKILL");
-        throw new Error("Timed out waiting for child process to reach load_manifest");
+        throw new Error(`Timed out waiting for child process to reach load_manifest. Logs: ${childLogs}`);
       }
       await new Promise((r) => setTimeout(r, 50));
     }

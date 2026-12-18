@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { scriptedModel } from "@future-agi/omega-core/testing";
 import { resumeDiagnoserWorkflow, runDiagnoserWorkflow } from "../src/crew/diagnoserWorkflow.js";
@@ -70,8 +71,8 @@ describe("Diagnoser Module Tests", () => {
     const baseSha = "08d0df5c1234567890abcdef1234567890abcdef";
     const gh = new FakeGitHubClient(
       {
-        "package.json": fs.readFileSync("test/fixtures/package.json", "utf8"),
-        "package-lock.json": fs.readFileSync("test/fixtures/package-lock.json", "utf8"),
+        "package.json": fs.readFileSync("test/fixtures/keep-a-changelog.package.json", "utf8"),
+        "package-lock.json": fs.readFileSync("test/fixtures/keep-a-changelog.package-lock.json", "utf8"),
         ".github/workflows/ci.yml": fs.readFileSync("test/fixtures/keep-a-changelog-ci.yml", "utf8")
       },
       baseSha
@@ -194,8 +195,8 @@ describe("Diagnoser Module Tests", () => {
     const stateDir = path.join(testDir, "state");
     fs.mkdirSync(testDir, { recursive: true });
 
-    const childScript = path.join(__dirname, "fixtures/runDiagnoserChild.ts");
-    const child = spawn(process.execPath, ["--import", "tsx/esm", childScript, runId, "--hang"], {
+    const childScript = fileURLToPath(new URL("./fixtures/runDiagnoserChild.ts", import.meta.url));
+    const child = spawn(process.execPath, ["--import", "tsx", childScript, runId, "--hang"], {
       stdio: "pipe"
     });
 
@@ -229,8 +230,8 @@ describe("Diagnoser Module Tests", () => {
     const baseSha = "08d0df5c1234567890abcdef1234567890abcdef";
     const gh = new FakeGitHubClient(
       {
-        "package.json": fs.readFileSync("test/fixtures/package.json", "utf8"),
-        "package-lock.json": fs.readFileSync("test/fixtures/package-lock.json", "utf8"),
+        "package.json": fs.readFileSync("test/fixtures/keep-a-changelog.package.json", "utf8"),
+        "package-lock.json": fs.readFileSync("test/fixtures/keep-a-changelog.package-lock.json", "utf8"),
         ".github/workflows/ci.yml": fs.readFileSync("test/fixtures/keep-a-changelog-ci.yml", "utf8")
       },
       baseSha
@@ -259,8 +260,8 @@ describe("Diagnoser Module Tests", () => {
     const baseSha = "08d0df5c1234567890abcdef1234567890abcdef";
     const gh = new FakeGitHubClient(
       {
-        "package.json": fs.readFileSync("test/fixtures/package.json", "utf8"),
-        "package-lock.json": fs.readFileSync("test/fixtures/package-lock.json", "utf8"),
+        "package.json": fs.readFileSync("test/fixtures/keep-a-changelog.package.json", "utf8"),
+        "package-lock.json": fs.readFileSync("test/fixtures/keep-a-changelog.package-lock.json", "utf8"),
         ".github/workflows/ci.yml": fs.readFileSync("test/fixtures/keep-a-changelog-ci.yml", "utf8")
       },
       baseSha
@@ -365,7 +366,7 @@ describe("Diagnoser Module Tests", () => {
     const baseSha = "08d0df5c1234567890abcdef1234567890abcdef";
     const gh = new FakeGitHubClient(
       {
-        "package.json": fs.readFileSync("test/fixtures/package.json", "utf8"),
+        "package.json": fs.readFileSync("test/fixtures/keep-a-changelog.package.json", "utf8"),
         ".github/workflows/ci.yml": "name: CI\njobs:\n  build:\n    steps:\n    - uses: actions/setup-node@v4\n"
       },
       baseSha

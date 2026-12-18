@@ -17,13 +17,14 @@ import {
 import { assertRepoAllowed } from "../config.js";
 import { Diagnosis } from "./diagnoserWorkflow.js";
 import { GitHubClient, GhCliClient } from "../github/gh.js";
-import { checkBoundary, BoundaryResult } from "../boundary/index.js";
+import { checkBoundary, BoundaryResult, ChangeSet } from "../boundary/index.js";
 import { renderTask } from "../migrator/taskTemplate.js";
 import { runTirionSubagent, TirionRunResult, getTirionVersion } from "../migrator/tirionRunner.js";
 import { prepareWorkspace } from "../migrator/workspace.js";
 import { applyChangeSet, ApplyChangeSetResult } from "../migrator/applyChangeSet.js";
 import { cleanWorkCopy } from "../sandbox/workCopy.js";
 import { isDockerAvailable } from "../sandbox/runner.js";
+import { ensureSandboxInfra } from "../sandbox/infra.js";
 import { CheckpointStore, OmegaEvent, omegaCheckpointSaver } from "../store/checkpointStore.js";
 import { Ledger } from "../store/ledger.js";
 import { resolveInside } from "../util/safePath.js";
@@ -50,7 +51,7 @@ export interface LoadedDiagnosis {
   diagnosis: Diagnosis;
 }
 
-export function loadDiagnosisFile(diagPath: string): LoadedDiagnosis {
+export function loadDiagnosisFile(diagPath: string, ledger?: Ledger): LoadedDiagnosis {
   const absPath = safeResolvePath(diagPath);
   const rawContent = fs.readFileSync(absPath, "utf8");
   const parsed = JSON.parse(rawContent);
@@ -93,7 +94,9 @@ export function loadDiagnosisFile(diagPath: string): LoadedDiagnosis {
         if (fs.existsSync(canAbs)) {
           canaryObj = JSON.parse(fs.readFileSync(canAbs, "utf8"));
         }
-      } catch {}
+      } catch (err: unknown) {
+        ledger?.append("diagnosis.canary_read_error", "failed", { error: String(err), canaryResultPath });
+      }
     }
 
     if (!canaryObj) {
@@ -110,7 +113,9 @@ export function loadDiagnosisFile(diagPath: string): LoadedDiagnosis {
         if (matchFile) {
           try {
             canaryObj = JSON.parse(fs.readFileSync(path.join(dir, matchFile), "utf8"));
-          } catch {}
+          } catch (err: unknown) {
+            ledger?.append("diagnosis.canary_read_error", "failed", { error: String(err), matchFile });
+          }
         }
       }
     }
@@ -160,6 +165,8 @@ export interface MigrationResult {
   changedFiles: string[];
   summary: string;
   migratedAt: string;
+  outcome?: "done" | "no-change" | "needs-human";
+  proposedDiff?: string;
 }
 
 export interface RunMigratorWorkflowOptions {
@@ -184,6 +191,37 @@ export interface CreateMigratorToolsOptions {
   provider?: string;
   model?: string;
   onToolStart?: (toolName: string) => void | Promise<void>;
+}
+
+export function createSanitizedDiff(changeSet?: ChangeSet): string {
+  if (!changeSet) return "";
+  const lines: string[] = [];
+  for (const [file, content] of Object.entries(changeSet.added || {})) {
+    lines.push(`--- /dev/null\n+++ b/${file}`);
+    for (const l of String(content).split(/\r?\n/)) {
+      lines.push(`+${l}`);
+    }
+  }
+  for (const [file, content] of Object.entries(changeSet.modified || {})) {
+    lines.push(`--- a/${file}\n+++ b/${file}`);
+    for (const l of String(content).split(/\r?\n/)) {
+      lines.push(`+${l}`);
+    }
+  }
+  for (const file of changeSet.deleted || []) {
+    lines.push(`--- a/${file}\n+++ /dev/null`);
+  }
+  return sanitizeTerminalOutput(lines.join("\n"));
+}
+
+function isWorkflowChangeNeeded(diagnosis?: Diagnosis, boundaryRes?: BoundaryResult): boolean {
+  if (diagnosis?.fixSurface?.some((f) => f.path.startsWith(".github/") || f.kind === "setup-action" || f.kind === "run-step")) {
+    return true;
+  }
+  if (boundaryRes?.violations?.some((v) => v.includes("workflow.agent-edit-forbidden") || v.includes("Any change under .github/"))) {
+    return true;
+  }
+  return false;
 }
 
 export function createMigratorTools({
@@ -399,8 +437,28 @@ export function createMigratorTools({
         }
 
         if (!boundaryRes.ok) {
+          if (isWorkflowChangeNeeded(diagnosis, boundaryRes)) {
+            ledger.append("migrator.needs_human", "workflow_edit_detected", { violations: boundaryRes.violations });
+            return {
+              tirionResult: tirionRes,
+              boundaryResult: boundaryRes,
+              outcome: "needs-human",
+              proposedDiff: createSanitizedDiff(boundaryRes.changeSet),
+              reused: false
+            } as unknown as JsonObject;
+          }
           ledger.append("migrator.rejected", "boundary_failed", { violations: boundaryRes.violations });
           throw new Error(`Migrator boundary check rejected diff after retries: ${boundaryRes.violations.join("; ")}`);
+        }
+
+        if (isWorkflowChangeNeeded(diagnosis, boundaryRes)) {
+          return {
+            tirionResult: tirionRes,
+            boundaryResult: boundaryRes,
+            outcome: "needs-human",
+            proposedDiff: createSanitizedDiff(boundaryRes.changeSet),
+            reused: false
+          } as unknown as JsonObject;
         }
 
         ledger.append("run_tirion", "completed", {
@@ -444,6 +502,9 @@ export function createMigratorTools({
 
       ledger.append("check_boundary", "completed", { ok: res.ok, violations: res.violations, tier: res.tier });
       if (!res.ok) {
+        if (isWorkflowChangeNeeded(diagnosis, res)) {
+          return { ...res, outcome: "needs-human" } as unknown as JsonObject;
+        }
         throw new Error(`Migrator boundary check failed: ${res.violations.join("; ")}`);
       }
 
@@ -479,14 +540,41 @@ export function createMigratorTools({
       if (onToolStart) await onToolStart("migrator_save_patch");
 
       const existing = store.load<Record<string, any>>(runKey);
-      if (existing?.headSha || existing?.outcome === "no-change") {
+      if (existing?.headSha || existing?.outcome === "no-change" || existing?.outcome === "needs-human") {
         ledger.append("resume.reused", "patch_reused", { runKey });
         return {
           outcome: existing.outcome ?? "done",
           headSha: existing.headSha ?? "",
           tier: existing.tier ?? "auto",
           tierReasons: existing.tierReasons ?? [],
+          proposedDiff: existing.proposedDiff ?? "",
           reused: true
+        } as unknown as JsonObject;
+      }
+
+      const diagnosis = input.diagnosis as Diagnosis;
+      const proposedOutcome = String(input.outcome ?? "");
+
+      if (proposedOutcome === "needs-human" || isWorkflowChangeNeeded(diagnosis, boundaryResult)) {
+        const proposedDiff = createSanitizedDiff(boundaryResult.changeSet);
+        store.save(runKey, {
+          runKey,
+          outcome: "needs-human",
+          headSha: baseSha,
+          tier: boundaryResult.tier ?? "auto",
+          tierReasons: boundaryResult.tierReasons ?? [],
+          tirionResult,
+          boundaryResult,
+          proposedDiff
+        });
+        ledger.append("save_patch", "completed", { headSha: baseSha, outcome: "needs-human", tier: boundaryResult.tier });
+        return {
+          outcome: "needs-human",
+          headSha: baseSha,
+          tier: boundaryResult.tier ?? "auto",
+          tierReasons: boundaryResult.tierReasons ?? [],
+          proposedDiff,
+          reused: false
         } as unknown as JsonObject;
       }
 
@@ -543,9 +631,9 @@ export function createMigratorTools({
       ledger.append("push_branch", "started", { repo, branchName });
       if (onToolStart) await onToolStart("migrator_push_branch");
 
-      if (outcome === "no-change") {
-        ledger.append("push_branch", "skipped", { reason: "no-change" });
-        return { pushedSha: "", skipped: true, outcome: "no-change" } as unknown as JsonObject;
+      if (outcome === "no-change" || outcome === "needs-human") {
+        ledger.append("push_branch", "skipped", { reason: outcome });
+        return { pushedSha: "", skipped: true, outcome } as unknown as JsonObject;
       }
 
       if (!repo.startsWith("file://") && !path.isAbsolute(repo) && !repo.endsWith(".git")) {
@@ -577,7 +665,10 @@ export function createMigratorTools({
       try {
         const { stdout: headShaOut } = await execFileAsync("git", ["rev-parse", "HEAD"], { cwd: cleanDirGit });
         pushedSha = headShaOut.trim();
-      } catch {}
+      } catch (err: unknown) {
+        ledger.append("push_branch", "failed", { error: String(err), reason: "git rev-parse HEAD failed after commit" });
+        throw new Error(`push_branch failed: git rev-parse HEAD failed after commit: ${String(err)}`);
+      }
 
       ledger.append("push_branch", "completed", { branchName, pushedSha });
       return { pushedSha, reused: false } as unknown as JsonObject;
@@ -612,9 +703,9 @@ export function createMigratorTools({
       ledger.append("open_pr", "started", { repo, branchName });
       if (onToolStart) await onToolStart("migrator_open_pr");
 
-      if (outcome === "no-change") {
-        ledger.append("open_pr", "skipped", { reason: "no-change" });
-        return { prUrl: "", prNumber: 0, skipped: true, outcome: "no-change" } as unknown as JsonObject;
+      if (outcome === "no-change" || outcome === "needs-human") {
+        ledger.append("open_pr", "skipped", { reason: outcome });
+        return { prUrl: "", prNumber: 0, skipped: true, outcome } as unknown as JsonObject;
       }
 
       if (!repo.startsWith("file://") && !path.isAbsolute(repo) && !repo.endsWith(".git")) {
@@ -723,8 +814,8 @@ ${sanitizeTerminalOutput(summaryText)}
         baseSha,
         sha7,
         branchName,
-        prUrl: outcome === "no-change" ? "" : prUrl,
-        prNumber: outcome === "no-change" ? 0 : prNumber,
+        prUrl: (outcome === "no-change" || outcome === "needs-human") ? "" : prUrl,
+        prNumber: (outcome === "no-change" || outcome === "needs-human") ? 0 : prNumber,
         component,
         to,
         tier: boundaryResult.tier ?? "auto",
@@ -732,8 +823,10 @@ ${sanitizeTerminalOutput(summaryText)}
         tirionSessionId: tirionResult.sessionId,
         tirionCostUsdMicros: tirionResult.costMicros,
         changedFiles: outcome === "no-change" ? [] : Object.keys(boundaryResult.changeSet?.modified ?? {}).concat(Object.keys(boundaryResult.changeSet?.added ?? {})),
-        summary: outcome === "no-change" ? (tirionResult.outcome?.summary ?? "No changes to commit.") : (tirionResult.outcome?.summary ?? "Upgraded dependency for forward compatibility."),
-        migratedAt: new Date().toISOString()
+        summary: outcome === "needs-human" ? "Workflow edit forbidden for agent. Proposed workflow diff recorded for human review." : outcome === "no-change" ? (tirionResult.outcome?.summary ?? "No changes to commit.") : (tirionResult.outcome?.summary ?? "Upgraded dependency for forward compatibility."),
+        migratedAt: new Date().toISOString(),
+        outcome: outcome as MigrationResult["outcome"],
+        proposedDiff: createSanitizedDiff(boundaryResult.changeSet)
       };
 
       fs.writeFileSync(outFile, JSON.stringify(migrationRes, null, 2), "utf8");
@@ -867,8 +960,8 @@ export async function runMigratorWorkflow({
   onToolStart
 }: RunMigratorWorkflowOptions) {
   const resolvedDiagPath = safeResolvePath(diagnosisPath);
-  const diagData = loadDiagnosisFile(resolvedDiagPath);
-  const { repo, baseSha, sha7 } = diagData;
+  const diagDataTemp = loadDiagnosisFile(resolvedDiagPath);
+  const { repo, baseSha, sha7 } = diagDataTemp;
 
   if (!repo.startsWith("file://") && !path.isAbsolute(repo) && !repo.endsWith(".git")) {
     assertRepoAllowed(repo);
@@ -876,6 +969,7 @@ export async function runMigratorWorkflow({
 
   const actualRunKey = runKey ?? `migrator:${repo}:${sha7}`;
   const ledger = new Ledger({ runId: actualRunKey, runsDir });
+  const diagData = loadDiagnosisFile(resolvedDiagPath, ledger);
   ledger.append("workflow", "started", { diagnosisPath, repo, baseSha });
 
   if (process.env.BROWNOUT_SANDBOX_RUNNER !== "local" && process.env.NODE_ENV !== "test") {
@@ -884,6 +978,7 @@ export async function runMigratorWorkflow({
       ledger.append("sandbox.unavailable", "failed", { reason: "Docker is unavailable" });
       throw new Error("sandbox.unavailable: Docker is required to run brownout migrate, but Docker daemon is unavailable.");
     }
+    await ensureSandboxInfra();
   }
 
   const toolsList = createMigratorTools({

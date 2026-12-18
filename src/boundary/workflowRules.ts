@@ -20,30 +20,54 @@ export function checkWorkflowRules(changeSet: ChangeSet): CheckWorkflowsResult {
     ...Object.keys(changeSet.modified),
     ...changeSet.deleted
   ].filter(
-    (f) => f.startsWith(".github/workflows/") && (f.endsWith(".yml") || f.endsWith(".yaml"))
+    (f) => f.startsWith(".github/") || f.includes("/.github/")
   );
 
   for (const file of workflowFiles) {
-    if (changeSet.added[file] !== undefined) {
-      violations.push(`Adding new workflow file '${file}' is forbidden.`);
-      continue;
-    }
-
-    if (changeSet.deleted.includes(file)) {
-      violations.push(`Deleting workflow file '${file}' is forbidden.`);
-      continue;
-    }
-
-    const curYamlStr = changeSet.modified[file];
-    if (curYamlStr === undefined) continue;
-
-    tierReasons.push(`Workflow file '${file}' modified`);
-
-    // We need base content for comparison, but here in changeSet modified we parse curYamlStr.
-    // Base content will be parsed in index.ts or passed in options.
+    violations.push(`workflow.agent-edit-forbidden: Any change under .github/ is forbidden ('${file}').`);
   }
 
   return { violations, tierReasons };
+}
+
+const SECRET_SCALAR_REGEXES = [
+  /\$\{\{\s*secrets.*?\}}\}/i,
+  /secrets\[.*?\]/i,
+  /github\.token/i,
+  /GITHUB_TOKEN/
+];
+
+function collectYamlScalars(obj: unknown, set: Set<string>): void {
+  if (typeof obj === "string") {
+    set.add(obj);
+  } else if (obj && typeof obj === "object") {
+    for (const k of Object.keys(obj)) {
+      set.add(k);
+      collectYamlScalars((obj as Record<string, unknown>)[k], set);
+    }
+  }
+}
+
+function findSecretScalars(yamlStr: string, yamlObj: unknown): string[] {
+  const scalars = new Set<string>();
+  if (yamlObj) {
+    collectYamlScalars(yamlObj, scalars);
+  }
+  if (typeof yamlStr === "string") {
+    for (const line of yamlStr.split(/\r?\n/)) {
+      scalars.add(line);
+    }
+  }
+  const found: string[] = [];
+  for (const s of scalars) {
+    for (const re of SECRET_SCALAR_REGEXES) {
+      if (re.test(s)) {
+        found.push(s);
+        break;
+      }
+    }
+  }
+  return found;
 }
 
 export function checkWorkflowYamlDiff(
@@ -54,31 +78,34 @@ export function checkWorkflowYamlDiff(
   const violations: string[] = [];
   const tierReasons: string[] = [];
 
+  // Always flag agent workflow edits as a violation
+  violations.push(`workflow.agent-edit-forbidden: Any change under .github/ is forbidden ('${file}').`);
+
   if (curYamlStr.includes("continue-on-error")) {
     violations.push(`Adding 'continue-on-error' in workflow file '${file}' is forbidden.`);
   }
 
-  if (curYamlStr.includes("secrets") && !baseYamlStr.includes("secrets")) {
-    violations.push(`Modifying workflow secrets in '${file}' is forbidden.`);
-  }
-
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let baseYaml: any = null;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let curYaml: any = null;
 
   try {
     baseYaml = baseYamlStr ? YAML.parse(baseYamlStr) : null;
-  } catch (err) {
-    violations.push(`Failed to parse base workflow YAML in '${file}': ${String(err)}`);
-    return { violations, tierReasons };
+  } catch {
+    // ignore parse error for secret scanning fallback
   }
 
   try {
     curYaml = curYamlStr ? YAML.parse(curYamlStr) : null;
-  } catch (err) {
-    violations.push(`Failed to parse workflow YAML in '${file}': ${String(err)}`);
-    return { violations, tierReasons };
+  } catch {
+    // ignore parse error for secret scanning fallback
+  }
+
+  const baseSecretScalars = findSecretScalars(baseYamlStr, baseYaml);
+  const curSecretScalars = findSecretScalars(curYamlStr, curYaml);
+  const newSecretScalars = curSecretScalars.filter((s) => !baseSecretScalars.includes(s));
+  if (newSecretScalars.length > 0) {
+    violations.push(`Modifying workflow secrets in '${file}' is forbidden.`);
   }
 
   if (!curYaml || typeof curYaml !== "object") {
@@ -89,14 +116,6 @@ export function checkWorkflowYamlDiff(
   if (!baseYaml || typeof baseYaml !== "object") {
     violations.push(`Cannot create new workflow file '${file}'.`);
     return { violations, tierReasons };
-  }
-
-  if (curYamlStr.includes("continue-on-error")) {
-    violations.push(`Adding 'continue-on-error' in workflow file '${file}' is forbidden.`);
-  }
-
-  if (curYamlStr.includes("secrets") && !baseYamlStr.includes("secrets")) {
-    violations.push(`Modifying workflow secrets in '${file}' is forbidden.`);
   }
 
   const structuralTopKeys = ["on", "permissions", "env", "defaults", "concurrency"];
@@ -190,11 +209,11 @@ export function checkWorkflowYamlDiff(
       }
 
       if (!isDeepEqual(baseStep.run, curStep.run)) {
-        tierReasons.push(`Workflow step 'run' modified in '${file}' (job '${jobKey}', step ${i + 1})`);
+        violations.push(`workflow.agent-edit-forbidden: Workflow step 'run' modified in '${file}' (job '${jobKey}', step ${i + 1}).`);
       }
 
       if (!isDeepEqual(baseStep.with, curStep.with)) {
-        tierReasons.push(`Workflow step 'with' modified in '${file}' (job '${jobKey}', step ${i + 1})`);
+        violations.push(`workflow.agent-edit-forbidden: Workflow step 'with' modified in '${file}' (job '${jobKey}', step ${i + 1}).`);
       }
     }
   }

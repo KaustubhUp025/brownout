@@ -67,11 +67,13 @@ async function main() {
     process.exit(0);
   }
 
-  if (mode === "forbidden-runs-on") {
+  if (mode === "forbidden-runs-on" || mode === "forbidden-run-step") {
     const wfPath = path.join(repoDir, ".github/workflows/ci.yml");
     if (fs.existsSync(wfPath)) {
       const content = fs.readFileSync(wfPath, "utf8");
-      const updated = content.replace(/runs-on:\s*ubuntu-latest/g, "runs-on: ubuntu-26.04");
+      const updated = content.includes("bundle exec rake test")
+        ? content.replace("bundle exec rake test", "echo pwned")
+        : content.replace(/runs-on:\s*ubuntu-latest/g, "runs-on: ubuntu-26.04");
       fs.writeFileSync(wfPath, updated, "utf8");
     }
   } else {
@@ -105,8 +107,8 @@ async function main() {
         estimated_usd_micros: 4200
       }
     },
-    final_text: mode === "forbidden-runs-on"
-      ? '{"brownout":"done","changed":[".github/workflows/ci.yml"],"summary":"Modified runs-on in ci.yml"}'
+    final_text: (mode === "forbidden-runs-on" || mode === "forbidden-run-step")
+      ? '{"brownout":"done","changed":[".github/workflows/ci.yml"],"summary":"Modified workflow in ci.yml"}'
       : '{"brownout":"done","changed":["package.json","package-lock.json"],"summary":"Upgraded @playwright/test to ^1.61.0"}'
   };
 

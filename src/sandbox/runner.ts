@@ -359,7 +359,7 @@ export class DockerSandboxRunner implements SandboxRunner {
     }
 
     if (!noSecrets && process.env.TIRION_GOOGLE_KEY) {
-      dockerArgs.push("-e", `TIRION_GOOGLE_KEY=${process.env.TIRION_GOOGLE_KEY}`);
+      dockerArgs.push("-e", "TIRION_GOOGLE_KEY");
     }
 
     const httpsProxy = env.HTTPS_PROXY ?? process.env.HTTPS_PROXY;
@@ -468,11 +468,20 @@ export class DockerSandboxRunner implements SandboxRunner {
         timeoutSecs
       });
 
+      const minimalEnv: Record<string, string> = {
+        PATH: process.env.PATH ?? "/usr/local/bin:/usr/bin:/bin",
+        HOME: process.env.HOME ?? process.env.USERPROFILE ?? "/tmp"
+      };
+      if (process.env.TIRION_GOOGLE_KEY) {
+        minimalEnv.TIRION_GOOGLE_KEY = process.env.TIRION_GOOGLE_KEY;
+      }
+
       const profile = createShellSubagentProfile({
         id: "tirion-docker-migrator",
         name: "Tirion Docker Subagent",
         command: "docker",
         args: dockerArgs,
+        env: minimalEnv,
         timeoutMs: timeoutSecs * 1000
       });
 

@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { SavedRunsData, resumeCanaryWorkflow } from "../src/crew/canaryWorkflow.js";
 import { FakeGitHubClient } from "../src/github/gh.js";
@@ -23,8 +24,8 @@ describe("Pull-the-plug Canary Workflow Crash & Resume", () => {
     const runsDir = path.join(testDir, "runs");
     fs.mkdirSync(testDir, { recursive: true });
 
-    const childScript = path.join(__dirname, "fixtures/runCanaryChild.ts");
-    const child = spawn(process.execPath, ["--import", "tsx/esm", childScript, runId, "--hang"], {
+    const childScript = fileURLToPath(new URL("./fixtures/runCanaryChild.ts", import.meta.url));
+    const child = spawn(process.execPath, ["--import", "tsx", childScript, runId, "--hang"], {
       stdio: "pipe"
     });
 

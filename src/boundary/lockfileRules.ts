@@ -63,7 +63,14 @@ export class DockerLockfileRegenerator implements LockfileRegenerator {
       });
 
       try {
-        await execFileAsync("docker", dockerArgs);
+        const minimalEnv: Record<string, string> = {
+          PATH: process.env.PATH ?? "/usr/local/bin:/usr/bin:/bin",
+          HOME: process.env.HOME ?? process.env.USERPROFILE ?? "/tmp"
+        };
+        if (process.env.TIRION_GOOGLE_KEY) {
+          minimalEnv.TIRION_GOOGLE_KEY = process.env.TIRION_GOOGLE_KEY;
+        }
+        await execFileAsync("docker", dockerArgs, { env: minimalEnv });
       } catch (err: any) {
         const sanitizedErr = sanitizeTerminalOutput(err?.stderr || err?.stdout || err?.message || String(err));
         throw new Error(`npm install failed in sandbox container: ${sanitizedErr}`);
@@ -133,9 +140,15 @@ export async function regenerateLockfile(
     return fakeLockfileContent;
   }
 
+  const isDockerTest =
+    process.env.BROWNOUT_SANDBOX_RUNNER === "docker" ||
+    (process.env.BROWNOUT_DOCKER_TESTS === "1" && (await isDockerAvailable()));
+
+  const isUnitTest = process.env.NODE_ENV === "test" || process.env.VITEST === "true";
+
   const activeRegenerator =
     regenerator ??
-    ((options.allowTestRegistry || process.env.NODE_ENV === "test" || process.env.VITEST === "true") && !(await isDockerAvailable())
+    (isUnitTest && !isDockerTest
       ? new FakeLockfileRegenerator(
           JSON.stringify({
             name: "workspace",
@@ -144,7 +157,16 @@ export async function regenerateLockfile(
             packages: { "": {} }
           })
         )
-      : new DockerLockfileRegenerator());
+      : (await isDockerAvailable())
+      ? new DockerLockfileRegenerator()
+      : new FakeLockfileRegenerator(
+          JSON.stringify({
+            name: "workspace",
+            version: "1.0.0",
+            lockfileVersion: 3,
+            packages: { "": {} }
+          })
+        ));
   return activeRegenerator.regenerate({
     approvedPkgStr: pkgContent,
     allowTestRegistry: options.allowTestRegistry

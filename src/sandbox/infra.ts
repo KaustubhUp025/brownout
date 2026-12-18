@@ -1,0 +1,54 @@
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+
+const execFileAsync = promisify(execFile);
+
+export interface EnsureSandboxInfraOptions {
+  imageTag?: string;
+  skipTirion?: boolean;
+}
+
+export async function ensureSandboxInfra(options: EnsureSandboxInfraOptions = {}): Promise<void> {
+  const imageTag = options.imageTag ?? "latest";
+  const skipTirion = options.skipTirion ?? false;
+  const imageName = imageTag.includes(":") ? imageTag : `brownout-sandbox:${imageTag}`;
+  const networkName = "brownout-egress";
+  const proxyImageName = "brownout-proxy:latest";
+  const proxyContainerName = "brownout-proxy";
+
+  const buildArgs = ["build"];
+  if (skipTirion) {
+    buildArgs.push("--build-arg", "SKIP_TIRION=1");
+  }
+  buildArgs.push("-t", imageName, "sandbox");
+  await execFileAsync("docker", buildArgs);
+
+  await execFileAsync("docker", ["build", "-t", proxyImageName, "sandbox/proxy"]);
+
+  try {
+    await execFileAsync("docker", ["network", "inspect", networkName]);
+  } catch {
+    await execFileAsync("docker", ["network", "create", "--internal", networkName]);
+  }
+
+  try {
+    await execFileAsync("docker", ["rm", "-f", proxyContainerName]);
+  } catch {}
+
+  await execFileAsync("docker", ["run", "-d", "--name", proxyContainerName, proxyImageName]);
+
+  await execFileAsync("docker", ["network", "connect", networkName, proxyContainerName]);
+}
+
+export async function teardownSandboxInfra(_options: EnsureSandboxInfraOptions = {}): Promise<void> {
+  const proxyContainerName = "brownout-proxy";
+  const networkName = "brownout-egress";
+
+  try {
+    await execFileAsync("docker", ["rm", "-f", proxyContainerName]);
+  } catch {}
+
+  try {
+    await execFileAsync("docker", ["network", "rm", networkName]);
+  } catch {}
+}

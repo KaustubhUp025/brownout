@@ -27,4 +27,6 @@ jobs:
         run: npm run build
 
       - name: Run test suite including adversarial tests
+        env:
+          BROWNOUT_DOCKER_TESTS: "1"
         run: npm test

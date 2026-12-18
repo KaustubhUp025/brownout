@@ -23,8 +23,7 @@ export function isExecutableConfigPath(filePath: string): boolean {
     return true;
   }
   if (norm.startsWith(".github/") || norm.includes("/.github/")) {
-    const isWorkflow = norm.startsWith(".github/workflows/") && (norm.endsWith(".yml") || norm.endsWith(".yaml"));
-    return !isWorkflow;
+    return true;
   }
   return false;
 }
@@ -87,14 +86,17 @@ export function checkPathRules(
   for (const file of allChangedFiles) {
     const normFile = file.replace(/\\/g, "/");
 
+    if (normFile.startsWith(".github/") || normFile.includes("/.github/")) {
+      violations.push(`workflow.agent-edit-forbidden: Any change under .github/ is forbidden ('${file}').`);
+      continue;
+    }
+
     if (isExecutableConfigPath(normFile)) {
       violations.push(`File '${file}' is a denied configuration or executable path.`);
       continue;
     }
 
-    const isWorkflow = normFile.startsWith(".github/workflows/") && (normFile.endsWith(".yml") || normFile.endsWith(".yaml"));
-
-    if (allowedPaths.has(normFile) || isBaselineOrSnapshotFile(normFile) || isWorkflow) {
+    if (allowedPaths.has(normFile) || isBaselineOrSnapshotFile(normFile)) {
       approvedFiles.push(normFile);
       if (isBaselineOrSnapshotFile(normFile)) {
         tierReasons.push(`Snapshot or baseline file modified: '${normFile}'`);

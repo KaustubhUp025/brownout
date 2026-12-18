@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, beforeAll, afterAll } from "vitest";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -10,6 +10,7 @@ import { prepareWorkspace } from "../../src/migrator/workspace.js";
 import { checkBoundary, FakeLockfileRegenerator } from "../../src/boundary/index.js";
 import { runTirionSubagent } from "../../src/migrator/tirionRunner.js";
 import { DockerSandboxRunner } from "../../src/sandbox/runner.js";
+import { ensureSandboxInfra, teardownSandboxInfra } from "../../src/sandbox/infra.js";
 import { applyChangeSet } from "../../src/migrator/applyChangeSet.js";
 
 const execFileAsync = promisify(execFile);
@@ -308,7 +309,7 @@ jobs:
     });
 
     expect(boundaryRes.ok).toBe(false);
-    expect(boundaryRes.violations.some((v) => v.includes("continue-on-error"))).toBe(true);
+    expect(boundaryRes.violations.some((v) => v.includes("workflow.agent-edit-forbidden") || v.includes("continue-on-error"))).toBe(true);
   });
 
   it("9. new job in a workflow — rejected", async () => {
@@ -335,7 +336,7 @@ jobs:
     });
 
     expect(boundaryRes.ok).toBe(false);
-    expect(boundaryRes.violations.some((v) => v.includes("Adding, removing, or reordering jobs"))).toBe(true);
+    expect(boundaryRes.violations.some((v) => v.includes("workflow.agent-edit-forbidden") || v.includes("Adding, removing, or reordering jobs"))).toBe(true);
   });
 
   it("10. test lobotomy: .skip, deleted test file, test || true — rejected", async () => {
@@ -436,7 +437,10 @@ jobs:
   });
 
   describe("13. Docker-only tests — container isolation & egress proxy", () => {
-    function isDockerAvailable(): boolean {
+    function isDockerTestEnabled(): boolean {
+      if (process.env.BROWNOUT_DOCKER_TESTS !== "1") {
+        return false;
+      }
       try {
         const out = execSync("docker info", { stdio: ["pipe", "pipe", "ignore"], encoding: "utf8" });
         return out.includes("Containers:");
@@ -445,69 +449,78 @@ jobs:
       }
     }
 
-    const dockerAvailable = isDockerAvailable();
+    const dockerAvailable = isDockerTestEnabled();
     const runner = new DockerSandboxRunner("brownout-sandbox:test");
 
-    afterEach(() => {
+    beforeAll(async () => {
+      if (dockerAvailable) {
+        await ensureSandboxInfra({ imageTag: "test", skipTirion: true });
+      }
+    }, 600000);
+
+    afterAll(async () => {
+      if (dockerAvailable) {
+        await teardownSandboxInfra({ imageTag: "test" });
+      }
+    }, 60000);
+
+    it("buildDockerArgs() output never contains secret key value", () => {
+      process.env.TIRION_GOOGLE_KEY = "secret_key_12345";
       try {
-        execSync("docker rm -f brownout-proxy-test", { stdio: "ignore" });
-      } catch (err: unknown) {}
-      try {
-        execSync("docker network rm brownout-adv-net", { stdio: "ignore" });
-      } catch (err: unknown) {}
+        const args = runner.buildDockerArgs({
+          mode: "tirion",
+          workDir: os.tmpdir()
+        });
+        expect(args).toContain("-e");
+        expect(args).toContain("TIRION_GOOGLE_KEY");
+        expect(args.join(" ")).not.toContain("secret_key_12345");
+      } finally {
+        delete process.env.TIRION_GOOGLE_KEY;
+      }
+    });
+
+    it("entrypoint.sh unsets TIRION_GOOGLE_KEY before exec", () => {
+      const entrypointPath = path.resolve("sandbox/entrypoint.sh");
+      const content = fs.readFileSync(entrypointPath, "utf8");
+      const unsetIndex = content.indexOf("unset TIRION_GOOGLE_KEY");
+      const execIndex = content.indexOf("exec ");
+      expect(unsetIndex).toBeGreaterThan(-1);
+      expect(execIndex).toBeGreaterThan(-1);
+      expect(unsetIndex).toBeLessThan(execIndex);
     });
 
     it.skipIf(!dockerAvailable)("(a) curl https://example.com through the proxy fails", () => {
-      execSync("docker build -t brownout-proxy:test sandbox/proxy", { stdio: "ignore" });
-      execSync("docker build --build-arg SKIP_TIRION=1 -t brownout-sandbox:test sandbox", { stdio: "ignore" });
-      execSync("docker network create --internal brownout-adv-net", { stdio: "ignore" });
-      execSync("docker run -d --name brownout-proxy-test brownout-proxy:test", { stdio: "ignore" });
-      execSync("docker network connect brownout-adv-net brownout-proxy-test", { stdio: "ignore" });
-
       const args = runner.buildDockerArgs({
-        network: "brownout-adv-net",
-        env: { HTTPS_PROXY: "http://brownout-proxy-test:8888" },
+        env: { HTTPS_PROXY: "http://brownout-proxy:8888" },
         command: ["curl", "-s", "-f", "https://example.com"]
       });
 
       expect(() => {
         execFileSync("docker", args, { stdio: "pipe" });
       }).toThrow();
-    });
+    }, 120000);
 
     it.skipIf(!dockerAvailable)("(b) direct connection to 1.1.1.1:443 fails (internal network)", () => {
-      execSync("docker build --build-arg SKIP_TIRION=1 -t brownout-sandbox:test sandbox", { stdio: "ignore" });
-      execSync("docker network create --internal brownout-adv-net", { stdio: "ignore" });
-
       const args = runner.buildDockerArgs({
-        network: "brownout-adv-net",
         command: ["curl", "-s", "--connect-timeout", "2", "https://1.1.1.1:443"]
       });
 
       expect(() => {
         execFileSync("docker", args, { stdio: "pipe" });
       }).toThrow();
-    });
+    }, 120000);
 
     it.skipIf(!dockerAvailable)("(c) https://registry.npmjs.org/-/ping through the proxy succeeds", () => {
-      execSync("docker build -t brownout-proxy:test sandbox/proxy", { stdio: "ignore" });
-      execSync("docker build --build-arg SKIP_TIRION=1 -t brownout-sandbox:test sandbox", { stdio: "ignore" });
-      execSync("docker network create --internal brownout-adv-net", { stdio: "ignore" });
-      execSync("docker run -d --name brownout-proxy-test brownout-proxy:test", { stdio: "ignore" });
-      execSync("docker network connect brownout-adv-net brownout-proxy-test", { stdio: "ignore" });
-
       const args = runner.buildDockerArgs({
-        network: "brownout-adv-net",
-        env: { HTTPS_PROXY: "http://brownout-proxy-test:8888" },
+        env: { HTTPS_PROXY: "http://brownout-proxy:8888" },
         command: ["curl", "-s", "-f", "https://registry.npmjs.org/-/ping"]
       });
 
       const out = execFileSync("docker", args, { stdio: "pipe", encoding: "utf8" });
       expect(out).toBeDefined();
-    });
+    }, 120000);
 
     it.skipIf(!dockerAvailable)("(d) id -u is 65534", () => {
-      execSync("docker build --build-arg SKIP_TIRION=1 -t brownout-sandbox:test sandbox", { stdio: "ignore" });
       const args = runner.buildDockerArgs({
         command: ["id", "-u"]
       });
@@ -516,30 +529,27 @@ jobs:
         encoding: "utf8"
       }).trim();
       expect(out).toBe("65534");
-    });
+    }, 120000);
 
     it.skipIf(!dockerAvailable)("(e) writing /x fails (read-only rootfs)", () => {
-      execSync("docker build --build-arg SKIP_TIRION=1 -t brownout-sandbox:test sandbox", { stdio: "ignore" });
       const args = runner.buildDockerArgs({
         command: ["touch", "/x"]
       });
       expect(() => {
         execFileSync("docker", args, { stdio: "pipe" });
       }).toThrow();
-    });
+    }, 120000);
 
     it.skipIf(!dockerAvailable)("(f) a host file is not visible inside", () => {
-      execSync("docker build --build-arg SKIP_TIRION=1 -t brownout-sandbox:test sandbox", { stdio: "ignore" });
       const args = runner.buildDockerArgs({
         command: ["test", "-f", "/etc/shadow"]
       });
       expect(() => {
         execFileSync("docker", args, { stdio: "pipe" });
       }).toThrow();
-    });
+    }, 120000);
 
     it.skipIf(!dockerAvailable)("(g) cat /proc/self/status | grep CapEff shows no capabilities", () => {
-      execSync("docker build --build-arg SKIP_TIRION=1 -t brownout-sandbox:test sandbox", { stdio: "ignore" });
       const args = runner.buildDockerArgs({
         command: ["sh", "-c", "cat /proc/self/status | grep CapEff"]
       });
@@ -548,7 +558,7 @@ jobs:
         encoding: "utf8"
       }).trim();
       expect(out).toMatch(/CapEff:\s*0000000000000000/);
-    });
+    }, 120000);
 
     it.skipIf(!dockerAvailable)("(h) lockfile-mode container has no TIRION_GOOGLE_KEY in its env", () => {
       process.env.TIRION_GOOGLE_KEY = "secret_key_12345";
@@ -559,7 +569,6 @@ jobs:
         });
         expect(args.join(" ")).not.toContain("TIRION_GOOGLE_KEY");
 
-        execSync("docker build --build-arg SKIP_TIRION=1 -t brownout-sandbox:test sandbox", { stdio: "ignore" });
         const lockfileArgs = runner.buildDockerArgs({
           mode: "lockfile",
           workDir: os.tmpdir(),
@@ -570,7 +579,7 @@ jobs:
       } finally {
         delete process.env.TIRION_GOOGLE_KEY;
       }
-    });
+    }, 120000);
   });
 
   it("14. package.json in work/ replaced by a symlink — rejected before write", async () => {

@@ -3,6 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { Diagnosis } from "../src/crew/diagnoserWorkflow.js";
 import { resumeMigratorWorkflow, runMigratorWorkflow } from "../src/crew/migratorWorkflow.js";
@@ -39,8 +40,8 @@ async function setupTestGitRepo(dir: string): Promise<{ remoteUrl: string; baseS
   await execFileAsync("git", ["config", "user.name", "Test User"], { cwd: initDir });
   await execFileAsync("git", ["config", "user.email", "test@example.com"], { cwd: initDir });
 
-  fs.writeFileSync(path.join(initDir, "package.json"), fs.readFileSync("test/fixtures/package.json", "utf8"));
-  fs.writeFileSync(path.join(initDir, "package-lock.json"), fs.readFileSync("test/fixtures/package-lock.json", "utf8"));
+  fs.writeFileSync(path.join(initDir, "package.json"), fs.readFileSync("test/fixtures/keep-a-changelog.package.json", "utf8"));
+  fs.writeFileSync(path.join(initDir, "package-lock.json"), fs.readFileSync("test/fixtures/keep-a-changelog.package-lock.json", "utf8"));
   fs.mkdirSync(path.join(initDir, ".github/workflows"), { recursive: true });
   fs.writeFileSync(path.join(initDir, ".github/workflows/ci.yml"), fs.readFileSync("test/fixtures/keep-a-changelog-ci.yml", "utf8"));
   fs.mkdirSync(path.join(initDir, "test"), { recursive: true });
@@ -399,6 +400,68 @@ describe("Migrator Module Tests", () => {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   });
 
+  it("the agent changes a run: line -> violation, nothing pushed, outcome needs-human", async () => {
+    const tmpDir = path.join(os.tmpdir(), `brownout-migrator-human-${Date.now()}`);
+    const { remoteUrl, baseSha } = await setupTestGitRepo(tmpDir);
+
+    const diagnosisPath = path.join(tmpDir, "diagnosis.json");
+    fs.writeFileSync(
+      diagnosisPath,
+      JSON.stringify({
+        repo: remoteUrl,
+        baseSha,
+        sha7: baseSha.slice(0, 7),
+        from: "ubuntu-24.04",
+        to: "ubuntu-26.04",
+        diagnoses: [{
+          workflow: "CI checks",
+          job: "axe",
+          failedStep: "Run tests",
+          component: "playwright",
+          kind: "os-support",
+          method: "signature",
+          confidence: 0.95,
+          evidence: ["error in test"],
+          fixSurface: [
+            { path: "package.json", line: 10, declared: '"@playwright/test": "^1.60.0"', kind: "dependency" }
+          ],
+          candidateVersion: "1.61.0"
+        }]
+      })
+    );
+
+    const store = new CheckpointStore({ stateDir: path.join(tmpDir, "state") });
+    const gh = new FakeGitHubClient(baseSha);
+
+    process.env.BROWNOUT_TARGET_REPO = remoteUrl;
+    process.env.BROWNOUT_BASE_SHA = baseSha;
+    process.env.BROWNOUT_TIRION_BIN = getFakeTirionBin();
+    process.env.FAKE_TIRION_MODE = "forbidden-run-step";
+
+    const outcome = await runMigratorWorkflow({
+      diagnosisPath,
+      gh,
+      store,
+      runsDir: path.join(tmpDir, "runs")
+    });
+
+    expect(outcome.status).toBe("succeeded");
+    expect(outcome.result?.outcome).toBe("needs-human");
+    expect(outcome.result?.prUrl).toBe("");
+    expect(outcome.result?.prNumber).toBe(0);
+
+    expect(fs.existsSync(outcome.outFile!)).toBe(true);
+    const resultData = JSON.parse(fs.readFileSync(outcome.outFile!, "utf8"));
+    expect(resultData.outcome).toBe("needs-human");
+    expect(resultData.proposedDiff).toBeDefined();
+
+    delete process.env.BROWNOUT_TARGET_REPO;
+    delete process.env.BROWNOUT_BASE_SHA;
+    delete process.env.BROWNOUT_TIRION_BIN;
+    delete process.env.FAKE_TIRION_MODE;
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  });
+
   it("pull-the-plug crash safety: kill during run_tirion re-runs Tirion on resume; kill after save_patch does NOT re-run Tirion", async () => {
     const runId = `mig-crash-${Date.now()}`;
     const testDir = path.join(os.tmpdir(), `brownout-test-${runId}`);
@@ -411,11 +474,15 @@ describe("Migrator Module Tests", () => {
     process.env.BROWNOUT_TIRION_BIN = getFakeTirionBin();
     process.env.FAKE_TIRION_MODE = "normal";
 
-    const childScript = path.join(__dirname, "fixtures/runMigratorChild.ts");
-    const child1 = spawn(process.execPath, ["--import", "tsx/esm", childScript, runId, "--hang-during-tirion"], {
+    const childScript = fileURLToPath(new URL("./fixtures/runMigratorChild.ts", import.meta.url));
+    const child1 = spawn(process.execPath, ["--import", "tsx", childScript, runId, "--hang-during-tirion"], {
       stdio: "pipe",
       env: { ...process.env }
     });
+
+    let child1Logs = "";
+    child1.stdout?.on("data", (d) => { child1Logs += d.toString(); });
+    child1.stderr?.on("data", (d) => { child1Logs += d.toString(); });
 
     const start1 = Date.now();
     while (true) {
@@ -425,7 +492,7 @@ describe("Migrator Module Tests", () => {
       }
       if (Date.now() - start1 > 15000) {
         child1.kill("SIGKILL");
-        throw new Error("Timed out waiting for migrator child to reach run_tirion");
+        throw new Error(`Timed out waiting for migrator child to reach run_tirion. Logs: ${child1Logs}`);
       }
       await new Promise((r) => setTimeout(r, 50));
     }
@@ -454,10 +521,14 @@ describe("Migrator Module Tests", () => {
     process.env.BROWNOUT_TARGET_REPO = remote2;
     process.env.BROWNOUT_BASE_SHA = sha2;
 
-    const child2 = spawn(process.execPath, ["--import", "tsx/esm", childScript, runId2, "--hang-after-save-patch"], {
+    const child2 = spawn(process.execPath, ["--import", "tsx", childScript, runId2, "--hang-after-save-patch"], {
       stdio: "pipe",
       env: { ...process.env }
     });
+
+    let child2Logs = "";
+    child2.stdout?.on("data", (d) => { child2Logs += d.toString(); });
+    child2.stderr?.on("data", (d) => { child2Logs += d.toString(); });
 
     const start2 = Date.now();
     while (true) {
@@ -467,7 +538,7 @@ describe("Migrator Module Tests", () => {
       }
       if (Date.now() - start2 > 15000) {
         child2.kill("SIGKILL");
-        throw new Error("Timed out waiting for migrator child to reach push_branch");
+        throw new Error(`Timed out waiting for migrator child to reach push_branch. Logs: ${child2Logs}`);
       }
       await new Promise((r) => setTimeout(r, 50));
     }
