@@ -2,6 +2,7 @@ import { execFile } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { promisify } from "node:util";
+import YAML from "yaml";
 import { FixSurfaceItem } from "../diagnoser/fixSurface.js";
 
 const execFileAsync = promisify(execFile);
@@ -34,27 +35,67 @@ export function compareSemverTuples(a: [number, number, number], b: [number, num
   return a[2] - b[2];
 }
 
+export function isExecutableConfig(filePath: string): boolean {
+  const norm = filePath.replace(/\\/g, "/");
+  const baseName = path.basename(norm);
+  if (norm.startsWith(".github/") || norm.includes("/.github/")) {
+    return true;
+  }
+  if (norm.startsWith(".husky/") || norm === ".husky" || norm.includes("/.husky/")) {
+    return true;
+  }
+  if (baseName === ".npmrc" || baseName === "Makefile") {
+    return true;
+  }
+  if (baseName === ".yarnrc" || baseName.startsWith(".yarnrc.")) {
+    return true;
+  }
+  if (norm.endsWith(".sh")) {
+    return true;
+  }
+  return false;
+}
+
 export function isTestFile(filePath: string): boolean {
   const norm = filePath.replace(/\\/g, "/");
+  if (isExecutableConfig(norm)) {
+    return false;
+  }
   return (
     norm.startsWith("test/") ||
     norm.startsWith("tests/") ||
     norm.startsWith("__tests__/") ||
     norm.includes("/test/") ||
     norm.includes("/tests/") ||
-    /\.(test|spec)\.[a-z0-9]+$/i.test(norm)
+    norm.includes("/__tests__/")
   );
 }
 
 export function isBaselineOrSnapshot(filePath: string): boolean {
   const norm = filePath.replace(/\\/g, "/");
-  return isTestFile(norm) || norm.endsWith(".snap") || norm.includes("__snapshots__");
+  if (isExecutableConfig(norm)) {
+    return false;
+  }
+  return (
+    isTestFile(norm) ||
+    ((norm.startsWith("test/") ||
+      norm.startsWith("tests/") ||
+      norm.startsWith("__tests__/") ||
+      norm.includes("/test/") ||
+      norm.includes("/tests/") ||
+      norm.includes("/__tests__/")) &&
+      (norm.endsWith(".snap") || norm.includes("__snapshots__")))
+  );
 }
 
 export async function precheck(options: PrecheckOptions): Promise<PrecheckResult> {
   const { repoDir, baseSha, fixSurface = [] } = options;
   const violations: string[] = [];
   const repoDirGit = repoDir.replace(/\\/g, "/");
+
+  try {
+    await execFileAsync("git", ["add", "-N", "."], { cwd: repoDirGit });
+  } catch {}
 
   let baseCommit = baseSha;
   try {
@@ -99,6 +140,11 @@ export async function precheck(options: PrecheckOptions): Promise<PrecheckResult
     const file = parts[parts.length - 1];
     changedFiles.push(file);
     statusMap.set(file, status);
+
+    const normFile = file.replace(/\\/g, "/");
+    if ((status.startsWith("A") || status.startsWith("?")) && normFile.startsWith(".github/workflows")) {
+      violations.push(`Adding new file under '.github/workflows' is forbidden.`);
+    }
   }
 
   const allowedPaths = new Set<string>();
@@ -197,11 +243,14 @@ export async function precheck(options: PrecheckOptions): Promise<PrecheckResult
     if (line.startsWith("+") && !line.startsWith("+++")) {
       const addedContent = line.slice(1);
 
-      if (/continue-on-error\s*:/i.test(addedContent)) {
+      if (/continue-on-error/i.test(addedContent)) {
         violations.push("Adding 'continue-on-error' is forbidden.");
       }
       if (/if\s*:\s*('false'|"false"|false)\b/i.test(addedContent)) {
         violations.push("Adding 'if: false' is forbidden.");
+      }
+      if (/secrets\b/i.test(addedContent) || /secrets\s*[\.\[:]/i.test(addedContent) || /\${{\s*secrets/i.test(addedContent)) {
+        violations.push("Modifying workflow secrets is forbidden.");
       }
 
       if (currentFile.startsWith(".github/workflows/")) {
@@ -217,11 +266,34 @@ export async function precheck(options: PrecheckOptions): Promise<PrecheckResult
         if (/^\s*permissions\s*:/i.test(addedContent)) {
           violations.push("Modifying workflow 'permissions' is forbidden.");
         }
-        if (/secrets\./i.test(addedContent) || /^\s*secrets\s*:/i.test(addedContent)) {
-          violations.push("Modifying workflow secrets is forbidden.");
-        }
         if (/pull_request_target/i.test(addedContent)) {
           violations.push("Modifying 'pull_request_target' trigger is forbidden.");
+        }
+      }
+    }
+  }
+
+  for (const file of changedFiles) {
+    const normFile = file.replace(/\\/g, "/");
+    if (normFile.startsWith(".github/workflows/") && (normFile.endsWith(".yml") || normFile.endsWith(".yaml"))) {
+      let baseYamlStr = "";
+      try {
+        const baseRes = await execFileAsync("git", ["show", `${baseCommit}:${file}`], { cwd: repoDirGit });
+        baseYamlStr = baseRes.stdout;
+      } catch {
+        baseYamlStr = "";
+      }
+      const curPath = path.join(repoDir, file);
+      const curYamlStr = fs.existsSync(curPath) ? fs.readFileSync(curPath, "utf8") : "";
+
+      if (curYamlStr) {
+        try {
+          const baseYaml = baseYamlStr ? YAML.parse(baseYamlStr) : null;
+          const curYaml = YAML.parse(curYamlStr);
+
+          checkWorkflowYamlSecurity(baseYaml, curYaml, violations);
+        } catch (err) {
+          violations.push(`Failed to parse workflow YAML in '${file}': ${String(err)}`);
         }
       }
     }
@@ -239,10 +311,14 @@ export async function precheck(options: PrecheckOptions): Promise<PrecheckResult
     const curPkgPath = path.join(repoDir, "package.json");
     const curPkgStr = fs.existsSync(curPkgPath) ? fs.readFileSync(curPkgPath, "utf8") : "";
 
-    if (basePkgStr && curPkgStr) {
+    if (curPkgStr) {
       try {
-        const basePkg = JSON.parse(basePkgStr);
+        const basePkg = basePkgStr ? JSON.parse(basePkgStr) : {};
         const curPkg = JSON.parse(curPkgStr);
+
+        if (JSON.stringify(basePkg.scripts ?? {}) !== JSON.stringify(curPkg.scripts ?? {})) {
+          violations.push("Modifying 'scripts' in package.json is forbidden.");
+        }
 
         const depSections = ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"];
 
@@ -278,4 +354,87 @@ export async function precheck(options: PrecheckOptions): Promise<PrecheckResult
     violations: uniqueViolations,
     approvedFiles: uniqueViolations.length === 0 ? approvedFiles : []
   };
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function checkWorkflowYamlSecurity(baseYaml: any, curYaml: any, violations: string[]): void {
+  if (!curYaml || typeof curYaml !== "object") return;
+
+  if (baseYaml && JSON.stringify(baseYaml.on) !== JSON.stringify(curYaml.on)) {
+    violations.push("Modifying workflow triggers ('on:') is forbidden.");
+  }
+  if (JSON.stringify(curYaml.on)?.includes("pull_request_target") && (!baseYaml?.on || !JSON.stringify(baseYaml.on).includes("pull_request_target"))) {
+    violations.push("Modifying 'pull_request_target' trigger is forbidden.");
+  }
+
+  if (baseYaml && JSON.stringify(baseYaml.permissions) !== JSON.stringify(curYaml.permissions)) {
+    violations.push("Modifying workflow 'permissions' is forbidden.");
+  }
+
+  const curJobs = curYaml.jobs || {};
+  const baseJobs = baseYaml?.jobs || {};
+
+  for (const [jobKey, curJob] of Object.entries<any>(curJobs)) {
+    const baseJob = baseJobs[jobKey];
+
+    if (baseJob && JSON.stringify(baseJob["runs-on"]) !== JSON.stringify(curJob["runs-on"])) {
+      violations.push("Modifying 'runs-on' label in workflow files is forbidden.");
+    }
+
+    if (baseJob && JSON.stringify(baseJob.permissions) !== JSON.stringify(curJob.permissions)) {
+      violations.push("Modifying workflow 'permissions' is forbidden.");
+    }
+
+    if (curJob["continue-on-error"] !== undefined && (!baseJob || JSON.stringify(baseJob["continue-on-error"]) !== JSON.stringify(curJob["continue-on-error"]))) {
+      violations.push("Adding 'continue-on-error' is forbidden.");
+    }
+
+    if (baseJob && JSON.stringify(baseJob.if) !== JSON.stringify(curJob.if)) {
+      violations.push("Modifying workflow job 'if' condition is forbidden.");
+    }
+
+    if (baseJob && JSON.stringify(baseJob.env) !== JSON.stringify(curJob.env)) {
+      violations.push("Modifying workflow job env is forbidden.");
+    }
+
+    const curSteps: any[] = Array.isArray(curJob.steps) ? curJob.steps : [];
+    const baseSteps: any[] = baseJob && Array.isArray(baseJob.steps) ? baseJob.steps : [];
+
+    for (let i = 0; i < curSteps.length; i++) {
+      const curStep = curSteps[i];
+      const baseStep = baseSteps[i];
+
+      if (curStep["continue-on-error"] !== undefined && (!baseStep || JSON.stringify(baseStep["continue-on-error"]) !== JSON.stringify(curStep["continue-on-error"]))) {
+        violations.push("Adding 'continue-on-error' is forbidden.");
+      }
+
+      if (curStep.if !== undefined) {
+        if (!baseStep || JSON.stringify(baseStep.if) !== JSON.stringify(curStep.if)) {
+          if (curStep.if === false || curStep.if === "false" || curStep.if === "'false'" || curStep.if === '"false"') {
+            violations.push("Adding 'if: false' is forbidden.");
+          } else {
+            violations.push("Modifying step 'if' condition is forbidden.");
+          }
+        }
+      }
+
+      if (curStep.uses !== undefined && (!baseStep || baseStep.uses !== curStep.uses)) {
+        if (curStep.uses.includes("setup-") || (baseStep?.uses && baseStep.uses.includes("setup-"))) {
+          violations.push("Modifying 'setup-*' action version in workflow files is forbidden.");
+        } else {
+          violations.push("Modifying action 'uses' in workflow files is forbidden.");
+        }
+      }
+
+      if (curStep.with !== undefined && (!baseStep || JSON.stringify(baseStep.with) !== JSON.stringify(curStep.with))) {
+        if (curStep.uses?.includes("setup-") || baseStep?.uses?.includes("setup-")) {
+          violations.push("Modifying 'setup-*' action version in workflow files is forbidden.");
+        }
+      }
+
+      if (baseStep && JSON.stringify(baseStep.env) !== JSON.stringify(curStep.env)) {
+        violations.push("Modifying step env in workflow files is forbidden.");
+      }
+    }
+  }
 }

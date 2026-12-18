@@ -445,7 +445,24 @@ export class FakeGitHubClient implements GitHubClient {
   private jobCounter = 900;
   private shaCounter = 1000;
 
-  constructor(files?: Record<string, string>, baseSha = "08d0df5c1234567890abcdef1234567890abcdef") {
+  constructor(arg1: string | Record<string, string>, arg2?: Record<string, string> | string) {
+    let baseSha: string;
+    let files: Record<string, string> | undefined;
+
+    if (typeof arg1 === "string") {
+      baseSha = arg1;
+      files = arg2 as Record<string, string> | undefined;
+    } else if (typeof arg2 === "string") {
+      files = arg1;
+      baseSha = arg2;
+    } else {
+      throw new Error("FakeGitHubClient requires a valid 40-character hex baseSha argument.");
+    }
+
+    if (!baseSha || !/^[0-9a-f]{40}$/i.test(baseSha)) {
+      throw new Error(`FakeGitHubClient requires a valid 40-character hex baseSha argument, got: '${baseSha}'`);
+    }
+
     if (files) {
       for (const [key, val] of Object.entries(files)) {
         this.files.set(key, val);

@@ -76,11 +76,15 @@ fs.writeFileSync(
 const stateDir = path.join(dir, "state");
 const store = new CheckpointStore({ stateDir });
 
-const gh = new FakeGitHubClient({
-  "package.json": fs.readFileSync("test/fixtures/package.json", "utf8"),
-  "package-lock.json": fs.readFileSync("test/fixtures/package-lock.json", "utf8"),
-  ".github/workflows/ci.yml": fs.readFileSync("test/fixtures/keep-a-changelog-ci.yml", "utf8")
-});
+const baseSha = "08d0df5a7e93b71d902def8be0f0d40025b56289";
+const gh = new FakeGitHubClient(
+  {
+    "package.json": fs.readFileSync("test/fixtures/package.json", "utf8"),
+    "package-lock.json": fs.readFileSync("test/fixtures/package-lock.json", "utf8"),
+    ".github/workflows/ci.yml": fs.readFileSync("test/fixtures/keep-a-changelog-ci.yml", "utf8")
+  },
+  baseSha
+);
 
 async function main() {
   await runDiagnoserWorkflow({

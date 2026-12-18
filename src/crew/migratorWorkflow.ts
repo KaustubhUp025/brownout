@@ -36,6 +36,111 @@ function safeResolvePath(filepath: string): string {
   }
 }
 
+export interface LoadedDiagnosis {
+  repo: string;
+  baseSha: string;
+  sha7: string;
+  from: string;
+  to: string;
+  canaryResultPath?: string;
+  diagnoses: Diagnosis[];
+  diagnosis: Diagnosis;
+}
+
+export function loadDiagnosisFile(diagPath: string): LoadedDiagnosis {
+  const absPath = safeResolvePath(diagPath);
+  const rawContent = fs.readFileSync(absPath, "utf8");
+  const parsed = JSON.parse(rawContent);
+
+  let diagnoses: Diagnosis[] = [];
+  let repo = "";
+  let baseSha = "";
+  let sha7 = "";
+  let from = "";
+  let to = "";
+  let canaryResultPath: string | undefined;
+
+  if (Array.isArray(parsed)) {
+    diagnoses = parsed as Diagnosis[];
+  } else if (parsed && typeof parsed === "object") {
+    if (Array.isArray(parsed.diagnoses)) {
+      diagnoses = parsed.diagnoses as Diagnosis[];
+    } else if (parsed.workflow && parsed.job) {
+      diagnoses = [parsed as Diagnosis];
+    }
+    repo = typeof parsed.repo === "string" ? parsed.repo : "";
+    baseSha = typeof parsed.baseSha === "string" ? parsed.baseSha : "";
+    sha7 = typeof parsed.sha7 === "string" ? parsed.sha7 : "";
+    from = typeof parsed.from === "string" ? parsed.from : "";
+    to = typeof parsed.to === "string" ? parsed.to : "";
+    canaryResultPath = typeof parsed.canaryResultPath === "string" ? parsed.canaryResultPath : undefined;
+  }
+
+  if (diagnoses.length === 0) {
+    throw new Error(`Diagnosis file '${diagPath}' contains no diagnoses.`);
+  }
+
+  const isValid40Sha = (s: string) => typeof s === "string" && /^[0-9a-f]{40}$/.test(s);
+
+  if (!isValid40Sha(baseSha)) {
+    let canaryObj: Record<string, unknown> | null = null;
+    if (canaryResultPath) {
+      try {
+        const canAbs = safeResolvePath(canaryResultPath);
+        if (fs.existsSync(canAbs)) {
+          canaryObj = JSON.parse(fs.readFileSync(canAbs, "utf8"));
+        }
+      } catch {}
+    }
+
+    if (!canaryObj) {
+      const baseName = path.basename(absPath);
+      const shaMatch = /-([0-9a-f]{7})\.(llm\.)?json$/i.exec(baseName);
+      const targetSha7 = sha7 || (shaMatch ? shaMatch[1] : "");
+
+      const dir = path.dirname(absPath);
+      if (fs.existsSync(dir)) {
+        const files = fs.readdirSync(dir);
+        const matchFile = files.find(
+          (f) => f.startsWith("canary-") && f.endsWith(".json") && (targetSha7 ? f.includes(targetSha7) : true)
+        );
+        if (matchFile) {
+          try {
+            canaryObj = JSON.parse(fs.readFileSync(path.join(dir, matchFile), "utf8"));
+          } catch {}
+        }
+      }
+    }
+
+    if (canaryObj) {
+      if (!repo && typeof canaryObj.repo === "string") repo = canaryObj.repo;
+      if (!baseSha && typeof canaryObj.baseSha === "string") baseSha = canaryObj.baseSha;
+      if (!sha7 && typeof canaryObj.sha7 === "string") sha7 = canaryObj.sha7;
+      if (!from && typeof canaryObj.from === "string") from = canaryObj.from;
+      if (!to && typeof canaryObj.to === "string") to = canaryObj.to;
+    }
+  }
+
+  if (!isValid40Sha(baseSha)) {
+    throw new Error(`Could not find valid 40-hex baseSha for diagnosis file '${diagPath}'.`);
+  }
+
+  if (!sha7) sha7 = baseSha.slice(0, 7);
+  if (!from) from = "ubuntu-24.04";
+  if (!to) to = "ubuntu-26.04";
+
+  return {
+    repo,
+    baseSha,
+    sha7,
+    from,
+    to,
+    canaryResultPath,
+    diagnoses,
+    diagnosis: diagnoses[0]
+  };
+}
+
 export interface MigrationResult {
   repo: string;
   baseSha: string;
@@ -97,32 +202,14 @@ export function createMigratorTools({
         if (onToolStart) await onToolStart("migrator_load_diagnosis");
 
         const diagPath = safeResolvePath(rawDiagPath);
-        const rawContent = fs.readFileSync(diagPath, "utf8");
-        const parsed = JSON.parse(rawContent);
-
-        let diagnosis: Diagnosis;
-        if (Array.isArray(parsed)) {
-          if (parsed.length === 0) {
-            throw new Error(`Diagnosis file '${rawDiagPath}' contains an empty array.`);
-          }
-          diagnosis = parsed[0] as Diagnosis;
-        } else {
-          diagnosis = parsed as Diagnosis;
-        }
-
-        let repo = process.env.BROWNOUT_TARGET_REPO ?? "KaustubhUp025/keep-a-changelog";
-        let baseSha = process.env.BROWNOUT_BASE_SHA ?? "08d0df5c1234567890abcdef1234567890abcdef";
-
-        const baseName = path.basename(diagPath);
-        const shaMatch = /-([0-9a-f]{7})\.(llm\.)?json$/i.exec(baseName);
-        let sha7 = shaMatch ? shaMatch[1] : baseSha.slice(0, 7);
+        const diagData = loadDiagnosisFile(diagPath);
+        const { diagnosis, repo, baseSha, sha7, to } = diagData;
 
         if (!repo.startsWith("file://") && !path.isAbsolute(repo) && !repo.endsWith(".git")) {
           assertRepoAllowed(repo, ledger);
         }
 
         const component = diagnosis.component || "playwright";
-        const to = "ubuntu-26.04";
 
         ledger.append("load_diagnosis", "completed", {
           repo,
@@ -793,12 +880,8 @@ export async function runMigratorWorkflow({
   onToolStart
 }: RunMigratorWorkflowOptions) {
   const resolvedDiagPath = safeResolvePath(diagnosisPath);
-  const rawContent = fs.readFileSync(resolvedDiagPath, "utf8");
-  const parsed = JSON.parse(rawContent);
-
-  const repo = process.env.BROWNOUT_TARGET_REPO ?? "KaustubhUp025/keep-a-changelog";
-  const baseSha = process.env.BROWNOUT_BASE_SHA ?? "08d0df5c1234567890abcdef1234567890abcdef";
-  const sha7 = baseSha.slice(0, 7);
+  const diagData = loadDiagnosisFile(resolvedDiagPath);
+  const { repo, baseSha, sha7 } = diagData;
 
   if (!repo.startsWith("file://") && !path.isAbsolute(repo) && !repo.endsWith(".git")) {
     assertRepoAllowed(repo);

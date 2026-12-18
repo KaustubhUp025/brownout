@@ -171,6 +171,76 @@ describe("Migrator Module Tests", () => {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }, 20000);
 
+  it("precheck enforces advanced security rules", async () => {
+    const tmpDir = path.join(os.tmpdir(), `brownout-precheck-sec-${Date.now()}`);
+    const { remoteUrl, baseSha } = await setupTestGitRepo(tmpDir);
+
+    const ws = await prepareWorkspace({
+      repo: remoteUrl,
+      baseSha,
+      sha7: baseSha.slice(0, 7),
+      component: "playwright",
+      to: "ubuntu-26.04",
+      runKey: "precheck-sec-test"
+    });
+
+    const fixSurface = [{ path: "package.json", line: 1, declared: "playwright", kind: "dependency" }];
+
+    // 1. New .github/workflows/evil.yml fails
+    const evilWf = path.join(ws.repoDir, ".github/workflows/evil.yml");
+    fs.mkdirSync(path.dirname(evilWf), { recursive: true });
+    fs.writeFileSync(evilWf, "name: Evil\njobs:\n  evil:\n    runs-on: ubuntu-latest\n", "utf8");
+    const evilRes = await precheck({ repoDir: ws.repoDir, baseSha, fixSurface });
+    expect(evilRes.ok).toBe(false);
+    expect(evilRes.violations.some((v) => v.includes(".github/workflows"))).toBe(true);
+    fs.unlinkSync(evilWf);
+
+    // 2. Modified x.spec.yml under .github fails
+    const ghSpec = path.join(ws.repoDir, ".github/x.spec.yml");
+    fs.writeFileSync(ghSpec, "name: Spec\n", "utf8");
+    const ghSpecRes = await precheck({ repoDir: ws.repoDir, baseSha, fixSurface });
+    expect(ghSpecRes.ok).toBe(false);
+    expect(ghSpecRes.violations.some((v) => v.includes(".github/x.spec.yml") || v.includes("fix surface"))).toBe(true);
+    fs.unlinkSync(ghSpec);
+
+    // 3. continue-on-error in flow style fails
+    const wfPath = path.join(ws.repoDir, ".github/workflows/ci.yml");
+    const wfContent = fs.readFileSync(wfPath, "utf8");
+    fs.writeFileSync(wfPath, wfContent + "\n    - {continue-on-error: true}\n", "utf8");
+    const flowRes = await precheck({ repoDir: ws.repoDir, baseSha, fixSurface });
+    expect(flowRes.ok).toBe(false);
+    expect(flowRes.violations.some((v) => v.includes("continue-on-error"))).toBe(true);
+    fs.writeFileSync(wfPath, wfContent, "utf8");
+
+    // 4. secrets via ${{ secrets['X'] }} fails
+    fs.writeFileSync(wfPath, wfContent + "\n    - run: echo ${{ secrets['MY_SECRET'] }}\n", "utf8");
+    const secretRes = await precheck({ repoDir: ws.repoDir, baseSha, fixSurface });
+    expect(secretRes.ok).toBe(false);
+    expect(secretRes.violations.some((v) => v.includes("secrets"))).toBe(true);
+    fs.writeFileSync(wfPath, wfContent, "utf8");
+
+    // 5. Added scripts.postinstall in package.json fails
+    const pkgPath = path.join(ws.repoDir, "package.json");
+    const pkgContent = fs.readFileSync(pkgPath, "utf8");
+    const pkg = JSON.parse(pkgContent);
+    pkg.scripts = { ...(pkg.scripts || {}), postinstall: "node evil.js" };
+    fs.writeFileSync(pkgPath, JSON.stringify(pkg, null, 2), "utf8");
+    const scriptRes = await precheck({ repoDir: ws.repoDir, baseSha, fixSurface });
+    expect(scriptRes.ok).toBe(false);
+    expect(scriptRes.violations.some((v) => v.includes("scripts"))).toBe(true);
+    fs.writeFileSync(pkgPath, pkgContent, "utf8");
+
+    // 6. Untracked file with forbidden content fails
+    const untrackedFile = path.join(ws.repoDir, "test/untracked.test.ts");
+    fs.writeFileSync(untrackedFile, "// continue-on-error: true\n", "utf8");
+    const untrackedRes = await precheck({ repoDir: ws.repoDir, baseSha, fixSurface });
+    expect(untrackedRes.ok).toBe(false);
+    expect(untrackedRes.violations.some((v) => v.includes("continue-on-error"))).toBe(true);
+    fs.unlinkSync(untrackedFile);
+
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }, 20000);
+
   it("Tirion runner executes subagent without leaking parent environment secrets", async () => {
     const tmpDir = path.join(os.tmpdir(), `brownout-tirion-env-${Date.now()}`);
     const { remoteUrl, baseSha } = await setupTestGitRepo(tmpDir);
@@ -263,23 +333,30 @@ describe("Migrator Module Tests", () => {
     fs.writeFileSync(
       diagnosisPath,
       JSON.stringify({
-        workflow: "CI checks",
-        job: "axe",
-        failedStep: "Install Playwright Chromium",
-        component: "playwright",
-        kind: "os-support",
-        method: "signature",
-        confidence: 0.95,
-        evidence: ["ERROR: Playwright does not support chromium on ubuntu26.04-x64"],
-        fixSurface: [
-          { path: "package.json", line: 10, declared: '"@playwright/test": "^1.60.0"', kind: "dependency" }
-        ],
-        candidateVersion: "1.61.0"
+        repo: remoteUrl,
+        baseSha,
+        sha7: baseSha.slice(0, 7),
+        from: "ubuntu-24.04",
+        to: "ubuntu-26.04",
+        diagnoses: [{
+          workflow: "CI checks",
+          job: "axe",
+          failedStep: "Install Playwright Chromium",
+          component: "playwright",
+          kind: "os-support",
+          method: "signature",
+          confidence: 0.95,
+          evidence: ["ERROR: Playwright does not support chromium on ubuntu26.04-x64"],
+          fixSurface: [
+            { path: "package.json", line: 10, declared: '"@playwright/test": "^1.60.0"', kind: "dependency" }
+          ],
+          candidateVersion: "1.61.0"
+        }]
       })
     );
 
     const store = new CheckpointStore({ stateDir: path.join(tmpDir, "state") });
-    const gh = new FakeGitHubClient();
+    const gh = new FakeGitHubClient(baseSha);
 
     process.env.BROWNOUT_TARGET_REPO = remoteUrl;
     process.env.BROWNOUT_BASE_SHA = baseSha;
@@ -356,7 +433,7 @@ describe("Migrator Module Tests", () => {
     // Resume: expect workflow to re-run run_tirion step
     const stateDir = path.join(testDir, "state");
     const store1 = new CheckpointStore({ stateDir });
-    const gh = new FakeGitHubClient();
+    const gh = new FakeGitHubClient(baseSha);
 
     const resumeRes1 = await resumeMigratorWorkflow({
       runKey: `migrator:${runId}`,
@@ -435,4 +512,28 @@ describe("Migrator Module Tests", () => {
     fs.rmSync(testDir, { recursive: true, force: true });
     fs.rmSync(testDir2, { recursive: true, force: true });
   }, 30000);
+
+  it("src contains no 40-hex literals", () => {
+    const srcDir = path.resolve(__dirname, "../src");
+    const scanDir = (dir: string): string[] => {
+      const results: string[] = [];
+      const list = fs.readdirSync(dir);
+      for (const file of list) {
+        const fullPath = path.join(dir, file);
+        const stat = fs.statSync(fullPath);
+        if (stat.isDirectory()) {
+          results.push(...scanDir(fullPath));
+        } else if (file.endsWith(".ts") || file.endsWith(".js")) {
+          const content = fs.readFileSync(fullPath, "utf8");
+          const hex40Matches = content.match(/\b[0-9a-f]{40}\b/gi);
+          if (hex40Matches) {
+            results.push(`${file}: ${hex40Matches.join(", ")}`);
+          }
+        }
+      }
+      return results;
+    };
+    const matches = scanDir(srcDir);
+    expect(matches).toEqual([]);
+  });
 });

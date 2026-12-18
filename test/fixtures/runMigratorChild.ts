@@ -26,23 +26,32 @@ function logEffect(op: string) {
   fs.appendFileSync(effectsFile, JSON.stringify({ op, ts: Date.now() }) + "\n", "utf8");
 }
 
+const baseSha = process.env.BROWNOUT_BASE_SHA || "08d0df5c1234567890abcdef1234567890abcdef";
+
 const diagnosisPath = path.join(dir, "diagnosis.json");
 fs.writeFileSync(
   diagnosisPath,
   JSON.stringify({
-    workflow: "CI checks",
-    job: "axe",
-    failedStep: "Install Playwright Chromium",
-    component: "playwright",
-    kind: "os-support",
-    method: "signature",
-    confidence: 0.95,
-    evidence: ["ERROR: Playwright does not support chromium on ubuntu26.04-x64"],
-    fixSurface: [
-      { path: "package.json", line: 10, declared: '"@playwright/test": "^1.60.0"', kind: "dependency" },
-      { path: "package-lock.json", line: 20, declared: '"node_modules/@playwright/test"', kind: "dependency" }
-    ],
-    candidateVersion: "1.61.0"
+    repo: process.env.BROWNOUT_TARGET_REPO || "KaustubhUp025/keep-a-changelog",
+    baseSha,
+    sha7: baseSha.slice(0, 7),
+    from: "ubuntu-24.04",
+    to: "ubuntu-26.04",
+    diagnoses: [{
+      workflow: "CI checks",
+      job: "axe",
+      failedStep: "Install Playwright Chromium",
+      component: "playwright",
+      kind: "os-support",
+      method: "signature",
+      confidence: 0.95,
+      evidence: ["ERROR: Playwright does not support chromium on ubuntu26.04-x64"],
+      fixSurface: [
+        { path: "package.json", line: 10, declared: '"@playwright/test": "^1.60.0"', kind: "dependency" },
+        { path: "package-lock.json", line: 20, declared: '"node_modules/@playwright/test"', kind: "dependency" }
+      ],
+      candidateVersion: "1.61.0"
+    }]
   }, null, 2),
   "utf8"
 );
@@ -50,11 +59,14 @@ fs.writeFileSync(
 const stateDir = path.join(dir, "state");
 const store = new CheckpointStore({ stateDir });
 
-const gh = new FakeGitHubClient({
-  "package.json": fs.readFileSync("test/fixtures/package.json", "utf8"),
-  "package-lock.json": fs.readFileSync("test/fixtures/package-lock.json", "utf8"),
-  ".github/workflows/ci.yml": fs.readFileSync("test/fixtures/keep-a-changelog-ci.yml", "utf8")
-});
+const gh = new FakeGitHubClient(
+  {
+    "package.json": fs.readFileSync("test/fixtures/package.json", "utf8"),
+    "package-lock.json": fs.readFileSync("test/fixtures/package-lock.json", "utf8"),
+    ".github/workflows/ci.yml": fs.readFileSync("test/fixtures/keep-a-changelog-ci.yml", "utf8")
+  },
+  baseSha
+);
 
 async function main() {
   await runMigratorWorkflow({

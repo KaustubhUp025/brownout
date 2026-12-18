@@ -67,11 +67,15 @@ describe("Diagnoser Module Tests", () => {
   });
 
   it("fix surface scanner finds declarations in package.json, package-lock.json and ci.yml", async () => {
-    const gh = new FakeGitHubClient({
-      "package.json": fs.readFileSync("test/fixtures/package.json", "utf8"),
-      "package-lock.json": fs.readFileSync("test/fixtures/package-lock.json", "utf8"),
-      ".github/workflows/ci.yml": fs.readFileSync("test/fixtures/keep-a-changelog-ci.yml", "utf8")
-    });
+    const baseSha = "08d0df5c1234567890abcdef1234567890abcdef";
+    const gh = new FakeGitHubClient(
+      {
+        "package.json": fs.readFileSync("test/fixtures/package.json", "utf8"),
+        "package-lock.json": fs.readFileSync("test/fixtures/package-lock.json", "utf8"),
+        ".github/workflows/ci.yml": fs.readFileSync("test/fixtures/keep-a-changelog-ci.yml", "utf8")
+      },
+      baseSha
+    );
 
     const result = await findFixSurface("KaustubhUp025/keep-a-changelog", "08d0df5", "playwright", gh);
 
@@ -222,11 +226,15 @@ describe("Diagnoser Module Tests", () => {
     expect(saved).not.toBeNull();
     expect(saved?.checkpoint?.completedNodeIds).toContain("load_canary_result");
 
-    const gh = new FakeGitHubClient({
-      "package.json": fs.readFileSync("test/fixtures/package.json", "utf8"),
-      "package-lock.json": fs.readFileSync("test/fixtures/package-lock.json", "utf8"),
-      ".github/workflows/ci.yml": fs.readFileSync("test/fixtures/keep-a-changelog-ci.yml", "utf8")
-    });
+    const baseSha = "08d0df5c1234567890abcdef1234567890abcdef";
+    const gh = new FakeGitHubClient(
+      {
+        "package.json": fs.readFileSync("test/fixtures/package.json", "utf8"),
+        "package-lock.json": fs.readFileSync("test/fixtures/package-lock.json", "utf8"),
+        ".github/workflows/ci.yml": fs.readFileSync("test/fixtures/keep-a-changelog-ci.yml", "utf8")
+      },
+      baseSha
+    );
 
     const resumeResult = await resumeDiagnoserWorkflow({
       runKey,
@@ -248,11 +256,15 @@ describe("Diagnoser Module Tests", () => {
   it("normalizes OS component name (e.g. ubuntu) to tool from evidence and uses .llm.json extension", async () => {
     const testDir = path.join(os.tmpdir(), `brownout-test-norm-${Date.now()}`);
     const store = new CheckpointStore({ stateDir: path.join(testDir, "state") });
-    const gh = new FakeGitHubClient({
-      "package.json": fs.readFileSync("test/fixtures/package.json", "utf8"),
-      "package-lock.json": fs.readFileSync("test/fixtures/package-lock.json", "utf8"),
-      ".github/workflows/ci.yml": fs.readFileSync("test/fixtures/keep-a-changelog-ci.yml", "utf8")
-    });
+    const baseSha = "08d0df5c1234567890abcdef1234567890abcdef";
+    const gh = new FakeGitHubClient(
+      {
+        "package.json": fs.readFileSync("test/fixtures/package.json", "utf8"),
+        "package-lock.json": fs.readFileSync("test/fixtures/package-lock.json", "utf8"),
+        ".github/workflows/ci.yml": fs.readFileSync("test/fixtures/keep-a-changelog-ci.yml", "utf8")
+      },
+      baseSha
+    );
 
     const mockModel = scriptedModel({
       turns: [
@@ -350,10 +362,14 @@ describe("Diagnoser Module Tests", () => {
   it("handles hostile components in findFixSurface and normalizeComponent safely without ReDoS", async () => {
     const testDir = path.join(os.tmpdir(), `brownout-hostile-test-${Date.now()}`);
     const ledger = new Ledger({ runId: "hostile-run-1", runsDir: testDir });
-    const gh = new FakeGitHubClient({
-      "package.json": fs.readFileSync("test/fixtures/package.json", "utf8"),
-      ".github/workflows/ci.yml": "name: CI\njobs:\n  build:\n    steps:\n    - uses: actions/setup-node@v4\n"
-    });
+    const baseSha = "08d0df5c1234567890abcdef1234567890abcdef";
+    const gh = new FakeGitHubClient(
+      {
+        "package.json": fs.readFileSync("test/fixtures/package.json", "utf8"),
+        ".github/workflows/ci.yml": "name: CI\njobs:\n  build:\n    steps:\n    - uses: actions/setup-node@v4\n"
+      },
+      baseSha
+    );
 
     const hostileComponents = ["a.*.*.*.*b", "../x", "x\u001b[2J"];
 

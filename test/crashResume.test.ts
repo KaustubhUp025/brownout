@@ -67,9 +67,13 @@ describe("Crash and Resume Workflow (Recipe 39 style)", () => {
       fs.appendFileSync(effectsFile, JSON.stringify({ op, ts: Date.now() }) + "\n", "utf8");
     };
 
-    const gh = new FakeGitHubClient({
-      ".github/workflows/ci.yml": "name: CI\njobs:\n  test:\n    runs-on: ubuntu-latest\n"
-    });
+    const baseSha = "08d0df5c1234567890abcdef1234567890abcdef";
+    const gh = new FakeGitHubClient(
+      {
+        ".github/workflows/ci.yml": "name: CI\njobs:\n  test:\n    runs-on: ubuntu-latest\n"
+      },
+      baseSha
+    );
 
     const resumeResult = await resumeScoutWorkflow({
       runId: "crash-run-1",

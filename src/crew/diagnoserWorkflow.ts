@@ -34,6 +34,16 @@ function safeResolvePath(filepath: string): string {
   }
 }
 
+export interface DiagnosisFile {
+  repo: string;
+  baseSha: string;
+  sha7: string;
+  from: string;
+  to: string;
+  canaryResultPath?: string;
+  diagnoses: Diagnosis[];
+}
+
 export interface Diagnosis {
   workflow: string;
   job: string;
@@ -394,7 +404,8 @@ export function createDiagnoserTools({
       intermediateDiagnoses: "array",
       fixSurfaceResults: "object",
       runsDir: "string",
-      method: "string"
+      method: "string",
+      canaryResultPath: "string"
     },
     execute: async (input: Record<string, unknown>) => {
       const canaryResult = input.canaryResult as CanaryResult;
@@ -480,9 +491,21 @@ ${fixSurfaceLines.length > 0 ? fixSurfaceLines.join("\n") : "  (None found)"}
       fs.mkdirSync(outDir, { recursive: true });
 
       const method = String(input.method || "auto");
+      const canaryResultPath = String(input.canaryResultPath || input.canaryPath || "");
       const filename = method === "llm" ? `diagnosis-${sanitizedRepo}-${canaryResult.sha7}.llm.json` : `diagnosis-${sanitizedRepo}-${canaryResult.sha7}.json`;
       const outFile = path.join(outDir, filename);
-      fs.writeFileSync(outFile, JSON.stringify(finalDiagnoses, null, 2), "utf8");
+
+      const diagnosisOutput: DiagnosisFile = {
+        repo: canaryResult.repo,
+        baseSha: canaryResult.baseSha,
+        sha7: canaryResult.sha7,
+        from: manifest.from,
+        to: manifest.to,
+        canaryResultPath: canaryResultPath || undefined,
+        diagnoses: finalDiagnoses
+      };
+
+      fs.writeFileSync(outFile, JSON.stringify(diagnosisOutput, null, 2), "utf8");
 
       ledger.append("write_diagnosis", "completed", {
         outFile,
@@ -490,7 +513,7 @@ ${fixSurfaceLines.length > 0 ? fixSurfaceLines.join("\n") : "  (None found)"}
         diagnoses: finalDiagnoses.map((d) => ({ job: `${d.workflow} / ${d.job}`, component: d.component, method: d.method }))
       });
 
-      return { diagnoses: finalDiagnoses, outFile } as unknown as JsonObject;
+      return { ...diagnosisOutput, diagnoses: finalDiagnoses, outFile } as unknown as JsonObject;
     }
   });
 
@@ -556,7 +579,8 @@ export function buildDiagnoserWorkflow() {
           intermediateDiagnoses: "{{nodes.find_fix_surface.content.intermediateDiagnoses}}",
           fixSurfaceResults: "{{nodes.find_fix_surface.content.fixSurfaceResults}}",
           runsDir: "{{input.runsDir}}",
-          method: "{{input.method}}"
+          method: "{{input.method}}",
+          canaryResultPath: "{{input.canaryPath}}"
         }
       }),
       outputStep("output", { inputFrom: "nodes.write_diagnosis.content" })
