@@ -4,7 +4,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { parseWorkflowYaml } from "../src/scout/parseWorkflows.js";
 import { Ledger } from "../src/store/ledger.js";
-import { sanitizeTerminalOutput } from "../src/util/sanitize.js";
+import { sanitizeTerminalOutput, validateComponent } from "../src/util/sanitize.js";
 
 describe("Sanitize Terminal Output", () => {
   it("leaves normal strings unchanged", () => {
@@ -24,6 +24,49 @@ describe("Sanitize Terminal Output", () => {
   it("handles empty or invalid type inputs safely", () => {
     expect(sanitizeTerminalOutput("")).toBe("");
     expect(sanitizeTerminalOutput(123 as any)).toBe("");
+  });
+
+  it("ensures LLM output containing ESC sequences prints with no ESC byte", () => {
+    const hostileLlmOutput = {
+      component: "playwright\u001b[31m",
+      confidence: 0.9,
+      markdownSummary: "### Diagnosis: \u001b[2JJob / Task\n- **Verdict**: Regression\u001b[0m"
+    };
+
+    const sanitizedSummary = sanitizeTerminalOutput(hostileLlmOutput.markdownSummary);
+    const sanitizedComp = sanitizeTerminalOutput(hostileLlmOutput.component);
+
+    expect(sanitizedSummary).not.toContain("\u001b");
+    expect(sanitizedSummary).not.toContain("\x1b");
+    expect(sanitizedComp).not.toContain("\u001b");
+    expect(sanitizedComp).not.toContain("\x1b");
+  });
+});
+
+describe("Component Validation", () => {
+  it("accepts valid package names", () => {
+    expect(validateComponent("playwright")).toBe("playwright");
+    expect(validateComponent("@playwright/test")).toBe("@playwright/test");
+    expect(validateComponent("@axe-core/playwright")).toBe("@axe-core/playwright");
+    expect(validateComponent("@types/node")).toBe("@types/node");
+    expect(validateComponent("ruby")).toBe("ruby");
+  });
+
+  it("rejects hostile components and logs rejections to ledger", () => {
+    const tmpDir = path.join(os.tmpdir(), `brownout-comp-val-test-${Date.now()}`);
+    const ledger = new Ledger({ runId: "comp-val-run-1", runsDir: tmpDir });
+
+    const hostileInputs = ["a.*.*.*.*b", "../x", "x\u001b[2J", "<script>alert(1)</script>", "foo/bar/baz"];
+
+    for (const hostile of hostileInputs) {
+      expect(validateComponent(hostile, ledger)).toBe("unknown");
+    }
+
+    const records = ledger.read();
+    const rejections = records.filter((r) => r.step === "component_validation" && r.event === "rejected");
+    expect(rejections.length).toBe(hostileInputs.length);
+
+    fs.rmSync(tmpDir, { recursive: true, force: true });
   });
 });
 

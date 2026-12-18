@@ -24,7 +24,7 @@ import { ImageShiftManifest } from "../scout/scoreRisk.js";
 import { CheckpointStore, OmegaEvent, omegaCheckpointSaver } from "../store/checkpointStore.js";
 import { Ledger } from "../store/ledger.js";
 import { resolveInside } from "../util/safePath.js";
-import { sanitizeTerminalOutput } from "../util/sanitize.js";
+import { sanitizeTerminalOutput, validateComponent } from "../util/sanitize.js";
 
 function safeResolvePath(filepath: string): string {
   try {
@@ -369,10 +369,11 @@ export function createDiagnoserTools({
             diag.evidence,
             canaryResult.repo,
             canaryResult.baseSha,
-            gh
+            gh,
+            ledger
           );
           diag.component = normComp;
-          fixSurfaceResults[key] = await findFixSurface(canaryResult.repo, canaryResult.baseSha, diag.component, gh);
+          fixSurfaceResults[key] = await findFixSurface(canaryResult.repo, canaryResult.baseSha, diag.component, gh, ledger);
         } else {
           fixSurfaceResults[key] = { fixSurface: [] };
         }
@@ -424,34 +425,44 @@ export function createDiagnoserTools({
         const key = `${diag.job.workflowName}:::${diag.job.jobName}`;
         const fixInfo = fixSurfaceResults[key] || { fixSurface: [] };
 
+        const numConf = Number(diag.confidence);
+        const clampedConf = Number.isNaN(numConf) || !Number.isFinite(numConf) ? 0 : Math.min(1, Math.max(0, numConf));
+        const validComp = validateComponent(diag.component, ledger);
+
         const safeWf = sanitizeTerminalOutput(diag.job.workflowName);
         const safeJob = sanitizeTerminalOutput(diag.job.jobName);
-        const safeComp = sanitizeTerminalOutput(diag.component);
+        const safeComp = sanitizeTerminalOutput(validComp);
         const safeKind = sanitizeTerminalOutput(diag.kind);
+        const safeMethod = sanitizeTerminalOutput(diag.methodUsed);
+        const safeConf = sanitizeTerminalOutput(`${clampedConf}`);
+        const safeFrom = sanitizeTerminalOutput(manifest.from);
+        const safeTo = sanitizeTerminalOutput(manifest.to);
         const safeEvidence = diag.evidence.map((e) => sanitizeTerminalOutput(e));
 
         const fixSurfaceLines = fixInfo.fixSurface.map(
-          (fsItem) => `- \`${sanitizeTerminalOutput(fsItem.path)}:${fsItem.line}\` (${fsItem.kind}): \`${sanitizeTerminalOutput(fsItem.declared)}\``
+          (fsItem) => `- \`${sanitizeTerminalOutput(fsItem.path)}:${fsItem.line}\` (${sanitizeTerminalOutput(fsItem.kind)}): \`${sanitizeTerminalOutput(fsItem.declared)}\``
         );
+        const safeCandidateVersion = fixInfo.candidateVersion ? sanitizeTerminalOutput(fixInfo.candidateVersion) : undefined;
 
-        const markdownSummary = `### Diagnosis: ${safeWf} / ${safeJob}
-- **Verdict**: Environment Regression (${manifest.from} -> ${manifest.to})
+        const rawMarkdownSummary = `### Diagnosis: ${safeWf} / ${safeJob}
+- **Verdict**: Environment Regression (${safeFrom} -> ${safeTo})
 - **Component**: \`${safeComp}\` (\`${safeKind}\`)
-- **Method**: ${diag.methodUsed} (confidence: ${diag.confidence})
+- **Method**: ${safeMethod} (confidence: ${safeConf})
 - **Evidence**:
 ${safeEvidence.map((e) => `  > ${e}`).join("\n")}
 - **Fix Surface**:
 ${fixSurfaceLines.length > 0 ? fixSurfaceLines.join("\n") : "  (None found)"}
-- **Candidate Version**: ${fixInfo.candidateVersion ? `\`${sanitizeTerminalOutput(fixInfo.candidateVersion)}\`` : "N/A"}`;
+- **Candidate Version**: ${safeCandidateVersion ? `\`${safeCandidateVersion}\`` : "N/A"}`;
+        const markdownSummary = sanitizeTerminalOutput(rawMarkdownSummary);
 
         finalDiagnoses.push({
           workflow: diag.job.workflowName,
           job: diag.job.jobName,
           failedStep: diag.job.failedStep,
-          component: diag.component,
+          component: validComp,
           kind: diag.kind,
           method: diag.methodUsed,
-          confidence: diag.confidence,
+          confidence: clampedConf,
           evidence: diag.evidence,
           manifestRef: manifest.sourceUrl,
           signatureId: diag.signatureId,

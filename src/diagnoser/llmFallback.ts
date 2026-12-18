@@ -3,7 +3,7 @@ import { createProviderFromModel, ModelProvider } from "@future-agi/omega-core";
 import { ImageShiftManifest } from "../scout/scoreRisk.js";
 import { CheckpointStore } from "../store/checkpointStore.js";
 import { Ledger } from "../store/ledger.js";
-import { sanitizeTerminalOutput } from "../util/sanitize.js";
+import { sanitizeTerminalOutput, validateComponent } from "../util/sanitize.js";
 
 export interface LlmDiagnosis {
   component: string;
@@ -160,10 +160,16 @@ ${JSON.stringify(manifest.changes, null, 2)}`;
       needsBisect: true
     };
   } else {
+    const numConf = Number(rawResult.confidence);
+    const clampedConf = Number.isNaN(numConf) || !Number.isFinite(numConf) ? 0 : Math.min(1, Math.max(0, numConf));
+    const validatedComp = validateComponent(rawResult.component, ledger);
+
     finalDiagnosis = {
       ...rawResult,
+      component: validatedComp,
+      confidence: clampedConf,
       evidenceLines: validEvidence,
-      needsBisect: rawResult.component === "unknown" || rawResult.kind === "unknown"
+      needsBisect: validatedComp === "unknown" || rawResult.kind === "unknown"
     };
   }
 

@@ -5,6 +5,7 @@ import path from "node:path";
 import { CanaryResult } from "./canary/canary.js";
 import { resumeCanaryWorkflow, runCanaryWorkflow } from "./crew/canaryWorkflow.js";
 import { Diagnosis, resumeDiagnoserWorkflow, runDiagnoserWorkflow } from "./crew/diagnoserWorkflow.js";
+import { MigrationResult, resumeMigratorWorkflow, runMigratorWorkflow } from "./crew/migratorWorkflow.js";
 import { resumeScoutWorkflow, runScoutWorkflow } from "./crew/scoutWorkflow.js";
 import { GhCliClient } from "./github/gh.js";
 import { ScoredJob } from "./scout/scoreRisk.js";
@@ -42,10 +43,11 @@ function printScoutTable(jobs: ScoredJob[]) {
 
   for (const job of jobs) {
     const safeJob = sanitizeTerminalOutput(job.job);
+    const safeRisk = sanitizeTerminalOutput(job.risk.toUpperCase());
     const safeWorkflowPath = sanitizeTerminalOutput(job.workflowPath);
     const safeReasons = job.reasons.map((r) => sanitizeTerminalOutput(r)).join("; ");
     console.log(
-      `${safeJob.padEnd(15)} | ${job.risk.toUpperCase().padEnd(8)} | ${safeWorkflowPath.padEnd(30)} | ${safeReasons}`
+      `${safeJob.padEnd(15)} | ${safeRisk.padEnd(8)} | ${safeWorkflowPath.padEnd(30)} | ${safeReasons}`
     );
   }
   console.log("==============================\n");
@@ -61,7 +63,9 @@ function printCanaryTable(result: CanaryResult) {
     return;
   }
 
-  const headers = ["WORKFLOW", "JOB", "VERDICT", `CONTROL (${result.from})`, `CANARY (${result.to})`];
+  const safeFrom = sanitizeTerminalOutput(result.from);
+  const safeTo = sanitizeTerminalOutput(result.to);
+  const headers = ["WORKFLOW", "JOB", "VERDICT", `CONTROL (${safeFrom})`, `CANARY (${safeTo})`];
   console.log(
     `${headers[0].padEnd(15)} | ${headers[1].padEnd(15)} | ${headers[2].padEnd(23)} | ${headers[3].padEnd(24)} | ${headers[4]}`
   );
@@ -81,7 +85,7 @@ function printCanaryTable(result: CanaryResult) {
     const canStr = jobComp.canary ? `${canConcl} (${canDur})` : "none";
 
     console.log(
-      `${safeWf.padEnd(15)} | ${safeJob.padEnd(15)} | ${verdictStr.padEnd(23)} | ${ctrlStr.padEnd(24)} | ${canStr}`
+      `${safeWf.padEnd(15)} | ${safeJob.padEnd(15)} | ${verdictStr.padEnd(23)} | ${sanitizeTerminalOutput(ctrlStr).padEnd(24)} | ${sanitizeTerminalOutput(canStr)}`
     );
   }
   console.log("================================\n");
@@ -105,8 +109,10 @@ function printDiagnoserTable(diagnoses: Diagnosis[]) {
     const safeComp = sanitizeTerminalOutput(diag.component);
     const safeKind = sanitizeTerminalOutput(diag.kind);
     const safeMethod = sanitizeTerminalOutput(diag.method);
-    const confStr = `${diag.confidence}`;
-    const fixCount = `${diag.fixSurface.length} refs`;
+    const numConf = Number(diag.confidence);
+    const clampedConf = Number.isNaN(numConf) || !Number.isFinite(numConf) ? 0 : Math.min(1, Math.max(0, numConf));
+    const confStr = sanitizeTerminalOutput(`${clampedConf}`);
+    const fixCount = sanitizeTerminalOutput(`${diag.fixSurface ? diag.fixSurface.length : 0} refs`);
 
     console.log(
       `${safeJob.padEnd(15)} | ${safeComp.padEnd(15)} | ${safeKind.padEnd(15)} | ${safeMethod.padEnd(10)} | ${confStr.padEnd(10)} | ${fixCount}`
@@ -116,10 +122,27 @@ function printDiagnoserTable(diagnoses: Diagnosis[]) {
 
   for (const diag of diagnoses) {
     if (diag.markdownSummary) {
-      console.log(diag.markdownSummary);
+      console.log(sanitizeTerminalOutput(diag.markdownSummary));
       console.log();
     }
   }
+}
+
+function printMigratorTable(result: MigrationResult | undefined) {
+  console.log("\n=== Migrator Execution Results ===");
+  if (!result) {
+    console.log("No migration result available.");
+    return;
+  }
+
+  console.log(`Repo: ${sanitizeTerminalOutput(result.repo)} (base: ${sanitizeTerminalOutput(result.sha7)})`);
+  console.log(`Branch: ${sanitizeTerminalOutput(result.branchName)}`);
+  console.log(`Draft PR: ${sanitizeTerminalOutput(result.prUrl ?? "None")}`);
+  console.log(`Component: ${sanitizeTerminalOutput(result.component)} -> Target: ${sanitizeTerminalOutput(result.to)}`);
+  console.log(`Tirion Session: ${sanitizeTerminalOutput(result.tirionSessionId ?? "N/A")} (Cost: $${(((result.tirionCostUsdMicros ?? 0) / 1e6)).toFixed(4)})`);
+  console.log(`Changed Files: ${result.changedFiles.map((f) => sanitizeTerminalOutput(f)).join(", ")}`);
+  console.log(`Summary: ${sanitizeTerminalOutput(result.summary)}`);
+  console.log("===================================\n");
 }
 
 export async function main() {
@@ -267,6 +290,15 @@ export async function main() {
         });
         printDiagnoserTable(result.diagnoses);
         console.log(`Resumed diagnoser run ${sanitizeTerminalOutput(runId)} completed with status: ${result.status}`);
+      } else if (runId.startsWith("migrator:") || (inputState && typeof inputState.diagnosisPath === "string")) {
+        const result = await resumeMigratorWorkflow({
+          runKey: runId,
+          gh,
+          store,
+          runsDir
+        });
+        printMigratorTable(result.result);
+        console.log(`Resumed migrator run ${sanitizeTerminalOutput(runId)} completed with status: ${result.status}`);
       } else {
         const result = await resumeScoutWorkflow({
           runId,
@@ -309,11 +341,39 @@ export async function main() {
       console.error(`Diagnose failed: ${sanitizeTerminalOutput(msg)}`);
       process.exit(1);
     }
+  } else if (command === "migrate") {
+    const diagnosisPath = options.diagnosis;
+    if (!diagnosisPath) {
+      console.error("Error: --diagnosis <file> is required for migrate command.");
+      process.exit(1);
+    }
+    const tirionTimeoutSecs = parseInt(options["tirion-timeout"] || "1800", 10);
+    const maxAttempts = parseInt(options["max-attempts"] || "2", 10);
+
+    console.log(`Running migrator workflow for ${sanitizeTerminalOutput(diagnosisPath)}...`);
+
+    try {
+      const outcome = await runMigratorWorkflow({
+        diagnosisPath,
+        tirionTimeoutSecs,
+        maxAttempts,
+        gh,
+        store,
+        runsDir
+      });
+
+      printMigratorTable(outcome.result);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.error(`Migrate failed: ${sanitizeTerminalOutput(msg)}`);
+      process.exit(1);
+    }
   } else {
     console.log("Usage:");
     console.log("  brownout scout --repo <owner/name> [--ref main] [--manifest <file>]");
     console.log("  brownout canary --repo <owner/name> --to <label> [--from <label>] [--poll-seconds 30] [--timeout-minutes 90]");
     console.log("  brownout diagnose --canary <path-to-canary-result.json> [--method auto|llm]");
+    console.log("  brownout migrate --diagnosis <file> [--tirion-timeout 1800] [--max-attempts 2]");
     console.log("  brownout resume --run <runId>");
     process.exit(command ? 1 : 0);
   }

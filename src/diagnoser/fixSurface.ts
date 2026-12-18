@@ -1,4 +1,6 @@
 import { GitHubClient } from "../github/gh.js";
+import { Ledger } from "../store/ledger.js";
+import { validateComponent } from "../util/sanitize.js";
 
 export interface FixSurfaceItem {
   path: string;
@@ -17,14 +19,20 @@ export async function normalizeComponent(
   evidenceLines: string[],
   repo: string,
   baseSha: string,
-  gh: GitHubClient
+  gh: GitHubClient,
+  ledger?: Ledger
 ): Promise<string> {
-  const isOsName = /^(ubuntu|windows|macos|linux|debian|centos|alpine|rhel)(-\d+(\.\d+)?)?$/i.test(component.trim());
+  const validComp = validateComponent(component, ledger);
+  if (validComp === "unknown") {
+    return "unknown";
+  }
+
+  const isOsName = /^(ubuntu|windows|macos|linux|debian|centos|alpine|rhel)(-\d+(\.\d+)?)?$/i.test(validComp);
 
   if (!isOsName) {
-    const directResult = await findFixSurface(repo, baseSha, component, gh);
+    const directResult = await findFixSurface(repo, baseSha, validComp, gh, ledger);
     if (directResult.fixSurface.length > 0) {
-      return component;
+      return validComp;
     }
   }
 
@@ -57,35 +65,43 @@ export async function normalizeComponent(
   const evidenceText = (evidenceLines ?? []).join("\n").toLowerCase();
 
   for (const tool of candidateTools) {
-    const toolLower = tool.toLowerCase().replace(/^@/, "");
+    const validTool = validateComponent(tool);
+    if (validTool === "unknown") continue;
+    const toolLower = validTool.replace(/^@/, "");
     if (toolLower && evidenceText.includes(toolLower)) {
       if (toolLower.includes("playwright")) {
         return "playwright";
       }
-      return tool;
+      return validTool;
     }
   }
 
-  return component;
+  return validComp;
 }
 
 export async function findFixSurface(
   repo: string,
   baseSha: string,
   component: string,
-  gh: GitHubClient
+  gh: GitHubClient,
+  ledger?: Ledger
 ): Promise<FixSurfaceResult> {
+  const validComp = validateComponent(component, ledger);
+  if (validComp === "unknown") {
+    return { fixSurface: [] };
+  }
+
   const rawItems: FixSurfaceItem[] = [];
   let candidateVersion: string | undefined;
 
-  const compLower = component.toLowerCase();
+  const compLower = validComp;
 
   // Search packages for npm
   const searchPackages: string[] = [];
   if (compLower === "playwright") {
     searchPackages.push("playwright", "@playwright/test", "@axe-core/playwright");
   } else {
-    searchPackages.push(component, `@types/${component}`);
+    searchPackages.push(validComp, `@types/${validComp}`);
   }
 
   // 1. package.json
@@ -180,7 +196,8 @@ export async function findFixSurface(
         const lineStr = lines[i];
 
         // setup-* action step
-        const setupRegex = new RegExp(`uses:\\s*.*setup-${compLower}`, "i");
+        const compEscaped = compLower.replace(/[/\\^$*+?.()|[\]{}]/g, "\\$&");
+        const setupRegex = new RegExp(`uses:\\s*.*setup-${compEscaped}`, "i");
         if (setupRegex.test(lineStr)) {
           rawItems.push({
             path: file.path,
@@ -225,10 +242,10 @@ export async function findFixSurface(
   }
 
   // 4. Fetch latest published npm package version for candidateVersion
-  const mainPkg = compLower === "playwright" ? "@playwright/test" : component;
+  const mainPkg = compLower === "playwright" ? "@playwright/test" : validComp;
   if (items.some((it) => it.kind === "dependency") || compLower === "playwright") {
     try {
-      const res = await fetch(`https://registry.npmjs.org/${mainPkg}/latest`, {
+      const res = await fetch(`https://registry.npmjs.org/${encodeURIComponent(mainPkg)}/latest`, {
         signal: AbortSignal.timeout(3000)
       });
       if (res.ok) {

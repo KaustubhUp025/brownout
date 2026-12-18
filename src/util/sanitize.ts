@@ -1,6 +1,28 @@
+import { Ledger } from "../store/ledger.js";
+
 export function sanitizeTerminalOutput(str: string): string {
   if (typeof str !== "string") {
     return "";
   }
   return str.replace(/[\u0000-\u001f\u007f-\u009f]/g, "?");
 }
+
+export const COMPONENT_PATTERN = /^(@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/;
+
+export function validateComponent(component: unknown, ledger?: Ledger): string {
+  if (typeof component !== "string" || !component) {
+    return "unknown";
+  }
+  const compLower = component.trim().toLowerCase();
+  if (COMPONENT_PATTERN.test(compLower)) {
+    return compLower;
+  }
+  if (ledger) {
+    ledger.append("component_validation", "rejected", {
+      component,
+      normalized: "unknown"
+    });
+  }
+  return "unknown";
+}
+

@@ -1,0 +1,88 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { runMigratorWorkflow } from "../../src/crew/migratorWorkflow.js";
+import { FakeGitHubClient } from "../../src/github/gh.js";
+import { CheckpointStore } from "../../src/store/checkpointStore.js";
+import { resolveInside } from "../../src/util/safePath.js";
+
+process.env.BROWNOUT_TIRION_BIN = process.env.BROWNOUT_TIRION_BIN || path.resolve("test/fixtures/fakeTirion.js");
+
+const runId = process.argv[2];
+const hangStage = process.argv[3]; // e.g. --hang-during-tirion or --hang-after-save-patch
+
+const ID_REGEX = /^[A-Za-z0-9-]{1,64}$/;
+if (!runId || !ID_REGEX.test(runId)) {
+  console.error("Invalid or missing run id specified for runMigratorChild");
+  process.exit(1);
+}
+
+const dir = resolveInside(os.tmpdir(), path.join(os.tmpdir(), "brownout-test-" + runId));
+fs.mkdirSync(dir, { recursive: true });
+
+const effectsFile = path.join(dir, "effects.jsonl");
+function logEffect(op: string) {
+  fs.mkdirSync(path.dirname(effectsFile), { recursive: true });
+  fs.appendFileSync(effectsFile, JSON.stringify({ op, ts: Date.now() }) + "\n", "utf8");
+}
+
+const diagnosisPath = path.join(dir, "diagnosis.json");
+fs.writeFileSync(
+  diagnosisPath,
+  JSON.stringify({
+    workflow: "CI checks",
+    job: "axe",
+    failedStep: "Install Playwright Chromium",
+    component: "playwright",
+    kind: "os-support",
+    method: "signature",
+    confidence: 0.95,
+    evidence: ["ERROR: Playwright does not support chromium on ubuntu26.04-x64"],
+    fixSurface: [
+      { path: "package.json", line: 10, declared: '"@playwright/test": "^1.60.0"', kind: "dependency" },
+      { path: "package-lock.json", line: 20, declared: '"node_modules/@playwright/test"', kind: "dependency" }
+    ],
+    candidateVersion: "1.61.0"
+  }, null, 2),
+  "utf8"
+);
+
+const stateDir = path.join(dir, "state");
+const store = new CheckpointStore({ stateDir });
+
+const gh = new FakeGitHubClient({
+  "package.json": fs.readFileSync("test/fixtures/package.json", "utf8"),
+  "package-lock.json": fs.readFileSync("test/fixtures/package-lock.json", "utf8"),
+  ".github/workflows/ci.yml": fs.readFileSync("test/fixtures/keep-a-changelog-ci.yml", "utf8")
+});
+
+async function main() {
+  await runMigratorWorkflow({
+    diagnosisPath,
+    gh,
+    store,
+    runKey: `migrator:${runId}`,
+    runsDir: path.join(dir, "runs"),
+    onToolStart: async (toolName) => {
+      logEffect(toolName);
+      if (hangStage === "--hang-during-tirion" && toolName === "migrator_run_tirion") {
+        logEffect("migrator_run_tirion_started");
+        await new Promise(() => {
+          setInterval(() => {}, 1000);
+        });
+      }
+      if (hangStage === "--hang-after-save-patch" && toolName === "migrator_push_branch") {
+        logEffect("migrator_push_branch_started");
+        await new Promise(() => {
+          setInterval(() => {}, 1000);
+        });
+      }
+    }
+  });
+}
+
+main().catch((err) => {
+  fs.appendFileSync(path.join(dir, "child_error.log"), String(err?.stack ?? err) + "\n");
+  console.error("runMigratorChild error:", err);
+  process.exit(1);
+});

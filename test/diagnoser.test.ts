@@ -5,13 +5,14 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { scriptedModel } from "@future-agi/omega-core/testing";
 import { resumeDiagnoserWorkflow, runDiagnoserWorkflow } from "../src/crew/diagnoserWorkflow.js";
-import { findFixSurface } from "../src/diagnoser/fixSurface.js";
+import { findFixSurface, normalizeComponent } from "../src/diagnoser/fixSurface.js";
 import { runLlmFallback } from "../src/diagnoser/llmFallback.js";
 import { matchManifest } from "../src/diagnoser/matchManifest.js";
 import { matchSignatures } from "../src/diagnoser/signatures.js";
 import { FakeGitHubClient } from "../src/github/gh.js";
 import { ImageShiftManifest } from "../src/scout/scoreRisk.js";
 import { CheckpointStore } from "../src/store/checkpointStore.js";
+import { Ledger } from "../src/store/ledger.js";
 
 function readEffects(dir: string): Array<{ op: string; ts: number }> {
   const effectsFile = path.join(dir, "effects.jsonl");
@@ -342,6 +343,31 @@ describe("Diagnoser Module Tests", () => {
     const cacheKey = `llm_diag:${crypto.createHash("sha256").update("axe:Install Playwright Chromium").digest("hex")}`;
     const cached = store.load(cacheKey);
     expect(cached).toBeNull();
+
+    fs.rmSync(testDir, { recursive: true, force: true });
+  });
+
+  it("handles hostile components in findFixSurface and normalizeComponent safely without ReDoS", async () => {
+    const testDir = path.join(os.tmpdir(), `brownout-hostile-test-${Date.now()}`);
+    const ledger = new Ledger({ runId: "hostile-run-1", runsDir: testDir });
+    const gh = new FakeGitHubClient({
+      "package.json": fs.readFileSync("test/fixtures/package.json", "utf8"),
+      ".github/workflows/ci.yml": "name: CI\njobs:\n  build:\n    steps:\n    - uses: actions/setup-node@v4\n"
+    });
+
+    const hostileComponents = ["a.*.*.*.*b", "../x", "x\u001b[2J"];
+
+    for (const hostile of hostileComponents) {
+      const res = await findFixSurface("owner/repo", "08d0df5", hostile, gh, ledger);
+      expect(res.fixSurface).toEqual([]);
+
+      const norm = await normalizeComponent(hostile, ["line 1"], "owner/repo", "08d0df5", gh, ledger);
+      expect(norm).toBe("unknown");
+    }
+
+    const records = ledger.read();
+    const rejections = records.filter((r) => r.step === "component_validation" && r.event === "rejected");
+    expect(rejections.length).toBeGreaterThanOrEqual(hostileComponents.length);
 
     fs.rmSync(testDir, { recursive: true, force: true });
   });
