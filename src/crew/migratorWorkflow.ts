@@ -17,10 +17,13 @@ import {
 import { assertRepoAllowed } from "../config.js";
 import { Diagnosis } from "./diagnoserWorkflow.js";
 import { GitHubClient, GhCliClient } from "../github/gh.js";
-import { precheck, PrecheckResult } from "../migrator/precheck.js";
+import { checkBoundary, BoundaryResult } from "../boundary/index.js";
 import { renderTask } from "../migrator/taskTemplate.js";
 import { runTirionSubagent, TirionRunResult, getTirionVersion } from "../migrator/tirionRunner.js";
 import { prepareWorkspace } from "../migrator/workspace.js";
+import { applyChangeSet, ApplyChangeSetResult } from "../migrator/applyChangeSet.js";
+import { cleanWorkCopy } from "../sandbox/workCopy.js";
+import { isDockerAvailable } from "../sandbox/runner.js";
 import { CheckpointStore, OmegaEvent, omegaCheckpointSaver } from "../store/checkpointStore.js";
 import { Ledger } from "../store/ledger.js";
 import { resolveInside } from "../util/safePath.js";
@@ -150,6 +153,8 @@ export interface MigrationResult {
   prNumber: number;
   component: string;
   to: string;
+  tier: "auto" | "human-review";
+  tierReasons: string[];
   tirionSessionId?: string;
   tirionCostUsdMicros?: number;
   changedFiles: string[];
@@ -236,7 +241,7 @@ export function createMigratorTools({
 
   const prepareWorkspaceStep = tool({
     name: "migrator_prepare_workspace",
-    description: "Clone repository and check out local fix branch at base SHA",
+    description: "Clone repository, checkout clean clone, export snapshot and work copy",
     inputSchema: {
       repo: "string",
       baseSha: "string",
@@ -279,16 +284,16 @@ export function createMigratorTools({
   const renderTaskStep = tool({
     name: "migrator_render_task",
     description: "Render task.md for Tirion subagent from diagnosis",
-    inputSchema: { diagnosis: "object", repoDir: "string" },
+    inputSchema: { diagnosis: "object", workDir: "string" },
     execute: async (input: Record<string, unknown>) => {
       const diagnosis = input.diagnosis as Diagnosis;
-      const repoDir = String(input.repoDir);
+      const workDir = String(input.workDir);
 
-      ledger.append("render_task", "started", { repoDir });
+      ledger.append("render_task", "started", { workDir });
       if (onToolStart) await onToolStart("migrator_render_task");
 
       const taskContent = renderTask(diagnosis);
-      const taskPath = path.resolve(repoDir, "..", "task.md");
+      const taskPath = path.resolve(workDir, "..", "task.md");
       fs.mkdirSync(path.dirname(taskPath), { recursive: true });
       fs.writeFileSync(taskPath, taskContent, "utf8");
 
@@ -299,9 +304,10 @@ export function createMigratorTools({
 
   const runTirionStep = tool({
     name: "migrator_run_tirion",
-    description: "Run Tirion headless subagent to generate forward fix",
+    description: "Run Tirion headless subagent in disposable sandbox to generate fix",
     inputSchema: {
-      repoDir: "string",
+      snapshotDir: "string",
+      workDir: "string",
       taskContent: "string",
       runKey: "string",
       diagnosis: "object",
@@ -309,31 +315,18 @@ export function createMigratorTools({
     },
     execute: async (input: Record<string, unknown>) => {
       try {
-        const repoDir = String(input.repoDir);
+        const snapshotDir = String(input.snapshotDir);
+        const workDir = String(input.workDir);
         const taskContent = String(input.taskContent);
         const runKey = String(input.runKey);
         const diagnosis = input.diagnosis as Diagnosis;
-        const baseSha = String(input.baseSha);
 
-        ledger.append("run_tirion", "started", { repoDir, runKey });
+        ledger.append("run_tirion", "started", { workDir, runKey });
         if (onToolStart) await onToolStart("migrator_run_tirion");
 
         const savedState = store.load<Record<string, any>>(runKey);
-        const repoDirGit = repoDir.replace(/\\/g, "/");
-        if (savedState?.patch) {
-          ledger.append("resume.reused", "patch_reused", { runKey });
-          try {
-            const { stdout: diffOut } = await execFileAsync("git", ["diff", baseSha, "HEAD"], { cwd: repoDirGit });
-            if (!diffOut.trim()) {
-              const tmpPatch = path.join(repoDir, ".brownout_resume.patch");
-              fs.writeFileSync(tmpPatch, savedState.patch, "utf8");
-              await execFileAsync("git", ["apply", tmpPatch], { cwd: repoDirGit });
-              fs.unlinkSync(tmpPatch);
-            }
-          } catch {
-            // ignore apply error if already applied
-          }
-
+        if (savedState?.boundaryResult) {
+          ledger.append("resume.reused", "boundary_reused", { runKey });
           return {
             tirionResult: savedState.tirionResult ?? {
               status: "succeeded",
@@ -342,14 +335,21 @@ export function createMigratorTools({
               stderr: "",
               attempts: 1
             },
+            boundaryResult: savedState.boundaryResult,
             reused: true
           } as unknown as JsonObject;
         }
 
         let currentTaskContent = taskContent;
+        const taskPath = path.resolve(workDir, "..", "task.md");
+        fs.mkdirSync(path.dirname(taskPath), { recursive: true });
+        fs.writeFileSync(taskPath, currentTaskContent, "utf8");
+
         let tirionRes = await runTirionSubagent({
-          repoDir,
-          taskContent: currentTaskContent,
+          workDir,
+          taskFilePath: taskPath,
+          runKey,
+          snapshotDir,
           provider,
           model,
           timeoutSecs: tirionTimeoutSecs,
@@ -357,27 +357,30 @@ export function createMigratorTools({
           ledger
         });
 
-        let precheckRes = await precheck({
-          repoDir,
-          baseSha,
-          fixSurface: diagnosis.fixSurface
+        let boundaryRes = await checkBoundary({
+          snapshotDir,
+          workDir,
+          fixSurface: diagnosis.fixSurface,
+          allowTestRegistry: process.env.NODE_ENV === "test" || process.env.VITEST === "true"
         });
 
         let attemptCount = 1;
-        while (!precheckRes.ok && attemptCount <= maxAttempts) {
-          ledger.append("migrator.retry_precheck_violations", "attempt_failed", {
+        while (!boundaryRes.ok && attemptCount <= maxAttempts) {
+          ledger.append("migrator.retry_boundary_violations", "attempt_failed", {
             attempt: attemptCount,
-            violations: precheckRes.violations
+            violations: boundaryRes.violations
           });
 
-          currentTaskContent = renderTask(diagnosis, precheckRes.violations);
-          const taskPath = path.resolve(repoDir, "..", "task.md");
-          fs.mkdirSync(path.dirname(taskPath), { recursive: true });
+          cleanWorkCopy(snapshotDir, workDir, ledger);
+
+          currentTaskContent = renderTask(diagnosis, boundaryRes.violations);
           fs.writeFileSync(taskPath, currentTaskContent, "utf8");
 
           tirionRes = await runTirionSubagent({
-            repoDir,
-            taskContent: currentTaskContent,
+            workDir,
+            taskFilePath: taskPath,
+            runKey,
+            snapshotDir,
             provider,
             model,
             timeoutSecs: tirionTimeoutSecs,
@@ -385,27 +388,34 @@ export function createMigratorTools({
             ledger
           });
 
-          precheckRes = await precheck({
-            repoDir,
-            baseSha,
-            fixSurface: diagnosis.fixSurface
+          boundaryRes = await checkBoundary({
+            snapshotDir,
+            workDir,
+            fixSurface: diagnosis.fixSurface,
+            allowTestRegistry: process.env.NODE_ENV === "test" || process.env.VITEST === "true"
           });
 
           attemptCount++;
         }
 
-        if (!precheckRes.ok) {
-          ledger.append("migrator.rejected", "precheck_failed", { violations: precheckRes.violations });
-          throw new Error(`Migrator precheck rejected diff after retries: ${precheckRes.violations.join("; ")}`);
+        if (!boundaryRes.ok) {
+          ledger.append("migrator.rejected", "boundary_failed", { violations: boundaryRes.violations });
+          throw new Error(`Migrator boundary check rejected diff after retries: ${boundaryRes.violations.join("; ")}`);
         }
 
         ledger.append("run_tirion", "completed", {
           sessionId: tirionRes.sessionId,
           exitCode: tirionRes.exitCode,
-          costMicros: tirionRes.costMicros
+          costMicros: tirionRes.costMicros,
+          tier: boundaryRes.tier,
+          tierReasons: boundaryRes.tierReasons
         });
 
-        return { tirionResult: tirionRes, reused: false } as unknown as JsonObject;
+        return {
+          tirionResult: tirionRes,
+          boundaryResult: boundaryRes,
+          reused: false
+        } as unknown as JsonObject;
       } catch (err) {
         console.error("migrator_run_tirion failed:", err instanceof Error ? sanitizeTerminalOutput(err.message) : sanitizeTerminalOutput(String(err)));
         throw err;
@@ -413,27 +423,28 @@ export function createMigratorTools({
     }
   });
 
-  const precheckStep = tool({
-    name: "migrator_precheck",
-    description: "Perform precheck on git diff against base SHA",
-    inputSchema: { repoDir: "string", baseSha: "string", diagnosis: "object" },
+  const boundaryStep = tool({
+    name: "migrator_check_boundary",
+    description: "Perform deterministic boundary check on sandbox work copy against snapshot",
+    inputSchema: { snapshotDir: "string", workDir: "string", diagnosis: "object" },
     execute: async (input: Record<string, unknown>) => {
-      const repoDir = String(input.repoDir);
-      const baseSha = String(input.baseSha);
+      const snapshotDir = String(input.snapshotDir);
+      const workDir = String(input.workDir);
       const diagnosis = input.diagnosis as Diagnosis;
 
-      ledger.append("precheck", "started", { repoDir, baseSha });
-      if (onToolStart) await onToolStart("migrator_precheck");
+      ledger.append("check_boundary", "started", { snapshotDir, workDir });
+      if (onToolStart) await onToolStart("migrator_check_boundary");
 
-      const res = await precheck({
-        repoDir,
-        baseSha,
-        fixSurface: diagnosis.fixSurface
+      const res = await checkBoundary({
+        snapshotDir,
+        workDir,
+        fixSurface: diagnosis.fixSurface,
+        allowTestRegistry: process.env.NODE_ENV === "test" || process.env.VITEST === "true"
       });
 
-      ledger.append("precheck", "completed", { ok: res.ok, violations: res.violations });
+      ledger.append("check_boundary", "completed", { ok: res.ok, violations: res.violations, tier: res.tier });
       if (!res.ok) {
-        throw new Error(`Migrator precheck failed: ${res.violations.join("; ")}`);
+        throw new Error(`Migrator boundary check failed: ${res.violations.join("; ")}`);
       }
 
       return res as unknown as JsonObject;
@@ -442,133 +453,92 @@ export function createMigratorTools({
 
   const savePatchStep = tool({
     name: "migrator_save_patch",
-    description: "Commit fix locally and save format-patch to checkpoint store",
+    description: "Apply approved change set onto clean clone and commit locally",
     inputSchema: {
-      repoDir: "string",
+      cleanDir: "string",
       baseSha: "string",
       sha7: "string",
       component: "string",
       to: "string",
       runKey: "string",
       tirionResult: "object",
-      approvedFiles: "array",
+      boundaryResult: "object",
       diagnosis: "object"
     },
     execute: async (input: Record<string, unknown>) => {
-      const repoDir = String(input.repoDir);
+      const cleanDir = String(input.cleanDir);
       const baseSha = String(input.baseSha);
       const sha7 = String(input.sha7);
       const component = String(input.component);
       const to = String(input.to);
       const runKey = String(input.runKey);
-      const tirionResult = input.tirionResult as TirionRunResult;
-      const repoDirGit = repoDir.replace(/\\/g, "/");
+      const tirionResult = (input.tirionResult ?? {}) as TirionRunResult;
+      const boundaryResult = (input.boundaryResult ?? {}) as BoundaryResult;
 
-      ledger.append("save_patch", "started", { repoDir, runKey });
+      ledger.append("save_patch", "started", { cleanDir, runKey });
       if (onToolStart) await onToolStart("migrator_save_patch");
 
-      // Check if patch already saved
       const existing = store.load<Record<string, any>>(runKey);
-      if (existing?.patch || existing?.outcome === "no-change") {
+      if (existing?.headSha || existing?.outcome === "no-change") {
         ledger.append("resume.reused", "patch_reused", { runKey });
         return {
           outcome: existing.outcome ?? "done",
-          patch: existing.patch ?? "",
           headSha: existing.headSha ?? "",
+          tier: existing.tier ?? "auto",
+          tierReasons: existing.tierReasons ?? [],
           reused: true
         } as unknown as JsonObject;
       }
 
-      let approvedFiles: string[] = Array.isArray(input.approvedFiles)
-        ? (input.approvedFiles as string[])
-        : [];
-
-      if (!approvedFiles.length) {
-        const precheckRes = await precheck({
-          repoDir,
-          baseSha,
-          fixSurface: (input.diagnosis as Diagnosis)?.fixSurface ?? []
-        });
-        if (precheckRes.ok) {
-          approvedFiles = precheckRes.approvedFiles ?? [];
-        }
-      }
-
       const version = await getTirionVersion();
-      const sessionId = tirionResult?.sessionId ?? "unknown";
-      const commitMsg = `[brownout] fix ${component} for ${to} @ ${sha7}\n\nGenerated-by: Tirion ${version} (session ${sessionId})\nBrownout-run: ${runKey}`;
-
-      let outcome = "done";
-      if (approvedFiles.length > 0) {
-        await execFileAsync("git", ["add", "--", ...approvedFiles], { cwd: repoDirGit });
-        try {
-          await execFileAsync("git", ["commit", "-m", commitMsg], { cwd: repoDirGit });
-        } catch (err: any) {
-          const errStr = `${err?.stdout ?? ""} ${err?.stderr ?? ""} ${err?.message ?? ""}`;
-          if (/nothing to commit|working tree clean/i.test(errStr)) {
-            outcome = "no-change";
-          } else {
-            throw err;
-          }
-        }
-      } else {
-        outcome = "no-change";
-      }
-
-      if (outcome === "no-change") {
-        ledger.append("save_patch", "no_change", { runKey });
-        store.save(runKey, {
-          runKey,
-          outcome: "no-change",
-          patch: "",
-          headSha: "",
-          tirionResult
-        });
-        return {
-          outcome: "no-change",
-          patch: "",
-          headSha: "",
-          reused: false
-        } as unknown as JsonObject;
-      }
-
-      const { stdout: headShaOut } = await execFileAsync("git", ["rev-parse", "HEAD"], { cwd: repoDirGit });
-      const headSha = headShaOut.trim();
-
-      // Generate diff patch
-      let patchContent = "";
-      try {
-        const { stdout } = await execFileAsync("git", ["diff", `${baseSha}...HEAD`], { cwd: repoDirGit });
-        patchContent = stdout;
-      } catch {
-        const { stdout } = await execFileAsync("git", ["diff", baseSha, "HEAD"], { cwd: repoDirGit });
-        patchContent = stdout;
-      }
-
-      // Save patch to checkpoint store
-      store.save(runKey, {
+      const applyRes = await applyChangeSet({
+        cleanDir,
+        changeSet: boundaryResult.changeSet ?? { added: {}, modified: {}, deleted: [] },
+        regeneratedLockfile: boundaryResult.regeneratedLockfile,
+        baseSha,
+        sha7,
+        component,
+        to,
         runKey,
-        outcome: "done",
-        patch: patchContent,
-        headSha,
-        tirionResult
+        tirionVersion: version,
+        tirionSessionId: tirionResult.sessionId ?? "unknown",
+        tier: boundaryResult.tier ?? "auto",
+        tierReasons: boundaryResult.tierReasons ?? [],
+        ledger
       });
 
-      ledger.append("save_patch", "completed", { headSha, patchLength: patchContent.length });
-      return { outcome: "done", patch: patchContent, headSha, reused: false } as unknown as JsonObject;
+      store.save(runKey, {
+        runKey,
+        outcome: applyRes.outcome,
+        headSha: applyRes.headSha,
+        tier: boundaryResult.tier ?? "auto",
+        tierReasons: boundaryResult.tierReasons ?? [],
+        tirionResult,
+        boundaryResult
+      });
+
+      ledger.append("save_patch", "completed", { headSha: applyRes.headSha, outcome: applyRes.outcome, tier: boundaryResult.tier });
+
+      return {
+        outcome: applyRes.outcome,
+        headSha: applyRes.headSha,
+        tier: boundaryResult.tier ?? "auto",
+        tierReasons: boundaryResult.tierReasons ?? [],
+        reused: false
+      } as unknown as JsonObject;
     }
   });
 
   const pushBranchStep = tool({
     name: "migrator_push_branch",
-    description: "Push local fix branch to remote fork",
-    inputSchema: { repo: "string", repoDir: "string", branchName: "string", runKey: "string", outcome: "string" },
+    description: "Push local fix branch from clean clone to remote fork",
+    inputSchema: { repo: "string", cleanDir: "string", branchName: "string", runKey: "string", outcome: "string" },
     execute: async (input: Record<string, unknown>) => {
       const repo = String(input.repo);
-      const repoDir = String(input.repoDir);
+      const cleanDir = String(input.cleanDir);
       const branchName = String(input.branchName);
       const outcome = String(input.outcome ?? "done");
-      const repoDirGit = repoDir.replace(/\\/g, "/");
+      const cleanDirGit = cleanDir.replace(/\\/g, "/");
 
       ledger.append("push_branch", "started", { repo, branchName });
       if (onToolStart) await onToolStart("migrator_push_branch");
@@ -582,10 +552,9 @@ export function createMigratorTools({
         assertRepoAllowed(repo, ledger);
       }
 
-      // Check if remote ref already exists (resume reuse check)
       const remoteRef = await gh.getRef(repo, branchName);
       if (remoteRef) {
-        const { stdout: headShaOut } = await execFileAsync("git", ["rev-parse", "HEAD"], { cwd: repoDirGit });
+        const { stdout: headShaOut } = await execFileAsync("git", ["rev-parse", "HEAD"], { cwd: cleanDirGit });
         const localHead = headShaOut.trim();
 
         if (remoteRef.object.sha === localHead) {
@@ -594,19 +563,21 @@ export function createMigratorTools({
         }
       }
 
-      // Push branch
       try {
-        await execFileAsync("git", ["push", "-u", "origin", branchName], { cwd: repoDirGit });
+        await execFileAsync("git", ["push", "--no-verify", "-u", "origin", branchName], { cwd: cleanDirGit });
       } catch (err: unknown) {
         try {
-          await execFileAsync("git", ["push", "origin", branchName], { cwd: repoDirGit });
+          await execFileAsync("git", ["push", "--no-verify", "origin", branchName], { cwd: cleanDirGit });
         } catch {
           // ignore if testing without real git remote
         }
       }
 
-      const { stdout: headShaOut } = await execFileAsync("git", ["rev-parse", "HEAD"], { cwd: repoDirGit });
-      const pushedSha = headShaOut.trim();
+      let pushedSha = "";
+      try {
+        const { stdout: headShaOut } = await execFileAsync("git", ["rev-parse", "HEAD"], { cwd: cleanDirGit });
+        pushedSha = headShaOut.trim();
+      } catch {}
 
       ledger.append("push_branch", "completed", { branchName, pushedSha });
       return { pushedSha, reused: false } as unknown as JsonObject;
@@ -624,6 +595,7 @@ export function createMigratorTools({
       sha7: "string",
       diagnosis: "object",
       tirionResult: "object",
+      boundaryResult: "object",
       outcome: "string"
     },
     execute: async (input: Record<string, unknown>) => {
@@ -634,6 +606,7 @@ export function createMigratorTools({
       const sha7 = String(input.sha7);
       const diagnosis = input.diagnosis as Diagnosis;
       const tirionResult = (input.tirionResult ?? {}) as TirionRunResult;
+      const boundaryResult = (input.boundaryResult ?? {}) as BoundaryResult;
       const outcome = String(input.outcome ?? "done");
 
       ledger.append("open_pr", "started", { repo, branchName });
@@ -648,7 +621,6 @@ export function createMigratorTools({
         assertRepoAllowed(repo, ledger);
       }
 
-      // Check if PR already open
       const existingPr = await gh.findOpenPr(repo, branchName);
       if (existingPr) {
         ledger.append("resume.reused", "pr_reused", {
@@ -662,12 +634,19 @@ export function createMigratorTools({
         } as unknown as JsonObject;
       }
 
+      const tier = boundaryResult.tier ?? "auto";
+      const tierReasons = boundaryResult.tierReasons ?? [];
       const title = `[brownout] fix ${component} for ${to} @ ${sha7}`;
       const evidenceStr = (diagnosis.evidence ?? []).map((e) => `> ${sanitizeTerminalOutput(e)}`).join("\n");
       const costUsd = ((tirionResult.costMicros ?? 0) / 1e6).toFixed(4);
       const summaryText = tirionResult.outcome?.summary ?? "Upgraded dependency for forward compatibility.";
 
-      const body = `### Brownout Forward Fix: ${sanitizeTerminalOutput(component)}
+      const tierNotice =
+        tier === "human-review"
+          ? `\n\n> **Attention: Tier is human-review due to:**\n> - ${tierReasons.map(sanitizeTerminalOutput).join("\n> - ")}\n> **This PR will NOT auto-merge.**`
+          : `\n\n*Tier: auto (eligible for automated merge).*`;
+
+      const body = `### Brownout Forward Fix: ${sanitizeTerminalOutput(component)}${tierNotice}
 
 #### Diagnosis & Evidence
 ${evidenceStr.length > 0 ? evidenceStr : "> (None provided)"}
@@ -686,7 +665,8 @@ ${sanitizeTerminalOutput(summaryText)}
 
       ledger.append("open_pr", "completed", {
         prNumber: newPr.number,
-        prUrl: newPr.html_url
+        prUrl: newPr.html_url,
+        tier
       });
 
       return {
@@ -710,6 +690,7 @@ ${sanitizeTerminalOutput(summaryText)}
       component: "string",
       to: "string",
       tirionResult: "object",
+      boundaryResult: "object",
       runsDir: "string",
       outcome: "string"
     },
@@ -723,6 +704,7 @@ ${sanitizeTerminalOutput(summaryText)}
       const component = String(input.component);
       const to = String(input.to);
       const tirionResult = (input.tirionResult ?? {}) as TirionRunResult;
+      const boundaryResult = (input.boundaryResult ?? {}) as BoundaryResult;
       const runsDir = String(input.runsDir || "runs");
       const outcome = String(input.outcome ?? "done");
 
@@ -745,9 +727,11 @@ ${sanitizeTerminalOutput(summaryText)}
         prNumber: outcome === "no-change" ? 0 : prNumber,
         component,
         to,
+        tier: boundaryResult.tier ?? "auto",
+        tierReasons: boundaryResult.tierReasons ?? [],
         tirionSessionId: tirionResult.sessionId,
         tirionCostUsdMicros: tirionResult.costMicros,
-        changedFiles: outcome === "no-change" ? [] : (tirionResult.outcome?.changed ?? ["package.json", "package-lock.json"]),
+        changedFiles: outcome === "no-change" ? [] : Object.keys(boundaryResult.changeSet?.modified ?? {}).concat(Object.keys(boundaryResult.changeSet?.added ?? {})),
         summary: outcome === "no-change" ? (tirionResult.outcome?.summary ?? "No changes to commit.") : (tirionResult.outcome?.summary ?? "Upgraded dependency for forward compatibility."),
         migratedAt: new Date().toISOString()
       };
@@ -764,7 +748,7 @@ ${sanitizeTerminalOutput(summaryText)}
     prepareWorkspaceStep,
     renderTaskStep,
     runTirionStep,
-    precheckStep,
+    boundaryStep,
     savePatchStep,
     pushBranchStep,
     openPrStep,
@@ -794,42 +778,43 @@ export function buildMigratorWorkflow() {
       toolStep("render_task", "migrator_render_task", {
         arguments: {
           diagnosis: "{{nodes.load_diagnosis.content.diagnosis}}",
-          repoDir: "{{nodes.prepare_workspace.content.repoDir}}"
+          workDir: "{{nodes.prepare_workspace.content.workDir}}"
         }
       }),
       toolStep("run_tirion", "migrator_run_tirion", {
         arguments: {
-          repoDir: "{{nodes.prepare_workspace.content.repoDir}}",
+          snapshotDir: "{{nodes.prepare_workspace.content.snapshotDir}}",
+          workDir: "{{nodes.prepare_workspace.content.workDir}}",
           taskContent: "{{nodes.render_task.content.taskContent}}",
           runKey: "{{input.runKey}}",
           diagnosis: "{{nodes.load_diagnosis.content.diagnosis}}",
           baseSha: "{{nodes.load_diagnosis.content.baseSha}}"
         }
       }),
-      toolStep("precheck", "migrator_precheck", {
+      toolStep("boundary_check", "migrator_check_boundary", {
         arguments: {
-          repoDir: "{{nodes.prepare_workspace.content.repoDir}}",
-          baseSha: "{{nodes.load_diagnosis.content.baseSha}}",
+          snapshotDir: "{{nodes.prepare_workspace.content.snapshotDir}}",
+          workDir: "{{nodes.prepare_workspace.content.workDir}}",
           diagnosis: "{{nodes.load_diagnosis.content.diagnosis}}"
         }
       }),
       toolStep("save_patch", "migrator_save_patch", {
         arguments: {
-          repoDir: "{{nodes.prepare_workspace.content.repoDir}}",
+          cleanDir: "{{nodes.prepare_workspace.content.cleanDir}}",
           baseSha: "{{nodes.load_diagnosis.content.baseSha}}",
           sha7: "{{nodes.load_diagnosis.content.sha7}}",
           component: "{{nodes.load_diagnosis.content.component}}",
           to: "{{nodes.load_diagnosis.content.to}}",
           runKey: "{{input.runKey}}",
           tirionResult: "{{nodes.run_tirion.content.tirionResult}}",
-          approvedFiles: "{{nodes.precheck.content.approvedFiles}}",
+          boundaryResult: "{{nodes.run_tirion.content.boundaryResult}}",
           diagnosis: "{{nodes.load_diagnosis.content.diagnosis}}"
         }
       }),
       toolStep("push_branch", "migrator_push_branch", {
         arguments: {
           repo: "{{nodes.load_diagnosis.content.repo}}",
-          repoDir: "{{nodes.prepare_workspace.content.repoDir}}",
+          cleanDir: "{{nodes.prepare_workspace.content.cleanDir}}",
           branchName: "{{nodes.prepare_workspace.content.branchName}}",
           runKey: "{{input.runKey}}",
           outcome: "{{nodes.save_patch.content.outcome}}"
@@ -844,6 +829,7 @@ export function buildMigratorWorkflow() {
           sha7: "{{nodes.load_diagnosis.content.sha7}}",
           diagnosis: "{{nodes.load_diagnosis.content.diagnosis}}",
           tirionResult: "{{nodes.run_tirion.content.tirionResult}}",
+          boundaryResult: "{{nodes.run_tirion.content.boundaryResult}}",
           outcome: "{{nodes.save_patch.content.outcome}}"
         }
       }),
@@ -858,6 +844,7 @@ export function buildMigratorWorkflow() {
           component: "{{nodes.load_diagnosis.content.component}}",
           to: "{{nodes.load_diagnosis.content.to}}",
           tirionResult: "{{nodes.run_tirion.content.tirionResult}}",
+          boundaryResult: "{{nodes.run_tirion.content.boundaryResult}}",
           runsDir: "{{input.runsDir}}",
           outcome: "{{nodes.save_patch.content.outcome}}"
         }
@@ -890,6 +877,14 @@ export async function runMigratorWorkflow({
   const actualRunKey = runKey ?? `migrator:${repo}:${sha7}`;
   const ledger = new Ledger({ runId: actualRunKey, runsDir });
   ledger.append("workflow", "started", { diagnosisPath, repo, baseSha });
+
+  if (process.env.BROWNOUT_SANDBOX_RUNNER !== "local" && process.env.NODE_ENV !== "test") {
+    const dockerOk = await isDockerAvailable();
+    if (!dockerOk) {
+      ledger.append("sandbox.unavailable", "failed", { reason: "Docker is unavailable" });
+      throw new Error("sandbox.unavailable: Docker is required to run brownout migrate, but Docker daemon is unavailable.");
+    }
+  }
 
   const toolsList = createMigratorTools({
     gh,

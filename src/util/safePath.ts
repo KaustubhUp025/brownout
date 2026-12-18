@@ -1,4 +1,5 @@
 import path from "node:path";
+import fs from "node:fs";
 
 /**
  * Resolves `candidate` relative to `baseDir` and asserts that the resulting
@@ -26,4 +27,35 @@ export function resolveInside(baseDir: string, candidate: string): string {
   }
 
   return absCandidate;
+}
+
+/**
+ * Safely reads a regular file after checking lstat and using O_NOFOLLOW where available.
+ */
+export function safeReadFile(filePath: string): string {
+  const lstat = fs.lstatSync(filePath);
+  if (!lstat.isFile()) {
+    throw new Error(`Path '${filePath}' is not a regular file.`);
+  }
+  const flags = process.platform === "win32" ? fs.constants.O_RDONLY : (fs.constants.O_NOFOLLOW | fs.constants.O_RDONLY);
+  const fd = fs.openSync(filePath, flags);
+  try {
+    return fs.readFileSync(fd, "utf8");
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+export function safeReadFileBuffer(filePath: string): Buffer {
+  const lstat = fs.lstatSync(filePath);
+  if (!lstat.isFile()) {
+    throw new Error(`Path '${filePath}' is not a regular file.`);
+  }
+  const flags = process.platform === "win32" ? fs.constants.O_RDONLY : (fs.constants.O_NOFOLLOW | fs.constants.O_RDONLY);
+  const fd = fs.openSync(filePath, flags);
+  try {
+    return fs.readFileSync(fd);
+  } finally {
+    fs.closeSync(fd);
+  }
 }

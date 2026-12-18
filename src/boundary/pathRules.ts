@@ -1,0 +1,165 @@
+import path from "node:path";
+import fs from "node:fs";
+import { ChangeSet } from "./types.js";
+import { FixSurfaceItem } from "../diagnoser/fixSurface.js";
+import { resolveInside, safeReadFile } from "../util/safePath.js";
+
+export function isExecutableConfigPath(filePath: string): boolean {
+  const norm = filePath.replace(/\\/g, "/");
+  const baseName = path.basename(norm);
+  if (norm.startsWith(".git/") || norm === ".git" || norm.includes("/.git/")) {
+    return true;
+  }
+  if (baseName === ".gitattributes" || baseName === ".gitmodules" || baseName === ".npmrc" || baseName === "Makefile") {
+    return true;
+  }
+  if (baseName === ".yarnrc" || baseName.startsWith(".yarnrc.")) {
+    return true;
+  }
+  if (norm.startsWith(".husky/") || norm === ".husky" || norm.includes("/.husky/")) {
+    return true;
+  }
+  if (norm.endsWith(".sh")) {
+    return true;
+  }
+  if (norm.startsWith(".github/") || norm.includes("/.github/")) {
+    const isWorkflow = norm.startsWith(".github/workflows/") && (norm.endsWith(".yml") || norm.endsWith(".yaml"));
+    return !isWorkflow;
+  }
+  return false;
+}
+
+export function isBaselineOrSnapshotFile(filePath: string): boolean {
+  const norm = filePath.replace(/\\/g, "/");
+  if (isExecutableConfigPath(norm)) {
+    return false;
+  }
+  return (
+    norm.endsWith(".snap") ||
+    norm.includes("__snapshots__") ||
+    norm.endsWith(".baseline")
+  );
+}
+
+export function isTestFilePath(filePath: string): boolean {
+  const norm = filePath.replace(/\\/g, "/");
+  if (isExecutableConfigPath(norm)) {
+    return false;
+  }
+  return (
+    norm.startsWith("test/") ||
+    norm.startsWith("tests/") ||
+    norm.startsWith("__tests__/") ||
+    norm.includes("/test/") ||
+    norm.includes("/tests/") ||
+    norm.includes("/__tests__/")
+  );
+}
+
+export interface CheckPathsResult {
+  violations: string[];
+  tierReasons: string[];
+  approvedFiles: string[];
+}
+
+export function checkPathRules(
+  changeSet: ChangeSet,
+  snapshotDir: string,
+  fixSurface: FixSurfaceItem[] = []
+): CheckPathsResult {
+  const violations: string[] = [];
+  const tierReasons: string[] = [];
+  const approvedFiles: string[] = [];
+
+  const allowedPaths = new Set<string>();
+  for (const item of fixSurface) {
+    allowedPaths.add(item.path.replace(/\\/g, "/"));
+  }
+  allowedPaths.add("package.json");
+  allowedPaths.add("package-lock.json");
+
+  const allChangedFiles = [
+    ...Object.keys(changeSet.added),
+    ...Object.keys(changeSet.modified),
+    ...changeSet.deleted
+  ];
+
+  for (const file of allChangedFiles) {
+    const normFile = file.replace(/\\/g, "/");
+
+    if (isExecutableConfigPath(normFile)) {
+      violations.push(`File '${file}' is a denied configuration or executable path.`);
+      continue;
+    }
+
+    const isWorkflow = normFile.startsWith(".github/workflows/") && (normFile.endsWith(".yml") || normFile.endsWith(".yaml"));
+
+    if (allowedPaths.has(normFile) || isBaselineOrSnapshotFile(normFile) || isWorkflow) {
+      approvedFiles.push(normFile);
+      if (isBaselineOrSnapshotFile(normFile)) {
+        tierReasons.push(`Snapshot or baseline file modified: '${normFile}'`);
+      }
+    } else {
+      violations.push(`File '${file}' is not in the allowed fix surface.`);
+    }
+  }
+
+  const nonLockFiles = allChangedFiles.filter(
+    (f) => f.replace(/\\/g, "/") !== "package-lock.json"
+  );
+
+  if (nonLockFiles.length > 10) {
+    violations.push(`Too many changed files: ${nonLockFiles.length} (max 10 allowed).`);
+  }
+
+  let totalLines = 0;
+  for (const file of nonLockFiles) {
+    const normFile = file.replace(/\\/g, "/");
+    if (changeSet.added[normFile] !== undefined) {
+      const lines = changeSet.added[normFile].split(/\r?\n/).length;
+      totalLines += lines;
+    } else if (changeSet.modified[normFile] !== undefined) {
+      let snapLines: string[] = [];
+      try {
+        const snapAbs = resolveInside(snapshotDir, normFile);
+        if (fs.existsSync(snapAbs)) {
+          snapLines = safeReadFile(snapAbs).split(/\r?\n/);
+        }
+      } catch (err: unknown) {
+        snapLines = [];
+      }
+      const curLines = changeSet.modified[normFile].split(/\r?\n/);
+
+      let addedLines = 0;
+      let deletedLines = 0;
+      const snapSet = new Set(snapLines);
+      const curSet = new Set(curLines);
+      for (const line of curLines) {
+        if (!snapSet.has(line)) addedLines++;
+      }
+      for (const line of snapLines) {
+        if (!curSet.has(line)) deletedLines++;
+      }
+      totalLines += addedLines + deletedLines;
+    } else if (changeSet.deleted.includes(normFile)) {
+      try {
+        const snapAbs = resolveInside(snapshotDir, normFile);
+        if (fs.existsSync(snapAbs)) {
+          totalLines += safeReadFile(snapAbs).split(/\r?\n/).length;
+        }
+      } catch (err: unknown) {
+        // file unreadable in snapshot, count stays same
+      }
+    }
+  }
+
+  if (totalLines > 2000) {
+    violations.push(`Too many changed lines: ${totalLines} (max 2,000 allowed).`);
+  }
+
+  return {
+    violations,
+    tierReasons,
+    approvedFiles: Array.from(new Set(approvedFiles))
+  };
+}

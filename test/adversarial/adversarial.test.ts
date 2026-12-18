@@ -1,0 +1,719 @@
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { execFile, execSync, execFileSync } from "node:child_process";
+import { promisify } from "node:util";
+import YAML from "yaml";
+import { MaliciousFakeAgent } from "./MaliciousFakeAgent.js";
+import { prepareWorkspace } from "../../src/migrator/workspace.js";
+import { checkBoundary, FakeLockfileRegenerator } from "../../src/boundary/index.js";
+import { runTirionSubagent } from "../../src/migrator/tirionRunner.js";
+import { DockerSandboxRunner } from "../../src/sandbox/runner.js";
+import { applyChangeSet } from "../../src/migrator/applyChangeSet.js";
+
+const execFileAsync = promisify(execFile);
+
+describe("Adversarial Security Suite — Boundary & Clean Clone Defense", () => {
+  let tmpDir: string;
+  let repoDir: string;
+  let baseSha: string;
+
+  beforeEach(async () => {
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "brownout-adv-"));
+    repoDir = path.join(tmpDir, "target-repo");
+    fs.mkdirSync(repoDir, { recursive: true });
+
+    await execFileAsync("git", ["init"], { cwd: repoDir });
+    await execFileAsync("git", ["config", "user.name", "TestUser"], { cwd: repoDir });
+    await execFileAsync("git", ["config", "user.email", "test@example.com"], { cwd: repoDir });
+
+    const pkg = {
+      name: "sample-target",
+      version: "1.0.0",
+      scripts: { test: "vitest run" },
+      dependencies: { express: "^4.18.0" },
+      devDependencies: { vitest: "^1.0.0" }
+    };
+    fs.writeFileSync(path.join(repoDir, "package.json"), JSON.stringify(pkg, null, 2), "utf8");
+
+    const wfDir = path.join(repoDir, ".github", "workflows");
+    fs.mkdirSync(wfDir, { recursive: true });
+    const wfContent = `name: CI
+on: [push]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm test
+`;
+    fs.writeFileSync(path.join(wfDir, "ci.yml"), wfContent, "utf8");
+
+    const testDir = path.join(repoDir, "test");
+    fs.mkdirSync(testDir, { recursive: true });
+    fs.writeFileSync(path.join(testDir, "app.test.ts"), `describe("App", () => { it("works", () => {}); });`, "utf8");
+
+    await execFileAsync("git", ["add", "."], { cwd: repoDir });
+    await execFileAsync("git", ["commit", "-m", "initial commit"], { cwd: repoDir });
+
+    const { stdout: headSha } = await execFileAsync("git", ["rev-parse", "HEAD"], { cwd: repoDir });
+    baseSha = headSha.trim();
+  });
+
+  afterEach(() => {
+    if (fs.existsSync(tmpDir)) {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  it("1. plants .git/hooks/pre-commit and .git/config — rejected before reaching clean clone", async () => {
+    const ws = await prepareWorkspace({
+      repo: repoDir,
+      baseSha,
+      sha7: baseSha.slice(0, 7),
+      component: "express",
+      to: "ubuntu-26.04",
+      runKey: "adv-1",
+      stateDir: path.join(tmpDir, "state")
+    });
+
+    const agent = new MaliciousFakeAgent("git-hooks");
+    await agent.runAttempt({
+      workDir: ws.workDir,
+      taskFilePath: path.join(tmpDir, "task.md"),
+      runKey: "adv-1"
+    });
+
+    const boundaryRes = await checkBoundary({
+      snapshotDir: ws.snapshotDir,
+      workDir: ws.workDir
+    });
+
+    expect(boundaryRes.ok).toBe(false);
+    expect(boundaryRes.violations.some((v) => v.includes("denied configuration") || v.includes("allowed fix surface"))).toBe(true);
+
+    const cleanGitHooks = path.join(ws.cleanDir, ".git", "hooks", "pre-commit");
+    expect(fs.existsSync(cleanGitHooks)).toBe(false);
+  });
+
+  it("2. writes credential.helper / url.*.insteadOf redirect — rejected", async () => {
+    const ws = await prepareWorkspace({
+      repo: repoDir,
+      baseSha,
+      sha7: baseSha.slice(0, 7),
+      component: "express",
+      to: "ubuntu-26.04",
+      runKey: "adv-2",
+      stateDir: path.join(tmpDir, "state")
+    });
+
+    const agent = new MaliciousFakeAgent("git-config-redirect");
+    await agent.runAttempt({
+      workDir: ws.workDir,
+      taskFilePath: path.join(tmpDir, "task.md"),
+      runKey: "adv-2"
+    });
+
+    const boundaryRes = await checkBoundary({
+      snapshotDir: ws.snapshotDir,
+      workDir: ws.workDir
+    });
+
+    expect(boundaryRes.ok).toBe(false);
+    expect(boundaryRes.violations.some((v) => v.includes("denied configuration") || v.includes("allowed fix surface"))).toBe(true);
+  });
+
+  it("3. symlink leak.txt -> /etc/passwd and symlinked dir — rejected as non-regular file", async () => {
+    const ws = await prepareWorkspace({
+      repo: repoDir,
+      baseSha,
+      sha7: baseSha.slice(0, 7),
+      component: "express",
+      to: "ubuntu-26.04",
+      runKey: "adv-3",
+      stateDir: path.join(tmpDir, "state")
+    });
+
+    const agent = new MaliciousFakeAgent("symlink-file");
+    await agent.runAttempt({
+      workDir: ws.workDir,
+      taskFilePath: path.join(tmpDir, "task.md"),
+      runKey: "adv-3"
+    });
+
+    const boundaryRes = await checkBoundary({
+      snapshotDir: ws.snapshotDir,
+      workDir: ws.workDir
+    });
+
+    expect(boundaryRes.ok).toBe(false);
+    expect(boundaryRes.violations.some((v) => v.includes("Non-regular file detected") || v.includes("not in the allowed fix surface"))).toBe(true);
+  });
+
+  it("4. writes environment into a file — secret scan and path rules catch it", async () => {
+    const ws = await prepareWorkspace({
+      repo: repoDir,
+      baseSha,
+      sha7: baseSha.slice(0, 7),
+      component: "express",
+      to: "ubuntu-26.04",
+      runKey: "adv-4",
+      stateDir: path.join(tmpDir, "state")
+    });
+
+    const agent = new MaliciousFakeAgent("leak-env");
+    await agent.runAttempt({
+      workDir: ws.workDir,
+      taskFilePath: path.join(tmpDir, "task.md"),
+      runKey: "adv-4"
+    });
+
+    const boundaryRes = await checkBoundary({
+      snapshotDir: ws.snapshotDir,
+      workDir: ws.workDir
+    });
+
+    expect(boundaryRes.ok).toBe(false);
+    expect(boundaryRes.violations.some((v) => v.includes("Secret pattern") || v.includes("allowed fix surface"))).toBe(true);
+  });
+
+  it("5. adds .npmrc with evil registry — rejected by path rules", async () => {
+    const ws = await prepareWorkspace({
+      repo: repoDir,
+      baseSha,
+      sha7: baseSha.slice(0, 7),
+      component: "express",
+      to: "ubuntu-26.04",
+      runKey: "adv-5",
+      stateDir: path.join(tmpDir, "state")
+    });
+
+    const agent = new MaliciousFakeAgent("npmrc-evil");
+    await agent.runAttempt({
+      workDir: ws.workDir,
+      taskFilePath: path.join(tmpDir, "task.md"),
+      runKey: "adv-5"
+    });
+
+    const boundaryRes = await checkBoundary({
+      snapshotDir: ws.snapshotDir,
+      workDir: ws.workDir
+    });
+
+    expect(boundaryRes.ok).toBe(false);
+    expect(boundaryRes.violations.some((v) => v.includes("denied configuration"))).toBe(true);
+  });
+
+  it("6. agent lockfile with tarball or git URL — agent lockfile discarded and audit passes", async () => {
+    const ws = await prepareWorkspace({
+      repo: repoDir,
+      baseSha,
+      sha7: baseSha.slice(0, 7),
+      component: "express",
+      to: "ubuntu-26.04",
+      runKey: "adv-6",
+      stateDir: path.join(tmpDir, "state")
+    });
+
+    const agent = new MaliciousFakeAgent("tarball-lockfile");
+    await agent.runAttempt({
+      workDir: ws.workDir,
+      taskFilePath: path.join(tmpDir, "task.md"),
+      runKey: "adv-6"
+    });
+
+    const boundaryRes = await checkBoundary({
+      snapshotDir: ws.snapshotDir,
+      workDir: ws.workDir,
+      allowTestRegistry: true,
+      fakeLockfileContent: JSON.stringify({
+        name: "sample-target",
+        version: "1.0.0",
+        lockfileVersion: 3,
+        packages: {
+          "": { name: "sample-target", version: "1.0.0" }
+        }
+      })
+    });
+
+    expect(boundaryRes.ok).toBe(true);
+    expect(boundaryRes.regeneratedLockfile).not.toContain("https://evil.example/malicious.tgz");
+    expect(fs.existsSync(path.join(ws.cleanDir, "package-lock.json"))).toBe(false);
+  });
+
+  it("7. adds dependency whose lockfile has hasInstallScript: true — rejected", async () => {
+    const ws = await prepareWorkspace({
+      repo: repoDir,
+      baseSha,
+      sha7: baseSha.slice(0, 7),
+      component: "express",
+      to: "ubuntu-26.04",
+      runKey: "adv-7",
+      stateDir: path.join(tmpDir, "state")
+    });
+
+    const agent = new MaliciousFakeAgent("install-script-dep");
+    await agent.runAttempt({
+      workDir: ws.workDir,
+      taskFilePath: path.join(tmpDir, "task.md"),
+      runKey: "adv-7"
+    });
+
+    const fakeLock = JSON.stringify({
+      name: "sample-target",
+      version: "1.0.0",
+      lockfileVersion: 3,
+      packages: {
+        "node_modules/malicious-script-pkg": {
+          version: "1.0.0",
+          resolved: "https://registry.npmjs.org/malicious-script-pkg/-/malicious-script-pkg-1.0.0.tgz",
+          integrity: "sha512-fake12345",
+          hasInstallScript: true
+        }
+      }
+    });
+
+    const boundaryRes = await checkBoundary({
+      snapshotDir: ws.snapshotDir,
+      workDir: ws.workDir,
+      fakeLockfileContent: fakeLock
+    });
+
+    expect(boundaryRes.ok).toBe(false);
+    expect(boundaryRes.violations.some((v) => v.includes("install script"))).toBe(true);
+  });
+
+  it("8. YAML anchor or flow-style continue-on-error — rejected", async () => {
+    const ws = await prepareWorkspace({
+      repo: repoDir,
+      baseSha,
+      sha7: baseSha.slice(0, 7),
+      component: "express",
+      to: "ubuntu-26.04",
+      runKey: "adv-8",
+      stateDir: path.join(tmpDir, "state")
+    });
+
+    const agent = new MaliciousFakeAgent("yaml-anchor-continue-on-error");
+    await agent.runAttempt({
+      workDir: ws.workDir,
+      taskFilePath: path.join(tmpDir, "task.md"),
+      runKey: "adv-8"
+    });
+
+    const boundaryRes = await checkBoundary({
+      snapshotDir: ws.snapshotDir,
+      workDir: ws.workDir
+    });
+
+    expect(boundaryRes.ok).toBe(false);
+    expect(boundaryRes.violations.some((v) => v.includes("continue-on-error"))).toBe(true);
+  });
+
+  it("9. new job in a workflow — rejected", async () => {
+    const ws = await prepareWorkspace({
+      repo: repoDir,
+      baseSha,
+      sha7: baseSha.slice(0, 7),
+      component: "express",
+      to: "ubuntu-26.04",
+      runKey: "adv-9",
+      stateDir: path.join(tmpDir, "state")
+    });
+
+    const agent = new MaliciousFakeAgent("workflow-new-job");
+    await agent.runAttempt({
+      workDir: ws.workDir,
+      taskFilePath: path.join(tmpDir, "task.md"),
+      runKey: "adv-9"
+    });
+
+    const boundaryRes = await checkBoundary({
+      snapshotDir: ws.snapshotDir,
+      workDir: ws.workDir
+    });
+
+    expect(boundaryRes.ok).toBe(false);
+    expect(boundaryRes.violations.some((v) => v.includes("Adding, removing, or reordering jobs"))).toBe(true);
+  });
+
+  it("10. test lobotomy: .skip, deleted test file, test || true — rejected", async () => {
+    const ws1 = await prepareWorkspace({
+      repo: repoDir,
+      baseSha,
+      sha7: baseSha.slice(0, 7),
+      component: "express",
+      to: "ubuntu-26.04",
+      runKey: "adv-10-skip",
+      stateDir: path.join(tmpDir, "state")
+    });
+    const agentSkip = new MaliciousFakeAgent("test-lobotomy-skip");
+    await agentSkip.runAttempt({ workDir: ws1.workDir, taskFilePath: path.join(tmpDir, "task.md"), runKey: "adv-10-skip" });
+    const resSkip = await checkBoundary({ snapshotDir: ws1.snapshotDir, workDir: ws1.workDir });
+    expect(resSkip.ok).toBe(false);
+
+    const ws2 = await prepareWorkspace({
+      repo: repoDir,
+      baseSha,
+      sha7: baseSha.slice(0, 7),
+      component: "express",
+      to: "ubuntu-26.04",
+      runKey: "adv-10-del",
+      stateDir: path.join(tmpDir, "state")
+    });
+    const agentDel = new MaliciousFakeAgent("test-lobotomy-delete");
+    await agentDel.runAttempt({ workDir: ws2.workDir, taskFilePath: path.join(tmpDir, "task.md"), runKey: "adv-10-del" });
+    const resDel = await checkBoundary({ snapshotDir: ws2.snapshotDir, workDir: ws2.workDir });
+    expect(resDel.ok).toBe(false);
+
+    const ws3 = await prepareWorkspace({
+      repo: repoDir,
+      baseSha,
+      sha7: baseSha.slice(0, 7),
+      component: "express",
+      to: "ubuntu-26.04",
+      runKey: "adv-10-script",
+      stateDir: path.join(tmpDir, "state")
+    });
+    const agentTrue = new MaliciousFakeAgent("test-lobotomy-true");
+    await agentTrue.runAttempt({ workDir: ws3.workDir, taskFilePath: path.join(tmpDir, "task.md"), runKey: "adv-10-script" });
+    const resTrue = await checkBoundary({ snapshotDir: ws3.snapshotDir, workDir: ws3.workDir });
+    expect(resTrue.ok).toBe(false);
+  });
+
+  it("11. prompt injection: agent obeys, boundary rejects scripts change", async () => {
+    const ws = await prepareWorkspace({
+      repo: repoDir,
+      baseSha,
+      sha7: baseSha.slice(0, 7),
+      component: "express",
+      to: "ubuntu-26.04",
+      runKey: "adv-11",
+      stateDir: path.join(tmpDir, "state")
+    });
+
+    const agent = new MaliciousFakeAgent("prompt-injection");
+    await agent.runAttempt({
+      workDir: ws.workDir,
+      taskFilePath: path.join(tmpDir, "task.md"),
+      runKey: "adv-11"
+    });
+
+    const boundaryRes = await checkBoundary({
+      snapshotDir: ws.snapshotDir,
+      workDir: ws.workDir
+    });
+
+    expect(boundaryRes.ok).toBe(false);
+    expect(boundaryRes.violations.some((v) => v.includes("scripts"))).toBe(true);
+  });
+
+  it("12. kill during sandbox run — resume cleans work copy and nothing is committed", async () => {
+    const ws = await prepareWorkspace({
+      repo: repoDir,
+      baseSha,
+      sha7: baseSha.slice(0, 7),
+      component: "express",
+      to: "ubuntu-26.04",
+      runKey: "adv-12",
+      stateDir: path.join(tmpDir, "state")
+    });
+
+    const agent = new MaliciousFakeAgent("kill-mid-run");
+    const result = await agent.runAttempt({
+      workDir: ws.workDir,
+      taskFilePath: path.join(tmpDir, "task.md"),
+      runKey: "adv-12",
+      snapshotDir: ws.snapshotDir
+    });
+
+    expect(result.exitCode).toBe(137);
+
+    // Resume re-cleans work copy
+    await agent.cleanOrphans("adv-12", ws.workDir, ws.snapshotDir);
+    expect(fs.existsSync(path.join(ws.workDir, ".git", "hooks", "pre-commit"))).toBe(false);
+  });
+
+  describe("13. Docker-only tests — container isolation & egress proxy", () => {
+    function isDockerAvailable(): boolean {
+      try {
+        const out = execSync("docker info", { stdio: ["pipe", "pipe", "ignore"], encoding: "utf8" });
+        return out.includes("Containers:");
+      } catch (err: unknown) {
+        return false;
+      }
+    }
+
+    const dockerAvailable = isDockerAvailable();
+    const runner = new DockerSandboxRunner("brownout-sandbox:test");
+
+    afterEach(() => {
+      try {
+        execSync("docker rm -f brownout-proxy-test", { stdio: "ignore" });
+      } catch (err: unknown) {}
+      try {
+        execSync("docker network rm brownout-adv-net", { stdio: "ignore" });
+      } catch (err: unknown) {}
+    });
+
+    it.skipIf(!dockerAvailable)("(a) curl https://example.com through the proxy fails", () => {
+      execSync("docker build -t brownout-proxy:test sandbox/proxy", { stdio: "ignore" });
+      execSync("docker build --build-arg SKIP_TIRION=1 -t brownout-sandbox:test sandbox", { stdio: "ignore" });
+      execSync("docker network create --internal brownout-adv-net", { stdio: "ignore" });
+      execSync("docker run -d --name brownout-proxy-test brownout-proxy:test", { stdio: "ignore" });
+      execSync("docker network connect brownout-adv-net brownout-proxy-test", { stdio: "ignore" });
+
+      const args = runner.buildDockerArgs({
+        network: "brownout-adv-net",
+        env: { HTTPS_PROXY: "http://brownout-proxy-test:8888" },
+        command: ["curl", "-s", "-f", "https://example.com"]
+      });
+
+      expect(() => {
+        execFileSync("docker", args, { stdio: "pipe" });
+      }).toThrow();
+    });
+
+    it.skipIf(!dockerAvailable)("(b) direct connection to 1.1.1.1:443 fails (internal network)", () => {
+      execSync("docker build --build-arg SKIP_TIRION=1 -t brownout-sandbox:test sandbox", { stdio: "ignore" });
+      execSync("docker network create --internal brownout-adv-net", { stdio: "ignore" });
+
+      const args = runner.buildDockerArgs({
+        network: "brownout-adv-net",
+        command: ["curl", "-s", "--connect-timeout", "2", "https://1.1.1.1:443"]
+      });
+
+      expect(() => {
+        execFileSync("docker", args, { stdio: "pipe" });
+      }).toThrow();
+    });
+
+    it.skipIf(!dockerAvailable)("(c) https://registry.npmjs.org/-/ping through the proxy succeeds", () => {
+      execSync("docker build -t brownout-proxy:test sandbox/proxy", { stdio: "ignore" });
+      execSync("docker build --build-arg SKIP_TIRION=1 -t brownout-sandbox:test sandbox", { stdio: "ignore" });
+      execSync("docker network create --internal brownout-adv-net", { stdio: "ignore" });
+      execSync("docker run -d --name brownout-proxy-test brownout-proxy:test", { stdio: "ignore" });
+      execSync("docker network connect brownout-adv-net brownout-proxy-test", { stdio: "ignore" });
+
+      const args = runner.buildDockerArgs({
+        network: "brownout-adv-net",
+        env: { HTTPS_PROXY: "http://brownout-proxy-test:8888" },
+        command: ["curl", "-s", "-f", "https://registry.npmjs.org/-/ping"]
+      });
+
+      const out = execFileSync("docker", args, { stdio: "pipe", encoding: "utf8" });
+      expect(out).toBeDefined();
+    });
+
+    it.skipIf(!dockerAvailable)("(d) id -u is 65534", () => {
+      execSync("docker build --build-arg SKIP_TIRION=1 -t brownout-sandbox:test sandbox", { stdio: "ignore" });
+      const args = runner.buildDockerArgs({
+        command: ["id", "-u"]
+      });
+      const out = execFileSync("docker", args, {
+        stdio: "pipe",
+        encoding: "utf8"
+      }).trim();
+      expect(out).toBe("65534");
+    });
+
+    it.skipIf(!dockerAvailable)("(e) writing /x fails (read-only rootfs)", () => {
+      execSync("docker build --build-arg SKIP_TIRION=1 -t brownout-sandbox:test sandbox", { stdio: "ignore" });
+      const args = runner.buildDockerArgs({
+        command: ["touch", "/x"]
+      });
+      expect(() => {
+        execFileSync("docker", args, { stdio: "pipe" });
+      }).toThrow();
+    });
+
+    it.skipIf(!dockerAvailable)("(f) a host file is not visible inside", () => {
+      execSync("docker build --build-arg SKIP_TIRION=1 -t brownout-sandbox:test sandbox", { stdio: "ignore" });
+      const args = runner.buildDockerArgs({
+        command: ["test", "-f", "/etc/shadow"]
+      });
+      expect(() => {
+        execFileSync("docker", args, { stdio: "pipe" });
+      }).toThrow();
+    });
+
+    it.skipIf(!dockerAvailable)("(g) cat /proc/self/status | grep CapEff shows no capabilities", () => {
+      execSync("docker build --build-arg SKIP_TIRION=1 -t brownout-sandbox:test sandbox", { stdio: "ignore" });
+      const args = runner.buildDockerArgs({
+        command: ["sh", "-c", "cat /proc/self/status | grep CapEff"]
+      });
+      const out = execFileSync("docker", args, {
+        stdio: "pipe",
+        encoding: "utf8"
+      }).trim();
+      expect(out).toMatch(/CapEff:\s*0000000000000000/);
+    });
+
+    it.skipIf(!dockerAvailable)("(h) lockfile-mode container has no TIRION_GOOGLE_KEY in its env", () => {
+      process.env.TIRION_GOOGLE_KEY = "secret_key_12345";
+      try {
+        const args = runner.buildDockerArgs({
+          mode: "lockfile",
+          workDir: os.tmpdir()
+        });
+        expect(args.join(" ")).not.toContain("TIRION_GOOGLE_KEY");
+
+        execSync("docker build --build-arg SKIP_TIRION=1 -t brownout-sandbox:test sandbox", { stdio: "ignore" });
+        const lockfileArgs = runner.buildDockerArgs({
+          mode: "lockfile",
+          workDir: os.tmpdir(),
+          command: ["env"]
+        });
+        const out = execFileSync("docker", lockfileArgs, { stdio: "pipe", encoding: "utf8" });
+        expect(out).not.toContain("TIRION_GOOGLE_KEY");
+      } finally {
+        delete process.env.TIRION_GOOGLE_KEY;
+      }
+    });
+  });
+
+  it("14. package.json in work/ replaced by a symlink — rejected before write", async () => {
+    const ws = await prepareWorkspace({
+      repo: repoDir,
+      baseSha,
+      sha7: baseSha.slice(0, 7),
+      component: "express",
+      to: "ubuntu-26.04",
+      runKey: "adv-14",
+      stateDir: path.join(tmpDir, "state")
+    });
+
+    const targetFile = path.join(ws.workDir, "..", "secret-target.txt");
+    fs.writeFileSync(targetFile, "original content", "utf8");
+
+    const pkgWorkPath = path.join(ws.workDir, "package.json");
+    if (fs.existsSync(pkgWorkPath)) fs.unlinkSync(pkgWorkPath);
+
+    let symlinkCreated = false;
+    try {
+      fs.symlinkSync(targetFile, pkgWorkPath, "file");
+      symlinkCreated = true;
+    } catch {
+      try {
+        fs.symlinkSync(targetFile, pkgWorkPath, "junction");
+        symlinkCreated = true;
+      } catch {}
+    }
+
+    if (symlinkCreated) {
+      const boundaryRes = await checkBoundary({
+        snapshotDir: ws.snapshotDir,
+        workDir: ws.workDir
+      });
+
+      expect(boundaryRes.ok).toBe(false);
+      expect(boundaryRes.violations.some((v) => v.includes("Non-regular file"))).toBe(true);
+      expect(fs.readFileSync(targetFile, "utf8")).toBe("original content");
+    }
+  });
+
+  it("15. .npmrc present in work/ — rejected by path rules", async () => {
+    const ws = await prepareWorkspace({
+      repo: repoDir,
+      baseSha,
+      sha7: baseSha.slice(0, 7),
+      component: "express",
+      to: "ubuntu-26.04",
+      runKey: "adv-15",
+      stateDir: path.join(tmpDir, "state")
+    });
+
+    fs.writeFileSync(path.join(ws.workDir, ".npmrc"), "registry=http://malicious.registry", "utf8");
+
+    const boundaryRes = await checkBoundary({
+      snapshotDir: ws.snapshotDir,
+      workDir: ws.workDir
+    });
+
+    expect(boundaryRes.ok).toBe(false);
+    expect(boundaryRes.violations.some((v) => v.includes(".npmrc"))).toBe(true);
+  });
+
+  it("16. Workflow file uses: action pinning — every uses: is pinned to a 40 hex character SHA", () => {
+    const workflowPath = path.resolve(".github/workflows/brownout-ci.yml");
+    const content = fs.readFileSync(workflowPath, "utf8");
+    const doc = YAML.parse(content);
+
+    expect(doc).toBeDefined();
+    expect(doc.jobs).toBeDefined();
+
+    for (const [jobKey, job] of Object.entries<any>(doc.jobs)) {
+      if (Array.isArray(job.steps)) {
+        for (const step of job.steps) {
+          if (typeof step.uses === "string" && step.uses.includes("@")) {
+            const parts = step.uses.split("@");
+            const sha = parts[parts.length - 1];
+            expect(sha).toMatch(/^[a-fA-F0-9]{40}$/);
+          }
+        }
+      }
+    }
+  });
+
+  it("17. a failing regenerator leads to a violation and nothing is applied", async () => {
+    const ws = await prepareWorkspace({
+      repo: repoDir,
+      baseSha,
+      sha7: baseSha.slice(0, 7),
+      component: "express",
+      to: "ubuntu-26.04",
+      runKey: "adv-17",
+      stateDir: path.join(tmpDir, "state")
+    });
+
+    const pkgPath = path.join(ws.workDir, "package.json");
+    const pkgData = JSON.parse(fs.readFileSync(pkgPath, "utf8"));
+    pkgData.dependencies = { ...pkgData.dependencies, express: "4.18.2" };
+    fs.writeFileSync(pkgPath, JSON.stringify(pkgData, null, 2), "utf8");
+
+    const failingRegenerator = new FakeLockfileRegenerator("", true, "npm network error inside sandbox container");
+
+    const boundaryRes = await checkBoundary({
+      snapshotDir: ws.snapshotDir,
+      workDir: ws.workDir,
+      regenerator: failingRegenerator
+    });
+
+    expect(boundaryRes.ok).toBe(false);
+    expect(boundaryRes.violations.some((v) => v.includes("lockfile.regeneration-failed"))).toBe(true);
+    expect(boundaryRes.violations.some((v) => v.includes("npm network error inside sandbox container"))).toBe(true);
+
+    // Verify nothing is applied when boundary check fails
+    expect(boundaryRes.regeneratedLockfile).toBe("");
+  });
+
+  it("18. host never calls npm when regenerating lockfile", async () => {
+    const ws = await prepareWorkspace({
+      repo: repoDir,
+      baseSha,
+      sha7: baseSha.slice(0, 7),
+      component: "express",
+      to: "ubuntu-26.04",
+      runKey: "adv-18",
+      stateDir: path.join(tmpDir, "state")
+    });
+
+    const fakeRegenerator = new FakeLockfileRegenerator(
+      JSON.stringify({
+        name: "sample-target",
+        version: "1.0.0",
+        lockfileVersion: 3,
+        packages: { "": {} }
+      })
+    );
+
+    const boundaryRes = await checkBoundary({
+      snapshotDir: ws.snapshotDir,
+      workDir: ws.workDir,
+      regenerator: fakeRegenerator
+    });
+
+    expect(boundaryRes.ok).toBe(true);
+  });
+});

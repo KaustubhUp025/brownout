@@ -2,10 +2,10 @@ import { execFile } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { promisify } from "node:util";
-import { pathToFileURL } from "node:url";
 import { assertRepoAllowed } from "../config.js";
 import { Ledger } from "../store/ledger.js";
 import { resolveInside } from "../util/safePath.js";
+import { prepareWorkCopy, WorkCopyDirs } from "../sandbox/workCopy.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -18,6 +18,11 @@ export interface PrepareWorkspaceOptions {
   runKey: string;
   stateDir?: string;
   ledger?: Ledger;
+}
+
+export interface PreparedWorkspace extends WorkCopyDirs {
+  cleanDir: string;
+  branchName: string;
 }
 
 export function slug(key: string): string {
@@ -36,7 +41,7 @@ export function slug(key: string): string {
 
 export async function prepareWorkspace(
   options: PrepareWorkspaceOptions
-): Promise<{ repoDir: string; branchName: string }> {
+): Promise<PreparedWorkspace> {
   const { repo, baseSha, sha7, component, to, runKey, stateDir = ".brownout-state", ledger } = options;
 
   if (!repo.startsWith("file://") && !path.isAbsolute(repo) && !repo.endsWith(".git")) {
@@ -44,69 +49,85 @@ export async function prepareWorkspace(
   }
 
   const branchName = `tm/fix/${sha7}/${component}-${to}`;
-  const rawRepoDir = path.join(stateDir, "work", slug(runKey), "repo");
-  let repoDir: string;
+  const runSlug = slug(runKey);
+  const rawCleanDir = path.join(stateDir, "work", runSlug, "clean");
+  const targetDir = path.join(stateDir, "work", runSlug);
+  let cleanDir: string;
   try {
-    repoDir = resolveInside(process.cwd(), rawRepoDir);
-  } catch {
-    repoDir = path.resolve(process.cwd(), rawRepoDir);
+    cleanDir = resolveInside(process.cwd(), rawCleanDir);
+  } catch (err: unknown) {
+    cleanDir = path.resolve(process.cwd(), rawCleanDir);
   }
 
-  const gitDir = path.join(repoDir, ".git");
+  const gitDir = path.join(cleanDir, ".git");
   const exists = fs.existsSync(gitDir);
-  const repoDirGit = repoDir.replace(/\\/g, "/");
+  const cleanDirGit = cleanDir.replace(/\\/g, "/");
 
-  fs.rmSync(path.resolve(repoDir, "..", ".fake_tirion_75_used"), { force: true });
-  fs.rmSync(path.resolve(repoDir, "..", ".fake_tirion_invocations"), { force: true });
-  fs.rmSync(path.join(repoDir, ".fake_tirion_75_used"), { force: true });
-  fs.rmSync(path.join(repoDir, ".fake_tirion_invocations"), { force: true });
+  fs.rmSync(path.resolve(cleanDir, "..", ".fake_tirion_75_used"), { force: true });
+  fs.rmSync(path.resolve(cleanDir, "..", ".fake_tirion_invocations"), { force: true });
+  fs.rmSync(path.join(cleanDir, ".fake_tirion_75_used"), { force: true });
+  fs.rmSync(path.join(cleanDir, ".fake_tirion_invocations"), { force: true });
 
   if (exists) {
-    const { stdout: statusOut } = await execFileAsync("git", ["status", "--porcelain"], { cwd: repoDirGit });
+    const { stdout: statusOut } = await execFileAsync("git", ["status", "--porcelain"], { cwd: cleanDirGit });
     if (statusOut.trim().length > 0) {
       try {
-        await execFileAsync("git", ["reset", "--hard", baseSha], { cwd: repoDirGit });
-      } catch {
-        await execFileAsync("git", ["reset", "--hard", "HEAD"], { cwd: repoDirGit });
+        await execFileAsync("git", ["reset", "--hard", baseSha], { cwd: cleanDirGit });
+      } catch (err: unknown) {
+        await execFileAsync("git", ["reset", "--hard", "HEAD"], { cwd: cleanDirGit });
       }
-      await execFileAsync("git", ["clean", "-fd"], { cwd: repoDirGit });
-      ledger?.append("workspace", "dirty_tree_reset", { repoDir, baseSha });
+      await execFileAsync("git", ["clean", "-fd"], { cwd: cleanDirGit });
+      ledger?.append("workspace", "dirty_tree_reset", { cleanDir, baseSha });
     }
     try {
-      await execFileAsync("git", ["checkout", "-B", branchName, baseSha], { cwd: repoDirGit });
-    } catch {
-      await execFileAsync("git", ["checkout", "-B", branchName, "HEAD"], { cwd: repoDirGit });
+      await execFileAsync("git", ["checkout", "-B", branchName, baseSha], { cwd: cleanDirGit });
+    } catch (err: unknown) {
+      await execFileAsync("git", ["checkout", "-B", branchName, "HEAD"], { cwd: cleanDirGit });
     }
-    ledger?.append("workspace", "resume.reused", { repoDir, branchName, baseSha });
+    ledger?.append("workspace", "resume.reused", { cleanDir, branchName, baseSha });
   } else {
-    fs.mkdirSync(path.dirname(repoDir), { recursive: true });
+    fs.mkdirSync(path.dirname(cleanDir), { recursive: true });
 
     let cloneUrl: string;
     if (fs.existsSync(repo)) {
-      fs.mkdirSync(repoDir, { recursive: true });
-      fs.cpSync(repo, path.join(repoDir, ".git"), { recursive: true });
-      await execFileAsync("git", ["config", "--local", "core.bare", "false"], { cwd: repoDirGit }).catch(() => {});
+      fs.mkdirSync(cleanDir, { recursive: true });
+      const srcGit = fs.existsSync(path.join(repo, ".git")) ? path.join(repo, ".git") : repo;
+      fs.cpSync(srcGit, path.join(cleanDir, ".git"), { recursive: true });
+      await execFileAsync("git", ["config", "--local", "core.bare", "false"], { cwd: cleanDirGit }).catch((err: unknown) => {
+        ledger?.append("workspace.git_config_error", "warn", { error: String(err) });
+      });
       try {
-        await execFileAsync("git", ["checkout", "-B", branchName, baseSha], { cwd: repoDirGit });
-      } catch {
-        await execFileAsync("git", ["checkout", "-B", branchName, "HEAD"], { cwd: repoDirGit });
+        await execFileAsync("git", ["checkout", "-B", branchName, baseSha], { cwd: cleanDirGit });
+      } catch (err: unknown) {
+        await execFileAsync("git", ["checkout", "-B", branchName, "HEAD"], { cwd: cleanDirGit });
       }
-      await execFileAsync("git", ["reset", "--hard", "HEAD"], { cwd: repoDirGit });
-      ledger?.append("workspace", "cloned", { repoDir, branchName, baseSha });
-      return { repoDir, branchName };
+      await execFileAsync("git", ["reset", "--hard", "HEAD"], { cwd: cleanDirGit });
     } else if (path.isAbsolute(repo)) {
       cloneUrl = repo.replace(/\\/g, "/");
+      ledger?.append("workspace", "cloning", { repo, cloneUrl, cleanDir });
+      await execFileAsync("git", ["clone", cloneUrl, cleanDirGit]);
+      await execFileAsync("git", ["checkout", "-B", branchName, baseSha], { cwd: cleanDirGit });
     } else if (repo.startsWith("file://") || repo.endsWith(".git")) {
       cloneUrl = repo;
+      ledger?.append("workspace", "cloning", { repo, cloneUrl, cleanDir });
+      await execFileAsync("git", ["clone", cloneUrl, cleanDirGit]);
+      await execFileAsync("git", ["checkout", "-B", branchName, baseSha], { cwd: cleanDirGit });
     } else {
       cloneUrl = `https://github.com/${repo}.git`;
+      ledger?.append("workspace", "cloning", { repo, cloneUrl, cleanDir });
+      await execFileAsync("git", ["clone", cloneUrl, cleanDirGit]);
+      await execFileAsync("git", ["checkout", "-B", branchName, baseSha], { cwd: cleanDirGit });
     }
 
-    ledger?.append("workspace", "cloning", { repo, cloneUrl, repoDir });
-    await execFileAsync("git", ["clone", cloneUrl, repoDirGit]);
-    await execFileAsync("git", ["checkout", "-B", branchName, baseSha], { cwd: repoDirGit });
-    ledger?.append("workspace", "cloned", { repoDir, branchName, baseSha });
+    ledger?.append("workspace", "cloned", { cleanDir, branchName, baseSha });
   }
 
-  return { repoDir, branchName };
+  const { snapshotDir, workDir } = await prepareWorkCopy({
+    cleanDir,
+    baseSha,
+    targetDir: path.resolve(process.cwd(), targetDir),
+    ledger
+  });
+
+  return { cleanDir, snapshotDir, workDir, branchName };
 }
