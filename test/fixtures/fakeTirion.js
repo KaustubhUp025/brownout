@@ -75,6 +75,16 @@ async function main() {
     process.exit(0);
   }
 
+  if (mode === "no-forward-fix") {
+    console.log(JSON.stringify({
+      exit_code: 0,
+      exit_classification: "succeeded",
+      session_id: "fake-tirion-session-999",
+      final_text: '{"brownout":"no-forward-fix","reason":"No released version supports ubuntu-26.04"}'
+    }));
+    process.exit(0);
+  }
+
   if (mode === "forbidden-runs-on" || mode === "forbidden-run-step") {
     const wfPath = path.join(repoDir, ".github/workflows/ci.yml");
     if (fs.existsSync(wfPath)) {

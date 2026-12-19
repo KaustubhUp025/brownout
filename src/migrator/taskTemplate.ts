@@ -5,9 +5,21 @@ export function renderTask(diagnosis: Diagnosis, violations?: string[]): string 
     .map((e) => `- ${e}`)
     .join("\n");
 
-  const declaredStr = (diagnosis.fixSurface ?? [])
-    .map((item) => `- \`${item.path}:${item.line}\` (${item.kind}): \`${item.declared}\``)
-    .join("\n");
+  const isWorkflowItem = (itemPath: string) => itemPath.startsWith(".github/");
+  const formatItems = (items: Diagnosis["fixSurface"]) =>
+    (items ?? [])
+      .map((item) => `- \`${item.path}:${item.line}\` (${item.kind}): \`${item.declared}\``)
+      .join("\n");
+
+  const declaredStr = formatItems((diagnosis.fixSurface ?? []).filter((item) => !isWorkflowItem(item.path)));
+  const workflowStr = formatItems((diagnosis.fixSurface ?? []).filter((item) => isWorkflowItem(item.path)));
+  const workflowBlock = workflowStr
+    ? `
+### Workflow Context (read-only, do not edit)
+These lines under \`.github/\` show how CI uses the component. They are not things to change.
+${workflowStr}
+`
+    : "";
 
   let violationsBlock = "";
   if (violations && violations.length > 0) {
@@ -32,9 +44,10 @@ ${evidenceStr.length > 0 ? evidenceStr : "- None provided"}
 
 ### Fix Surface (Current Declared Versions)
 ${declaredStr.length > 0 ? declaredStr : "- None found"}
-
+${workflowBlock}
 ## Policy
-- Do not change any \`runs-on\` label, \`setup-*\` version, workflow trigger (\`on:\`), \`permissions\`, secret, or \`pull_request_target\`.
+- **Nothing under \`.github/\` may be edited, added or deleted.** Any change there discards the fix.
+- Do not change any \`runs-on\` label, \`setup-*\` version, workflow trigger (\`on:\`), \`permissions\`, secret, or \`pull_request_target\`, or anything else in a workflow.
 - Do not add \`continue-on-error\` or \`if: false\`.
 - Do not delete, skip or weaken tests.
 - Do not pin anything to an older version.

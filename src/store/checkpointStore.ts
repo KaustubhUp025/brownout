@@ -56,6 +56,17 @@ export class CheckpointStore {
     return JSON.parse(data) as T;
   }
 
+  /** Renames the saved state for a key, keeping it. Returns the new path, or undefined if there is none. */
+  public archive(key: string, stamp: string): string | undefined {
+    const filePath = path.join(this.stateDir, `${this.keyToFilename(key)}.json`);
+    if (!fs.existsSync(filePath)) {
+      return undefined;
+    }
+    const archivedPath = `${filePath.slice(0, -5)}.${stamp}.old`;
+    fs.renameSync(filePath, archivedPath);
+    return archivedPath;
+  }
+
   public list(): string[] {
     if (!fs.existsSync(this.stateDir)) {
       return [];

@@ -65,7 +65,204 @@ async function setupTestGitRepo(dir: string): Promise<{ remoteUrl: string; baseS
   return { remoteUrl: bareDir, baseSha };
 }
 
+// Shaped like the real diagnosis: a dependency to bump plus workflow lines that mention it.
+const REAL_FIX_SURFACE: NonNullable<Diagnosis["fixSurface"]> = [
+  { path: "package.json", line: 7, declared: '"@playwright/test": "^1.60.0"', kind: "dependency" },
+  { path: ".github/workflows/ci.yml", line: 73, declared: "run: npx playwright install --with-deps chromium", kind: "run-step" },
+  { path: ".github/workflows/ci.yml", line: 80, declared: "run: npx playwright test test/visual/a11y.spec.js --project=chromium", kind: "run-step" }
+];
+
+async function setupMigration(name: string, fixSurface: NonNullable<Diagnosis["fixSurface"]>) {
+  const tmpDir = path.join(os.tmpdir(), `brownout-${name}-${Date.now()}`);
+  const { remoteUrl, baseSha } = await setupTestGitRepo(tmpDir);
+
+  const diagnosisPath = path.join(tmpDir, "diagnosis.json");
+  fs.writeFileSync(
+    diagnosisPath,
+    JSON.stringify({
+      repo: remoteUrl,
+      baseSha,
+      sha7: baseSha.slice(0, 7),
+      from: "ubuntu-24.04",
+      to: "ubuntu-26.04",
+      diagnoses: [{
+        workflow: "CI checks",
+        job: "axe",
+        failedStep: "Install Playwright Chromium",
+        component: "playwright",
+        kind: "os-support",
+        method: "signature",
+        confidence: 0.95,
+        evidence: ["ERROR: Playwright does not support chromium on ubuntu26.04-x64"],
+        fixSurface,
+        candidateVersion: "1.61.0"
+      }]
+    })
+  );
+
+  const stateDir = path.join(tmpDir, "state");
+  const runsDir = path.join(tmpDir, "runs");
+  const gh = new FakeGitHubClient(baseSha);
+  const sandboxRunner = new LocalProcessSandboxRunner({ tirionBin: getFakeTirionBin() });
+  const options = {
+    diagnosisPath,
+    gh,
+    store: new CheckpointStore({ stateDir }),
+    runsDir,
+    lockfileRegenerator: new FakeLockfileRegenerator(),
+    sandboxRunner
+  };
+  const branchName = `tm/fix/${baseSha.slice(0, 7)}/playwright-ubuntu-26.04`;
+  const readLedger = (): Array<{ step: string; event: string; data: any }> =>
+    fs.readdirSync(runsDir).flatMap((date) => {
+      const file = path.join(runsDir, date, "ledger.jsonl");
+      return fs.existsSync(file)
+        ? fs.readFileSync(file, "utf8").trim().split("\n").map((line) => JSON.parse(line))
+        : [];
+    });
+
+  return { tmpDir, remoteUrl, stateDir, gh, sandboxRunner, options, branchName, readLedger };
+}
+
 describe("Migrator Module Tests", () => {
+  it("a dependency bump with workflow lines in the fix surface reaches a pushed branch and draft PR", async () => {
+    const m = await setupMigration("real-surface", REAL_FIX_SURFACE);
+    process.env.FAKE_TIRION_MODE = "normal";
+
+    try {
+      const outcome = await runMigratorWorkflow(m.options);
+
+      expect(outcome.status).toBe("succeeded");
+      expect(outcome.result?.outcome).toBe("done");
+      expect(outcome.result?.prNumber).toBeGreaterThan(0);
+      expect(m.gh.prs.get(outcome.result!.prNumber)?.draft).toBe(true);
+      expect(await m.gh.getRef(m.remoteUrl, m.branchName)).not.toBeNull();
+      expect(outcome.result?.changedFiles.some((f) => f.startsWith(".github/"))).toBe(false);
+    } finally {
+      delete process.env.FAKE_TIRION_MODE;
+      fs.rmSync(m.tmpDir, { recursive: true, force: true });
+    }
+  }, 30000);
+
+  it("an agent workflow edit gives needs-human, names the file and pushes nothing", async () => {
+    const m = await setupMigration("workflow-edit", REAL_FIX_SURFACE);
+    process.env.FAKE_TIRION_MODE = "forbidden-run-step";
+
+    try {
+      const outcome = await runMigratorWorkflow(m.options);
+
+      expect(outcome.result?.outcome).toBe("needs-human");
+      expect(outcome.result?.summary).toContain(".github/workflows/ci.yml");
+      expect(outcome.result?.reason).toBe(outcome.result?.summary);
+      expect(outcome.result?.violations?.join(" ")).toContain("workflow.agent-edit-forbidden");
+      expect(outcome.result?.tirionSummary).toBe("Modified workflow in ci.yml");
+      expect(m.gh.prs.size).toBe(0);
+      expect(await m.gh.getRef(m.remoteUrl, m.branchName)).toBeNull();
+
+      const completed = m.readLedger().find((e) => e.step === "run_tirion" && e.event === "completed");
+      expect(completed?.data.outcome).toBe("needs-human");
+      expect(completed?.data.changedFiles).toContain(".github/workflows/ci.yml");
+      expect(completed?.data.violations.length).toBeGreaterThan(0);
+      expect(completed?.data.finalText).toContain("Modified workflow");
+      expect(completed?.data.finalText.length).toBeLessThanOrEqual(1000);
+    } finally {
+      delete process.env.FAKE_TIRION_MODE;
+      fs.rmSync(m.tmpDir, { recursive: true, force: true });
+    }
+  }, 30000);
+
+  it("an agent that changes nothing gives no-change with Tirion's reason", async () => {
+    const m = await setupMigration("no-change", REAL_FIX_SURFACE);
+    process.env.FAKE_TIRION_MODE = "no-forward-fix";
+
+    try {
+      const outcome = await runMigratorWorkflow(m.options);
+
+      expect(outcome.result?.outcome).toBe("no-change");
+      expect(outcome.result?.tirionReason).toBe("No released version supports ubuntu-26.04");
+      expect(outcome.result?.summary).toBe("No released version supports ubuntu-26.04");
+      expect(outcome.result?.changedFiles).toEqual([]);
+      expect(await m.gh.getRef(m.remoteUrl, m.branchName)).toBeNull();
+    } finally {
+      delete process.env.FAKE_TIRION_MODE;
+      fs.rmSync(m.tmpDir, { recursive: true, force: true });
+    }
+  }, 30000);
+
+  it("a fix surface with only a setup-action item gives needs-human", async () => {
+    const m = await setupMigration("setup-only", [
+      { path: ".github/workflows/ci.yml", line: 65, declared: "uses: actions/setup-node@v4", kind: "setup-action" }
+    ]);
+    process.env.FAKE_TIRION_MODE = "normal";
+
+    try {
+      const outcome = await runMigratorWorkflow(m.options);
+
+      expect(outcome.result?.outcome).toBe("needs-human");
+      expect(outcome.result?.summary).toContain("Only a workflow change could fix this");
+      expect(m.gh.prs.size).toBe(0);
+      expect(await m.gh.getRef(m.remoteUrl, m.branchName)).toBeNull();
+    } finally {
+      delete process.env.FAKE_TIRION_MODE;
+      fs.rmSync(m.tmpDir, { recursive: true, force: true });
+    }
+  }, 30000);
+
+  it("--fresh keeps the old state and runs Tirion again; without it the result is reused", async () => {
+    const m = await setupMigration("fresh", REAL_FIX_SURFACE);
+    process.env.FAKE_TIRION_MODE = "no-forward-fix";
+    const runAttempt = vi.spyOn(m.sandboxRunner, "runAttempt");
+    let workDirs: string[] = [];
+
+    try {
+      const first = await runMigratorWorkflow(m.options);
+      expect(runAttempt).toHaveBeenCalledTimes(1);
+
+      const second = await runMigratorWorkflow(m.options);
+      expect(runAttempt).toHaveBeenCalledTimes(1);
+      expect(second.reused).toBe(true);
+      expect(second.result).toEqual(first.result);
+
+      const third = await runMigratorWorkflow({ ...m.options, fresh: true });
+      expect(runAttempt).toHaveBeenCalledTimes(2);
+      expect(third.reused).toBe(false);
+
+      const archivedState = fs.readdirSync(m.stateDir).filter((f) => f.endsWith(".old"));
+      expect(archivedState).toHaveLength(2);
+
+      const workRoot = path.resolve(".brownout-state/work");
+      workDirs = fs.readdirSync(workRoot)
+        .filter((f) => f.startsWith(slug(first.runKey)))
+        .map((f) => path.join(workRoot, f));
+      expect(workDirs.some((d) => d.endsWith(".old"))).toBe(true);
+
+      expect(m.readLedger().some((e) => e.step === "migrate.fresh")).toBe(true);
+    } finally {
+      delete process.env.FAKE_TIRION_MODE;
+      for (const dir of workDirs) fs.rmSync(dir, { recursive: true, force: true });
+      fs.rmSync(m.tmpDir, { recursive: true, force: true });
+    }
+  }, 30000);
+
+  it("task text lists workflow items as read-only and forbids edits under .github/", () => {
+    const taskMd = renderTask({
+      workflow: "CI checks",
+      job: "axe",
+      component: "playwright",
+      kind: "os-support",
+      method: "signature",
+      confidence: 0.95,
+      evidence: [],
+      fixSurface: REAL_FIX_SURFACE
+    } as Diagnosis);
+
+    const [fixSection, contextSection] = taskMd.split("### Workflow Context (read-only, do not edit)");
+    expect(fixSection).toContain("package.json:7");
+    expect(fixSection).not.toContain(".github/workflows/ci.yml");
+    expect(contextSection).toContain(".github/workflows/ci.yml:73");
+    expect(taskMd).toContain("Nothing under `.github/` may be edited, added or deleted.");
+  });
+
   it("task template renders policy and evidence lines verbatim", () => {
     const diagnosis: Diagnosis = {
       workflow: "CI checks",

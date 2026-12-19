@@ -20,7 +20,7 @@ import { GitHubClient, GhCliClient } from "../github/gh.js";
 import { checkBoundary, BoundaryResult, ChangeSet } from "../boundary/index.js";
 import { renderTask } from "../migrator/taskTemplate.js";
 import { runTirionSubagent, TirionRunResult, getTirionVersion } from "../migrator/tirionRunner.js";
-import { prepareWorkspace } from "../migrator/workspace.js";
+import { prepareWorkspace, archiveWorkspace } from "../migrator/workspace.js";
 import { applyChangeSet, ApplyChangeSetResult } from "../migrator/applyChangeSet.js";
 import { cleanWorkCopy } from "../sandbox/workCopy.js";
 import { isDockerAvailable, SandboxRunner, DockerSandboxRunner } from "../sandbox/runner.js";
@@ -169,6 +169,11 @@ export interface MigrationResult {
   migratedAt: string;
   outcome?: "done" | "no-change" | "needs-human";
   proposedDiff?: string;
+  /** Why the run needs a human, or why Tirion found no forward fix. */
+  reason?: string;
+  violations?: string[];
+  tirionSummary?: string;
+  tirionReason?: string;
 }
 
 export async function setupSandboxRunner(sandboxRunner: SandboxRunner, ledger: Ledger): Promise<void> {
@@ -196,6 +201,8 @@ export interface RunMigratorWorkflowOptions {
   sandboxRunner?: SandboxRunner;
   lockfileRegenerator?: LockfileRegenerator;
   allowTestRegistry?: boolean;
+  /** Move the saved state for this run key aside and start again. */
+  fresh?: boolean;
 }
 
 export interface CreateMigratorToolsOptions {
@@ -233,14 +240,37 @@ export function createSanitizedDiff(changeSet?: ChangeSet): string {
   return sanitizeTerminalOutput(lines.join("\n"));
 }
 
-function isWorkflowChangeNeeded(diagnosis?: Diagnosis, boundaryRes?: BoundaryResult): boolean {
-  if (diagnosis?.fixSurface?.some((f) => f.path.startsWith(".github/") || f.kind === "setup-action" || f.kind === "run-step")) {
-    return true;
+function listChangedFiles(changeSet?: ChangeSet): string[] {
+  return [
+    ...Object.keys(changeSet?.modified ?? {}),
+    ...Object.keys(changeSet?.added ?? {}),
+    ...(changeSet?.deleted ?? [])
+  ];
+}
+
+/** Returns why a human is needed, or undefined when the migration can continue normally. */
+function needsHumanReason(diagnosis?: Diagnosis, boundaryRes?: BoundaryResult): string | undefined {
+  const reasons: string[] = [];
+
+  const workflowEdits = listChangedFiles(boundaryRes?.changeSet).filter(
+    (f) => f.startsWith(".github/") || f.includes("/.github/")
+  );
+  if (workflowEdits.length > 0) {
+    reasons.push(`The agent changed files under .github/, which is forbidden: ${workflowEdits.join(", ")}.`);
   }
-  if (boundaryRes?.violations?.some((v) => v.includes("workflow.agent-edit-forbidden") || v.includes("Any change under .github/"))) {
-    return true;
+
+  const fixSurface = diagnosis?.fixSurface ?? [];
+  if (fixSurface.length > 0 && !fixSurface.some((f) => f.kind === "dependency")) {
+    const items = fixSurface.map((f) => `${f.path}:${f.line} (${f.kind})`).join(", ");
+    reasons.push(`Only a workflow change could fix this: the fix surface has no dependency item, only ${items}.`);
   }
-  return false;
+
+  if (reasons.length === 0) return undefined;
+  return sanitizeTerminalOutput(`${reasons.join(" ")} Nothing was committed or pushed.`);
+}
+
+function finishedKey(runKey: string): string {
+  return `${runKey}:finished`;
 }
 
 export function createMigratorTools({
@@ -478,29 +508,16 @@ export function createMigratorTools({
           attemptCount++;
         }
 
-        if (!boundaryRes.ok) {
-          if (isWorkflowChangeNeeded(diagnosis, boundaryRes)) {
-            ledger.append("migrator.needs_human", "workflow_edit_detected", { violations: boundaryRes.violations });
-            return {
-              tirionResult: tirionRes,
-              boundaryResult: boundaryRes,
-              outcome: "needs-human",
-              proposedDiff: createSanitizedDiff(boundaryRes.changeSet),
-              reused: false
-            } as unknown as JsonObject;
-          }
+        const humanReason = needsHumanReason(diagnosis, boundaryRes);
+        if (!boundaryRes.ok && !humanReason) {
           ledger.append("migrator.rejected", "boundary_failed", { violations: boundaryRes.violations });
           throw new Error(`Migrator boundary check rejected diff after retries: ${boundaryRes.violations.join("; ")}`);
         }
 
-        if (isWorkflowChangeNeeded(diagnosis, boundaryRes)) {
-          return {
-            tirionResult: tirionRes,
-            boundaryResult: boundaryRes,
-            outcome: "needs-human",
-            proposedDiff: createSanitizedDiff(boundaryRes.changeSet),
-            reused: false
-          } as unknown as JsonObject;
+        const changedFiles = listChangedFiles(boundaryRes.changeSet).map(sanitizeTerminalOutput);
+        const violations = boundaryRes.violations.map(sanitizeTerminalOutput);
+        if (humanReason) {
+          ledger.append("migrator.needs_human", "needs_human", { reason: humanReason, violations });
         }
 
         ledger.append("run_tirion", "completed", {
@@ -508,12 +525,19 @@ export function createMigratorTools({
           exitCode: tirionRes.exitCode,
           costMicros: tirionRes.costMicros,
           tier: boundaryRes.tier,
-          tierReasons: boundaryRes.tierReasons
+          tierReasons: boundaryRes.tierReasons,
+          outcome: humanReason ? "needs-human" : changedFiles.length > 0 ? "done" : "no-change",
+          changedFiles,
+          violations,
+          finalText: sanitizeTerminalOutput(tirionRes.finalText ?? "").slice(0, 1000)
         });
 
         return {
           tirionResult: tirionRes,
           boundaryResult: boundaryRes,
+          ...(humanReason
+            ? { outcome: "needs-human", proposedDiff: createSanitizedDiff(boundaryRes.changeSet) }
+            : {}),
           reused: false
         } as unknown as JsonObject;
       } catch (err) {
@@ -545,7 +569,7 @@ export function createMigratorTools({
 
       ledger.append("check_boundary", "completed", { ok: res.ok, violations: res.violations, tier: res.tier });
       if (!res.ok) {
-        if (isWorkflowChangeNeeded(diagnosis, res)) {
+        if (needsHumanReason(diagnosis, res)) {
           return { ...res, outcome: "needs-human" } as unknown as JsonObject;
         }
         throw new Error(`Migrator boundary check failed: ${res.violations.join("; ")}`);
@@ -598,7 +622,7 @@ export function createMigratorTools({
       const diagnosis = input.diagnosis as Diagnosis;
       const proposedOutcome = String(input.outcome ?? "");
 
-      if (proposedOutcome === "needs-human" || isWorkflowChangeNeeded(diagnosis, boundaryResult)) {
+      if (proposedOutcome === "needs-human" || needsHumanReason(diagnosis, boundaryResult)) {
         const proposedDiff = createSanitizedDiff(boundaryResult.changeSet);
         store.save(runKey, {
           runKey,
@@ -625,7 +649,8 @@ export function createMigratorTools({
       const applyRes = await applyChangeSet({
         cleanDir,
         changeSet: boundaryResult.changeSet ?? { added: {}, modified: {}, deleted: [] },
-        regeneratedLockfile: boundaryResult.regeneratedLockfile,
+        // If the agent changed nothing, a regenerated lockfile alone must not become a commit.
+        regeneratedLockfile: listChangedFiles(boundaryResult.changeSet).length > 0 ? boundaryResult.regeneratedLockfile : undefined,
         baseSha,
         sha7,
         component,
@@ -826,6 +851,7 @@ ${sanitizeTerminalOutput(summaryText)}
       to: "string",
       tirionResult: "object",
       boundaryResult: "object",
+      diagnosis: "object",
       runsDir: "string",
       outcome: "string"
     },
@@ -853,6 +879,19 @@ ${sanitizeTerminalOutput(summaryText)}
 
       const outFile = path.join(outDir, `migration-${sanitizedRepo}-${sha7}.json`);
 
+      const tirionText = (text: unknown): string | undefined =>
+        typeof text === "string" && text ? sanitizeTerminalOutput(text) : undefined;
+      const tirionSummary = tirionText(tirionResult.outcome?.summary);
+      const tirionReason = tirionText(tirionResult.outcome?.reason);
+      const humanReason = outcome === "needs-human"
+        ? needsHumanReason(input.diagnosis as Diagnosis, boundaryResult)
+        : undefined;
+      const summary = outcome === "needs-human"
+        ? (humanReason ?? "A human is needed. Nothing was committed or pushed.")
+        : outcome === "no-change"
+        ? (tirionSummary ?? tirionReason ?? "No changes to commit.")
+        : (tirionSummary ?? "Upgraded dependency for forward compatibility.");
+
       const migrationRes: MigrationResult = {
         repo,
         baseSha,
@@ -867,10 +906,14 @@ ${sanitizeTerminalOutput(summaryText)}
         tirionSessionId: tirionResult.sessionId,
         tirionCostUsdMicros: tirionResult.costMicros,
         changedFiles: outcome === "no-change" ? [] : Object.keys(boundaryResult.changeSet?.modified ?? {}).concat(Object.keys(boundaryResult.changeSet?.added ?? {})),
-        summary: outcome === "needs-human" ? "Workflow edit forbidden for agent. Proposed workflow diff recorded for human review." : outcome === "no-change" ? (tirionResult.outcome?.summary ?? "No changes to commit.") : (tirionResult.outcome?.summary ?? "Upgraded dependency for forward compatibility."),
+        summary,
         migratedAt: new Date().toISOString(),
         outcome: outcome as MigrationResult["outcome"],
-        proposedDiff: createSanitizedDiff(boundaryResult.changeSet)
+        proposedDiff: createSanitizedDiff(boundaryResult.changeSet),
+        reason: humanReason ?? tirionReason,
+        violations: (boundaryResult.violations ?? []).map(sanitizeTerminalOutput),
+        tirionSummary,
+        tirionReason
       };
 
       fs.writeFileSync(outFile, JSON.stringify(migrationRes, null, 2), "utf8");
@@ -982,6 +1025,7 @@ export function buildMigratorWorkflow() {
           to: "{{nodes.load_diagnosis.content.to}}",
           tirionResult: "{{nodes.run_tirion.content.tirionResult}}",
           boundaryResult: "{{nodes.run_tirion.content.boundaryResult}}",
+          diagnosis: "{{nodes.load_diagnosis.content.diagnosis}}",
           runsDir: "{{input.runsDir}}",
           outcome: "{{nodes.save_patch.content.outcome}}"
         }
@@ -1004,7 +1048,8 @@ export async function runMigratorWorkflow({
   onToolStart,
   sandboxRunner,
   lockfileRegenerator,
-  allowTestRegistry
+  allowTestRegistry,
+  fresh = false
 }: RunMigratorWorkflowOptions) {
   const resolvedDiagPath = safeResolvePath(diagnosisPath);
   const diagDataTemp = loadDiagnosisFile(resolvedDiagPath);
@@ -1019,6 +1064,20 @@ export async function runMigratorWorkflow({
   const diagData = loadDiagnosisFile(resolvedDiagPath, ledger);
   ledger.append("workflow", "started", { diagnosisPath, repo, baseSha });
 
+  if (!fresh) {
+    const finished = store.load<{ result: MigrationResult; outFile: string }>(finishedKey(actualRunKey));
+    if (finished) {
+      ledger.append("resume.reused", "result_reused", { runKey: actualRunKey, outFile: finished.outFile });
+      return {
+        runKey: actualRunKey,
+        status: "succeeded" as const,
+        result: finished.result,
+        outFile: finished.outFile,
+        reused: true
+      };
+    }
+  }
+
   const actualSandboxRunner: SandboxRunner = sandboxRunner ?? new DockerSandboxRunner();
 
   const actualLockfileRegenerator: LockfileRegenerator | undefined =
@@ -1028,6 +1087,16 @@ export async function runMigratorWorkflow({
       : undefined);
 
   await setupSandboxRunner(actualSandboxRunner, ledger);
+
+  if (fresh) {
+    const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+    const archived = [
+      archiveWorkspace(actualRunKey, stamp),
+      store.archive(actualRunKey, stamp),
+      store.archive(finishedKey(actualRunKey), stamp)
+    ].filter(Boolean);
+    ledger.append("migrate.fresh", "state_archived", { runKey: actualRunKey, archived });
+  }
 
   const toolsList = createMigratorTools({
     gh,
@@ -1065,12 +1134,16 @@ export async function runMigratorWorkflow({
   }
 
   const outputObj = result.output as { result?: MigrationResult; outFile?: string } | undefined;
+  if (result.status === "succeeded" && outputObj?.result) {
+    store.save(finishedKey(actualRunKey), outputObj);
+  }
 
   return {
     runKey: actualRunKey,
     status: result.status,
     result: outputObj?.result,
-    outFile: outputObj?.outFile
+    outFile: outputObj?.outFile,
+    reused: false
   };
 }
 
@@ -1149,6 +1222,9 @@ export async function resumeMigratorWorkflow({
   }
 
   const outputObj = result.output as { result?: MigrationResult; outFile?: string } | undefined;
+  if (result.status === "succeeded" && outputObj?.result) {
+    store.save(finishedKey(runKey), outputObj);
+  }
 
   return {
     runKey,

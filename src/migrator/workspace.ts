@@ -28,6 +28,17 @@ export interface PreparedWorkspace extends WorkCopyDirs {
 import { slug } from "../util/slug.js";
 export { slug };
 
+/** Renames the workspace of a run, keeping it. Returns the new path, or undefined if there is none. */
+export function archiveWorkspace(runKey: string, stamp: string, stateDir = ".brownout-state"): string | undefined {
+  const dir = path.resolve(process.cwd(), stateDir, "work", slug(runKey));
+  if (!fs.existsSync(dir)) {
+    return undefined;
+  }
+  const archivedDir = `${dir}.${stamp}.old`;
+  fs.renameSync(dir, archivedDir);
+  return archivedDir;
+}
+
 export async function prepareWorkspace(
   options: PrepareWorkspaceOptions
 ): Promise<PreparedWorkspace> {

@@ -143,7 +143,20 @@ function printMigratorTable(result: MigrationResult | undefined) {
   console.log(`Component: ${sanitizeTerminalOutput(result.component)} -> Target: ${sanitizeTerminalOutput(result.to)}`);
   console.log(`Tirion Session: ${sanitizeTerminalOutput(result.tirionSessionId ?? "N/A")} (Cost: $${(((result.tirionCostUsdMicros ?? 0) / 1e6)).toFixed(4)})`);
   console.log(`Changed Files: ${result.changedFiles.map((f) => sanitizeTerminalOutput(f)).join(", ")}`);
+  console.log(`Outcome: ${sanitizeTerminalOutput(result.outcome ?? "done")}`);
   console.log(`Summary: ${sanitizeTerminalOutput(result.summary)}`);
+  if (result.reason) {
+    console.log(`Reason: ${sanitizeTerminalOutput(result.reason)}`);
+  }
+  if (result.tirionSummary && result.tirionSummary !== result.summary) {
+    console.log(`Tirion Summary: ${sanitizeTerminalOutput(result.tirionSummary)}`);
+  }
+  if (result.violations && result.violations.length > 0) {
+    console.log("Violations:");
+    for (const violation of result.violations) {
+      console.log(`  - ${sanitizeTerminalOutput(violation)}`);
+    }
+  }
   console.log("===================================\n");
 }
 
@@ -369,9 +382,13 @@ export async function main() {
         store,
         runsDir,
         sandboxRunner,
-        lockfileRegenerator
+        lockfileRegenerator,
+        fresh: "fresh" in options
       });
 
+      if (outcome.reused) {
+        console.log("Reusing the saved result for this run. Pass --fresh to run again.");
+      }
       printMigratorTable(outcome.result);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
@@ -383,7 +400,7 @@ export async function main() {
     console.log("  brownout scout --repo <owner/name> [--ref main] [--manifest <file>]");
     console.log("  brownout canary --repo <owner/name> --to <label> [--from <label>] [--poll-seconds 30] [--timeout-minutes 90]");
     console.log("  brownout diagnose --canary <path-to-canary-result.json> [--method auto|llm]");
-    console.log("  brownout migrate --diagnosis <file> [--tirion-timeout 1800] [--max-attempts 2]");
+    console.log("  brownout migrate --diagnosis <file> [--tirion-timeout 1800] [--max-attempts 2] [--fresh]");
     console.log("  brownout resume --run <runId>");
     process.exit(command ? 1 : 0);
   }
