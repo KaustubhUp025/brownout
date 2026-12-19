@@ -88,6 +88,10 @@ export class DockerSandboxRunner implements SandboxRunner {
       noSecrets = mode === "lockfile"
     } = options;
 
+    if (mode === "tirion" && network !== "brownout-egress") {
+      throw new Error("tirion mode must run on network brownout-egress");
+    }
+
     const runSlug = slug(runKey);
 
     let userStr = "65534:65534";
@@ -157,6 +161,8 @@ export class DockerSandboxRunner implements SandboxRunner {
     } else if (mode === "lockfile") {
       dockerArgs.push("npm", "install", "--package-lock-only", "--ignore-scripts");
     } else {
+      // The --allow-network flag only answers Tirion's own prompt;
+      // the internal Docker network and the egress proxy are what limit the hosts.
       dockerArgs.push(
         "tirion",
         "--prompt",
@@ -167,9 +173,9 @@ export class DockerSandboxRunner implements SandboxRunner {
         "build",
         "--access",
         "workspace",
-        "--allow-network=registry.npmjs.org",
+        "--allow-network",
         "--prompt-permission-mode",
-        "fail-on-ask",
+        "allow-and-record",
         "--build-provider-profile",
         provider,
         "--build-base-model",

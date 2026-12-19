@@ -121,9 +121,17 @@ export async function executeTirionSubagentAttempt(
         ? "succeeded"
         : "failed";
     const sessionId = typeof parsedJson?.session_id === "string" ? parsedJson.session_id : `session-${Date.now()}`;
-    const costMicros =
+    const usageObj =
       typeof parsedJson?.usage === "object" && parsedJson?.usage !== null
-        ? (parsedJson.usage as Record<string, Record<string, number>>)?.turn?.estimated_usd_micros ?? 0
+        ? (parsedJson.usage as Record<string, Record<string, unknown>>)
+        : null;
+    const turnCost = usageObj?.turn?.estimated_usd_micros;
+    const sessionCost = usageObj?.session?.estimated_usd_micros;
+    const costMicros =
+      typeof turnCost === "number"
+        ? turnCost
+        : typeof sessionCost === "number"
+        ? sessionCost
         : 0;
     const finalText = typeof parsedJson?.final_text === "string" ? parsedJson.final_text : runnerRes.stdout;
 

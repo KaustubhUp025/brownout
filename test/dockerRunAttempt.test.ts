@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import os from "node:os";
 import path from "node:path";
+import fs from "node:fs";
 import { DockerSandboxRunner } from "../src/sandbox/runner.js";
 import * as tirionResultModule from "../src/sandbox/tirionResult.js";
 
@@ -8,11 +9,16 @@ vi.mock("../src/sandbox/tirionResult.js", async (importOriginal) => {
   const actual = await importOriginal<typeof tirionResultModule>();
   return {
     ...actual,
-    executeTirionSubagentAttempt: vi.fn().mockResolvedValue({
-      exitCode: 0,
-      stdout: "",
-      stderr: "",
-      durationMs: 100
+    executeTirionSubagentAttempt: vi.fn().mockImplementation(async (options) => {
+      if (options.command === process.execPath) {
+        return actual.executeTirionSubagentAttempt(options);
+      }
+      return {
+        exitCode: 0,
+        stdout: "",
+        stderr: "",
+        durationMs: 100
+      };
     })
   };
 });
@@ -37,6 +43,17 @@ describe("DockerSandboxRunner.runAttempt arguments", () => {
 
       expect(args).toContain("@/task.md");
       expect(args).toContain("HTTPS_PROXY=http://brownout-proxy:8888");
+      expect(args).toContain("--allow-network");
+      expect(args).not.toContain("--allow-network=registry.npmjs.org");
+
+      const permIndex = args.indexOf("--prompt-permission-mode");
+      expect(permIndex).toBeGreaterThan(-1);
+      expect(args[permIndex + 1]).toBe("allow-and-record");
+
+      const netIndex = args.indexOf("--network");
+      expect(netIndex).toBeGreaterThan(-1);
+      expect(args[netIndex + 1]).toBe("brownout-egress");
+
       expect(args).toContain("--max-model-requests");
       expect(args).toContain("40");
       const resolvedWorkDir = path.resolve(workDir);
@@ -44,6 +61,45 @@ describe("DockerSandboxRunner.runAttempt arguments", () => {
       expect(args.join(" ")).not.toContain("secret_key_12345");
     } finally {
       delete process.env.TIRION_GOOGLE_KEY;
+    }
+  });
+
+  it("reports cost from usage.session when a failed run has no usage.turn", async () => {
+    const workDir = fs.mkdtempSync(path.join(os.tmpdir(), "brownout-test-cost-"));
+    const taskFilePath = path.join(workDir, "task.md");
+    fs.writeFileSync(taskFilePath, "# Task", "utf8");
+
+    try {
+      const jsonStr = JSON.stringify({
+        exit_code: 1,
+        exit_classification: "failed",
+        session_id: "fake-failed-session",
+        usage: {
+          session: {
+            estimated_usd_micros: 20000
+          }
+        }
+      });
+      const code = `console.log(${JSON.stringify(jsonStr)});`;
+
+      const res = await tirionResultModule.executeTirionSubagentAttempt({
+        command: process.execPath,
+        args: ["-e", code],
+        env: {},
+        workDir,
+        taskFilePath,
+        provider: "google",
+        model: "gemini-3.5-flash",
+        timeoutSecs: 10,
+        maxAttempts: 1,
+        subagentId: "test-failed-cost",
+        subagentName: "Test Failed Cost"
+      });
+
+      expect(res.costMicros).toBe(20000);
+      expect(res.exitCode).toBe(1);
+    } finally {
+      fs.rmSync(workDir, { recursive: true, force: true });
     }
   });
 });
