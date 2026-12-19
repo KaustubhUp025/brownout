@@ -100,7 +100,7 @@ export class FakeGitHubClient implements GitHubClient {
     if (this.filesAt(ref).has(filePath)) {
       return this.filesAt(ref).get(filePath)!;
     }
-    throw new Error(`File not found in FakeGitHubClient: ${filePath}`);
+    throw new Error(`HTTP 404: File not found in FakeGitHubClient: ${filePath}`);
   }
 
   public async listWorkflowFiles(repo: string, ref: string = "main"): Promise<WorkflowFile[]> {

@@ -10,6 +10,9 @@ export const BASE_SHA = "a".repeat(40);
 export const FIX_SHA = "b".repeat(40);
 export const FIX_PR = 7;
 
+/** Short verifier waits, so no test sits through the production settle window. */
+export const FAST_VERIFY = { pollIntervalMs: 10, settleWindowMs: 20, timeoutMs: 500, gateTimeoutMs: 200 };
+
 const packageJson = (playwright: string) =>
   `{\n  "scripts": { "test": "playwright test" },\n  "devDependencies": {\n    "@playwright/test": "^${playwright}"\n  }\n}\n`;
 

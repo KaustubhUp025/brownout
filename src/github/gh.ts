@@ -147,7 +147,7 @@ export interface GitHubClient {
   updateIssueComment(repo: string, commentId: number, body: string): Promise<void>;
 }
 
-function isNotFound(err: unknown): boolean {
+export function isNotFound(err: unknown): boolean {
   return /HTTP 404/i.test(String(err));
 }
 

@@ -94,6 +94,104 @@ describe("Diagnoser Module Tests", () => {
     expect(ciItems.some((i) => i.declared.includes("npx playwright install"))).toBe(true);
   });
 
+  it.each([
+    ["package.json in normalizeComponent", "package.json", "normalize"],
+    ["package.json", "package.json", "surface"],
+    ["package-lock.json", "package-lock.json", "surface"],
+    ["the workflow files", "workflows", "surface"]
+  ])("throws a GitHub error that is not a 404 from reading %s", async (_name, failing, caller) => {
+    const gh = new FakeGitHubClient({ "package.json": "{}", "package-lock.json": "{}" }, "a".repeat(40));
+    const readFile = gh.readFile.bind(gh);
+    gh.readFile = async (repo, ref, filePath) => {
+      if (filePath === failing) throw new Error("HTTP 502: Bad Gateway");
+      return readFile(repo, ref, filePath);
+    };
+    if (failing === "workflows") {
+      gh.listWorkflowFiles = async () => {
+        throw new Error("HTTP 502: Bad Gateway");
+      };
+    }
+
+    // An OS name makes normalizeComponent skip findFixSurface and reach its own read.
+    const call =
+      caller === "normalize"
+        ? normalizeComponent("ubuntu", [], "owner/repo", "main", gh)
+        : findFixSurface("owner/repo", "main", "ruby", gh);
+
+    await expect(call).rejects.toThrow("HTTP 502");
+  });
+
+  it("gives an empty fix surface when the files and the workflow folder are a 404", async () => {
+    const gh = new FakeGitHubClient({}, "a".repeat(40));
+    gh.listWorkflowFiles = async () => {
+      throw new Error("HTTP 404: https://api.github.com/repos/owner/repo/contents/.github/workflows");
+    };
+
+    const result = await findFixSurface("owner/repo", "main", "ruby", gh);
+
+    expect(result.fixSurface).toEqual([]);
+    await expect(normalizeComponent("ubuntu", [], "owner/repo", "main", gh)).resolves.toBe("ubuntu");
+  });
+
+  it.each(["auto", "llm"] as const)("does not use an old log when the job's own log is missing (%s)", async (method) => {
+    const testDir = fs.mkdtempSync(path.join(os.tmpdir(), "brownout-nolog-"));
+    const originalCwd = process.cwd();
+    const generate = vi.fn();
+    vi.stubEnv("BROWNOUT_TARGETS", "KaustubhUp025/keep-a-changelog");
+
+    try {
+      // The working directory is the temp folder, so this is the only state the workflow could search.
+      process.chdir(testDir);
+      fs.mkdirSync(path.join(".brownout-state", "old-run"), { recursive: true });
+      fs.writeFileSync(
+        path.join(".brownout-state", "old-run", "canary-CI-checks-axe.log"),
+        "ERROR: Playwright does not support chromium on ubuntu26.04-x64"
+      );
+      fs.writeFileSync("manifest.json", JSON.stringify(sampleManifest));
+      fs.writeFileSync(
+        "canary.json",
+        JSON.stringify({
+          repo: "KaustubhUp025/keep-a-changelog",
+          baseSha: "a".repeat(40),
+          sha7: "aaaaaaa",
+          jobs: [{ workflowName: "CI checks", name: "axe", verdict: "environment-regression", canary: null }]
+        })
+      );
+
+      const result = await runDiagnoserWorkflow({
+        canaryPath: "canary.json",
+        manifestPath: "manifest.json",
+        method,
+        gh: new FakeGitHubClient({}, "a".repeat(40)),
+        store: new CheckpointStore({ stateDir: path.join(testDir, "state") }),
+        provider: { generate },
+        runsDir: path.join(testDir, "runs")
+      });
+
+      expect(result.status).toBe("succeeded");
+      expect(generate).not.toHaveBeenCalled();
+      expect(result.diagnoses).toHaveLength(1);
+      expect(result.diagnoses[0]).toMatchObject({
+        component: "unknown",
+        kind: "unknown",
+        confidence: 0,
+        evidence: [],
+        needsBisect: true,
+        needsHuman: true
+      });
+      expect(result.diagnoses[0].signatureId).toBeUndefined();
+
+      const records = new Ledger({ runId: result.runKey, runsDir: path.join(testDir, "runs") }).read();
+      expect(records.filter((r) => r.step === "log.missing").map((r) => r.data)).toEqual([
+        { workflow: "CI checks", job: "axe" }
+      ]);
+    } finally {
+      process.chdir(originalCwd);
+      vi.unstubAllEnvs();
+      fs.rmSync(testDir, { recursive: true, force: true });
+    }
+  });
+
   it("LLM fallback path with scripted model succeeds when evidence is verbatim", async () => {
     const mockModel = scriptedModel({
       turns: [

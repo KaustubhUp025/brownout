@@ -5,7 +5,7 @@ import path from "node:path";
 import { runVerifierWorkflow } from "../../src/crew/verifierWorkflow.js";
 import { CheckpointStore } from "../../src/store/checkpointStore.js";
 import { resolveInside } from "../../src/util/safePath.js";
-import { fakeSonar, fixGitHub } from "../fakes/verifierScenario.js";
+import { FAST_VERIFY, fakeSonar, fixGitHub } from "../fakes/verifierScenario.js";
 
 const runId = process.argv[2];
 if (!runId || !/^[A-Za-z0-9-]{1,64}$/.test(runId)) {
@@ -18,6 +18,7 @@ const gh = fixGitHub();
 
 async function main() {
   await runVerifierWorkflow({
+    ...FAST_VERIFY,
     migrationPath: path.join(dir, "migration.json"),
     gh,
     sonar: fakeSonar(),

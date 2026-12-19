@@ -9,7 +9,7 @@ import { RECEIPT_MARKER, postReceipt, renderTable, runGuard } from "../src/guard
 import { CheckpointStore } from "../src/store/checkpointStore.js";
 import { SonarCloudClient } from "../src/verifier/sonar.js";
 import { FakeGitHubClient } from "./fakes/FakeGitHubClient.js";
-import { FIX_PR, FIX_SHA, fakeSonar, fixGitHub, scriptRuns, writeInputs } from "./fakes/verifierScenario.js";
+import { FAST_VERIFY, FIX_PR, FIX_SHA, fakeSonar, fixGitHub, scriptRuns, writeInputs } from "./fakes/verifierScenario.js";
 
 let dir: string;
 let inputs: { migrationPath: string; canaryPath: string };
@@ -29,10 +29,7 @@ afterEach(() => {
 function verify(gh: FakeGitHubClient, overrides: Partial<Parameters<typeof runVerifierWorkflow>[0]> = {}) {
   return runVerifierWorkflow({
     migrationPath: inputs.migrationPath,
-    pollIntervalMs: 10,
-    settleWindowMs: 20,
-    timeoutMs: 500,
-    gateTimeoutMs: 200,
+    ...FAST_VERIFY,
     gh,
     sonar: fakeSonar(),
     store: new CheckpointStore({ stateDir: path.join(dir, "state") }),

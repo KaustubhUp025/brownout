@@ -1,4 +1,4 @@
-import { GitHubClient } from "../github/gh.js";
+import { GitHubClient, isNotFound } from "../github/gh.js";
 import { Ledger } from "../store/ledger.js";
 import { validateComponent } from "../util/sanitize.js";
 
@@ -12,6 +12,16 @@ export interface FixSurfaceItem {
 export interface FixSurfaceResult {
   fixSurface: FixSurfaceItem[];
   candidateVersion?: string;
+}
+
+/** Undefined only when GitHub says the file or folder does not exist; every other error is thrown. */
+async function readIfExists<T>(read: Promise<T>): Promise<T | undefined> {
+  try {
+    return await read;
+  } catch (err: unknown) {
+    if (isNotFound(err)) return undefined;
+    throw err;
+  }
 }
 
 export async function normalizeComponent(
@@ -37,10 +47,10 @@ export async function normalizeComponent(
   }
 
   const candidateTools: string[] = [];
-  try {
-    const pkgContent = await gh.readFile(repo, baseSha, "package.json");
-    if (pkgContent) {
-      const pkg = JSON.parse(pkgContent);
+  const manifestContent = await readIfExists(gh.readFile(repo, baseSha, "package.json"));
+  if (manifestContent) {
+    try {
+      const pkg = JSON.parse(manifestContent);
       const allDeps = {
         ...pkg.dependencies,
         ...pkg.devDependencies,
@@ -52,9 +62,9 @@ export async function normalizeComponent(
           candidateTools.push(dep.split("/").pop()!);
         }
       }
+    } catch {
+      // An invalid package.json only means there are no dependency names to add.
     }
-  } catch {
-    // ignore
   }
 
   const common = ["playwright", "puppeteer", "cypress", "jest", "vitest", "docker", "ruby", "python", "node"];
@@ -105,129 +115,117 @@ export async function findFixSurface(
   }
 
   // 1. package.json
-  try {
-    const pkgContent = await gh.readFile(repo, baseSha, "package.json");
-    if (pkgContent) {
-      const lines = pkgContent.split(/\r?\n/);
-      for (let i = 0; i < lines.length; i++) {
-        const lineStr = lines[i];
-        for (const pkg of searchPackages) {
-          const pkgEscaped = pkg.replace(/[/\\^$*+?.()|[\]{}]/g, "\\$&");
-          const pkgRegex = new RegExp(`"${pkgEscaped}"\\s*:`, "i");
-          if (pkgRegex.test(lineStr)) {
-            rawItems.push({
-              path: "package.json",
-              line: i + 1,
-              declared: lineStr.trim(),
-              kind: "dependency"
-            });
-          }
+  const pkgContent = await readIfExists(gh.readFile(repo, baseSha, "package.json"));
+  if (pkgContent) {
+    const lines = pkgContent.split(/\r?\n/);
+    for (let i = 0; i < lines.length; i++) {
+      const lineStr = lines[i];
+      for (const pkg of searchPackages) {
+        const pkgEscaped = pkg.replace(/[/\\^$*+?.()|[\]{}]/g, "\\$&");
+        const pkgRegex = new RegExp(`"${pkgEscaped}"\\s*:`, "i");
+        if (pkgRegex.test(lineStr)) {
+          rawItems.push({
+            path: "package.json",
+            line: i + 1,
+            declared: lineStr.trim(),
+            kind: "dependency"
+          });
         }
       }
     }
-  } catch {
-    // package.json may not exist or fail
   }
 
   // 2. package-lock.json
-  try {
-    const lockContent = await gh.readFile(repo, baseSha, "package-lock.json");
-    if (lockContent) {
-      let parsedLock: Record<string, any> | null = null;
-      try {
-        parsedLock = JSON.parse(lockContent);
-      } catch {
-        // ignore
+  const lockContent = await readIfExists(gh.readFile(repo, baseSha, "package-lock.json"));
+  if (lockContent) {
+    let parsedLock: Record<string, any> | null = null;
+    try {
+      parsedLock = JSON.parse(lockContent);
+    } catch {
+      // ignore
+    }
+
+    const lines = lockContent.split(/\r?\n/);
+    let inBinBlock = false;
+
+    for (let i = 0; i < lines.length; i++) {
+      const lineStr = lines[i];
+
+      if (/"bin"\s*:\s*\{/i.test(lineStr)) {
+        inBinBlock = true;
+      }
+      if (inBinBlock && /^\s*\},?\s*$/.test(lineStr)) {
+        inBinBlock = false;
+        continue;
+      }
+      if (inBinBlock) {
+        continue;
       }
 
-      const lines = lockContent.split(/\r?\n/);
-      let inBinBlock = false;
+      // Skip package-lock bin lines (e.g. "playwright": "cli.js")
+      if (/"[^"]+"\s*:\s*"[^"]+\.js"/i.test(lineStr)) {
+        continue;
+      }
 
-      for (let i = 0; i < lines.length; i++) {
-        const lineStr = lines[i];
-
-        if (/"bin"\s*:\s*\{/i.test(lineStr)) {
-          inBinBlock = true;
-        }
-        if (inBinBlock && /^\s*\},?\s*$/.test(lineStr)) {
-          inBinBlock = false;
-          continue;
-        }
-        if (inBinBlock) {
-          continue;
-        }
-
-        // Skip package-lock bin lines (e.g. "playwright": "cli.js")
-        if (/"[^"]+"\s*:\s*"[^"]+\.js"/i.test(lineStr)) {
-          continue;
-        }
-
-        for (const pkg of searchPackages) {
-          const pkgEscaped = pkg.replace(/[/\\^$*+?.()|[\]{}]/g, "\\$&");
-          const lockRegex = new RegExp(`"(node_modules\\/)?${pkgEscaped}"\\s*:`, "i");
-          if (lockRegex.test(lineStr)) {
-            let versionSuffix = "";
-            if (parsedLock && parsedLock.packages) {
-              const entry = parsedLock.packages[`node_modules/${pkg}`] || parsedLock.packages[pkg];
-              if (entry && typeof entry.version === "string") {
-                versionSuffix = ` (version ${entry.version})`;
-              }
+      for (const pkg of searchPackages) {
+        const pkgEscaped = pkg.replace(/[/\\^$*+?.()|[\]{}]/g, "\\$&");
+        const lockRegex = new RegExp(`"(node_modules\\/)?${pkgEscaped}"\\s*:`, "i");
+        if (lockRegex.test(lineStr)) {
+          let versionSuffix = "";
+          if (parsedLock && parsedLock.packages) {
+            const entry = parsedLock.packages[`node_modules/${pkg}`] || parsedLock.packages[pkg];
+            if (entry && typeof entry.version === "string") {
+              versionSuffix = ` (version ${entry.version})`;
             }
-            rawItems.push({
-              path: "package-lock.json",
-              line: i + 1,
-              declared: `${lineStr.trim()}${versionSuffix}`,
-              kind: "dependency"
-            });
           }
+          rawItems.push({
+            path: "package-lock.json",
+            line: i + 1,
+            declared: `${lineStr.trim()}${versionSuffix}`,
+            kind: "dependency"
+          });
         }
       }
     }
-  } catch {
-    // package-lock.json may not exist
   }
 
   // 3. Workflow files (.github/workflows/*.yml)
-  try {
-    const workflowFiles = await gh.listWorkflowFiles(repo, baseSha);
-    for (const file of workflowFiles) {
-      const lines = file.content.split(/\r?\n/);
-      for (let i = 0; i < lines.length; i++) {
-        const lineStr = lines[i];
+  const workflowFiles = (await readIfExists(gh.listWorkflowFiles(repo, baseSha))) ?? [];
+  for (const file of workflowFiles) {
+    const lines = file.content.split(/\r?\n/);
+    for (let i = 0; i < lines.length; i++) {
+      const lineStr = lines[i];
 
-        // setup-* action step
-        const compEscaped = compLower.replace(/[/\\^$*+?.()|[\]{}]/g, "\\$&");
-        const setupRegex = new RegExp(`uses:\\s*.*setup-${compEscaped}`, "i");
-        if (setupRegex.test(lineStr)) {
-          rawItems.push({
-            path: file.path,
-            line: i + 1,
-            declared: lineStr.trim(),
-            kind: "setup-action"
-          });
-        }
+      // setup-* action step
+      const compEscaped = compLower.replace(/[/\\^$*+?.()|[\]{}]/g, "\\$&");
+      const setupRegex = new RegExp(`uses:\\s*.*setup-${compEscaped}`, "i");
+      if (setupRegex.test(lineStr)) {
+        rawItems.push({
+          path: file.path,
+          line: i + 1,
+          declared: lineStr.trim(),
+          kind: "setup-action"
+        });
+      }
 
-        // run step
-        let isRunMatch = false;
-        if (compLower === "playwright") {
-          isRunMatch = /playwright/i.test(lineStr);
-        } else {
-          const compRegex = new RegExp(`\\b${compLower.replace(/[/\\^$*+?.()|[\]{}]/g, "\\$&")}\\b`, "i");
-          isRunMatch = compRegex.test(lineStr);
-        }
+      // run step
+      let isRunMatch = false;
+      if (compLower === "playwright") {
+        isRunMatch = /playwright/i.test(lineStr);
+      } else {
+        const compRegex = new RegExp(`\\b${compLower.replace(/[/\\^$*+?.()|[\]{}]/g, "\\$&")}\\b`, "i");
+        isRunMatch = compRegex.test(lineStr);
+      }
 
-        if (isRunMatch && /^\s*(run:|- run:)/.test(lineStr)) {
-          rawItems.push({
-            path: file.path,
-            line: i + 1,
-            declared: lineStr.trim(),
-            kind: "run-step"
-          });
-        }
+      if (isRunMatch && /^\s*(run:|- run:)/.test(lineStr)) {
+        rawItems.push({
+          path: file.path,
+          line: i + 1,
+          declared: lineStr.trim(),
+          kind: "run-step"
+        });
       }
     }
-  } catch {
-    // workflow files error
   }
 
   // Deduplicate: report each declaration once per file

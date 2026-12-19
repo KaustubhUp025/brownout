@@ -60,6 +60,8 @@ export interface Diagnosis {
   fixSurface: FixSurfaceItem[];
   candidateVersion?: string;
   needsBisect?: boolean;
+  /** Set when the job had no log excerpt, so nothing could be diagnosed. */
+  needsHuman?: boolean;
   markdownSummary?: string;
 }
 
@@ -127,21 +129,10 @@ export function createDiagnoserTools({
             excerpt = fs.readFileSync(logExcerptPath, "utf8");
           }
 
-          if (!excerpt && fs.existsSync(".brownout-state")) {
-            const findLog = (dir: string): string | null => {
-              const entries = fs.readdirSync(dir, { withFileTypes: true });
-              for (const entry of entries) {
-                const fullPath = path.join(dir, entry.name);
-                if (entry.isDirectory()) {
-                  const found = findLog(fullPath);
-                  if (found) return found;
-                } else if (entry.isFile() && entry.name.endsWith(".log") && entry.name.includes(jobComp.name)) {
-                  return fs.readFileSync(fullPath, "utf8");
-                }
-              }
-              return null;
-            };
-            excerpt = findLog(".brownout-state") || "";
+          // Only this run's own log is evidence; never substitute another one.
+          if (!excerpt.trim()) {
+            excerpt = "";
+            ledger.append("log.missing", "detected", { workflow: jobComp.workflowName, job: jobComp.name });
           }
 
           regressionJobsData.push({
@@ -248,7 +239,8 @@ export function createDiagnoserTools({
         const sigMatch = signatureMatches[key];
         const manMatch = manifestMatches[key];
 
-        const needsLlm = method === "llm" || (!sigMatch && !manMatch);
+        // Without a log there is no evidence to give the model, so the job stays unknown.
+        const needsLlm = job.excerpt !== "" && (method === "llm" || (!sigMatch && !manMatch));
         if (needsLlm) {
           const llmResult = await runLlmFallback({
             jobName: job.jobName,
@@ -446,6 +438,7 @@ export function createDiagnoserTools({
         const safeFrom = sanitizeTerminalOutput(manifest.from);
         const safeTo = sanitizeTerminalOutput(manifest.to);
         const safeEvidence = diag.evidence.map((e) => sanitizeTerminalOutput(e));
+        const needsHuman = !diag.job.excerpt;
 
         const fixSurfaceLines = fixInfo.fixSurface.map(
           (fsItem) => `- \`${sanitizeTerminalOutput(fsItem.path)}:${fsItem.line}\` (${sanitizeTerminalOutput(fsItem.kind)}): \`${sanitizeTerminalOutput(fsItem.declared)}\``
@@ -460,7 +453,7 @@ export function createDiagnoserTools({
 ${safeEvidence.map((e) => `  > ${e}`).join("\n")}
 - **Fix Surface**:
 ${fixSurfaceLines.length > 0 ? fixSurfaceLines.join("\n") : "  (None found)"}
-- **Candidate Version**: ${safeCandidateVersion ? `\`${safeCandidateVersion}\`` : "N/A"}`;
+- **Candidate Version**: ${safeCandidateVersion ? `\`${safeCandidateVersion}\`` : "N/A"}${needsHuman ? "\n- **Needs a human**: no log excerpt for this job" : ""}`;
         const markdownSummary = sanitizeTerminalOutput(rawMarkdownSummary);
 
         finalDiagnoses.push({
@@ -478,6 +471,7 @@ ${fixSurfaceLines.length > 0 ? fixSurfaceLines.join("\n") : "  (None found)"}
           fixSurface: fixInfo.fixSurface,
           candidateVersion: fixInfo.candidateVersion,
           needsBisect: diag.needsBisect,
+          needsHuman: needsHuman || undefined,
           markdownSummary
         });
       }
