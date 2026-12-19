@@ -24,6 +24,14 @@ function check(id: string, problems: string[], passDetail: string): GuardCheck {
 
 const jobKey = (job: { workflowName: string; name: string }) => `${job.workflowName} / ${job.name}`;
 
+/** Ordered by code unit, not by locale, so every machine gives the same answer. */
+function sortedCopy(values: string[]): string[] {
+  return [...values].sort((a, b) => {
+    if (a < b) return -1;
+    return a > b ? 1 : 0;
+  });
+}
+
 function parseJson(text: string | null): Record<string, any> | null {
   if (text === null) return null;
   try {
@@ -79,7 +87,7 @@ function checkRuns({ verification }: GuardEvidence): GuardCheck {
         problems.push(`'${run.name}' on the ${lane} image: ${run.conclusion ?? run.status}`);
       }
     }
-    names[lane] = JSON.stringify(runs.map((r) => r.name).sort());
+    names[lane] = JSON.stringify(sortedCopy(runs.map((r) => r.name)));
   }
 
   if (names.old !== names.new) problems.push("the two images ran different workflows");
@@ -88,8 +96,8 @@ function checkRuns({ verification }: GuardEvidence): GuardCheck {
 
 function checkJobSet({ verification, canary }: GuardEvidence): GuardCheck {
   const problems: string[] = [];
-  const oldKeys = (verification.jobs?.old ?? []).map(jobKey).sort();
-  const newKeys = (verification.jobs?.new ?? []).map(jobKey).sort();
+  const oldKeys = sortedCopy((verification.jobs?.old ?? []).map(jobKey));
+  const newKeys = sortedCopy((verification.jobs?.new ?? []).map(jobKey));
   const canaryKeys = (canary.jobs ?? []).map(jobKey);
 
   if (oldKeys.length === 0 || newKeys.length === 0) problems.push("the job list is empty");
@@ -276,9 +284,9 @@ function checkLockfile(evidence: GuardEvidence): GuardCheck {
   if (!lock) {
     const basePkg = parseJson(evidence.basePackageJson);
     const headPkg = parseJson(evidence.headPackageJson);
-    const specsChanged =
-      JSON.stringify([...dependencySpecs(basePkg ?? {})].sort()) !==
-      JSON.stringify([...dependencySpecs(headPkg ?? {})].sort());
+    const specList = (pkg: Record<string, any>) =>
+      JSON.stringify(sortedCopy(Array.from(dependencySpecs(pkg), (entry) => JSON.stringify(entry))));
+    const specsChanged = specList(basePkg ?? {}) !== specList(headPkg ?? {});
     const problems = specsChanged ? ["dependencies changed without package-lock.json"] : [];
     return check("lockfile_audit", problems, "package-lock.json unchanged");
   }

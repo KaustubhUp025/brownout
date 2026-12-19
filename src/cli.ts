@@ -446,9 +446,9 @@ export async function main() {
       const outcome = await runVerifierWorkflow({
         migrationPath,
         from: options.from || "ubuntu-24.04",
-        pollIntervalMs: parseInt(options["poll-seconds"] || "30", 10) * 1000,
-        timeoutMs: parseInt(options["timeout-minutes"] || "90", 10) * 60 * 1000,
-        gateTimeoutMs: parseInt(options["gate-timeout-minutes"] || "20", 10) * 60 * 1000,
+        pollIntervalMs: Number.parseInt(options["poll-seconds"] || "30", 10) * 1000,
+        timeoutMs: Number.parseInt(options["timeout-minutes"] || "90", 10) * 60 * 1000,
+        gateTimeoutMs: Number.parseInt(options["gate-timeout-minutes"] || "20", 10) * 60 * 1000,
         gh,
         sonar: new SonarCloudClient(process.env.SONAR_TOKEN),
         store,

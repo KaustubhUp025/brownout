@@ -261,6 +261,13 @@ describe("guard decision", () => {
     expect(decision.verdict).toBe("pass");
   });
 
+  it("passes the same jobs listed in a different order on the two images", () => {
+    const evidence = passing();
+    evidence.verification.jobs.new.reverse();
+
+    expect(decide(evidence).verdict).toBe("pass");
+  });
+
   it.each(blocking)("blocks %s", (_name, change, expected) => {
     const evidence = passing();
     change(evidence);
