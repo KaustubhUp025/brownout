@@ -272,6 +272,8 @@ describe("Migrator Module Tests", () => {
     process.env.GITHUB_TOKEN = "ghp_secret";
     process.env.SONAR_TOKEN = "sqp_secret";
     process.env.GEMINI_API_KEY = "AIzaSecret";
+    process.env.BROWNOUT_ANTHROPIC_KEY = "dummy-brownout-key";
+    process.env.ANTHROPIC_API_KEY = "dummy-anthropic-key";
     process.env.FAKE_PARENT_SECRET = "secret_key_12345";
     process.env.FAKE_TIRION_MODE = "normal";
 
@@ -283,8 +285,8 @@ describe("Migrator Module Tests", () => {
       taskFilePath: taskPath,
       runKey: "tirion-env-test",
       snapshotDir: ws.snapshotDir,
-      provider: "google",
-      model: "gemini-3.5-flash",
+      provider: "anthropic",
+      model: "claude-haiku-5-5",
       timeoutSecs: 30,
       runner
     });
@@ -301,6 +303,9 @@ describe("Migrator Module Tests", () => {
     delete process.env.GITHUB_TOKEN;
     delete process.env.SONAR_TOKEN;
     delete process.env.GEMINI_API_KEY;
+    delete process.env.BROWNOUT_ANTHROPIC_KEY;
+    delete process.env.ANTHROPIC_API_KEY;
+    expect(result.stderr).not.toContain("LEAKED_SECRET");
     delete process.env.FAKE_PARENT_SECRET;
     delete process.env.FAKE_TIRION_MODE;
     fs.rmSync(tmpDir, { recursive: true, force: true });
@@ -759,8 +764,8 @@ describe("Migrator Module Tests", () => {
         taskFilePath: taskPath,
         runKey: "tirion-allowlist-test",
         snapshotDir: ws.snapshotDir,
-        provider: "google",
-        model: "gemini-3.5-flash",
+        provider: "anthropic",
+        model: "claude-haiku-5-5",
         timeoutSecs: 30
       });
 

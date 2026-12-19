@@ -3,7 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { scriptedModel } from "@future-agi/omega-core/testing";
 import { resumeDiagnoserWorkflow, runDiagnoserWorkflow } from "../src/crew/diagnoserWorkflow.js";
 import { findFixSurface, normalizeComponent } from "../src/diagnoser/fixSurface.js";
@@ -327,6 +327,66 @@ describe("Diagnoser Module Tests", () => {
     expect(fs.existsSync(result.outFile)).toBe(true);
 
     fs.rmSync(testDir, { recursive: true, force: true });
+  });
+
+  it("LLM fallback calls Claude Haiku once, with no tools", async () => {
+    const fetchStub = vi.fn(async (_input: unknown, _init?: RequestInit) =>
+      new Response(
+        JSON.stringify({
+          id: "msg_test",
+          type: "message",
+          role: "assistant",
+          model: "claude-haiku-5-5",
+          content: [{ type: "text", text: JSON.stringify({ component: "playwright", kind: "os-support", confidence: 0.9, evidenceLines: ["Install Playwright Chromium"], explanation: "stub" }) }],
+          stop_reason: "end_turn",
+          usage: { input_tokens: 1, output_tokens: 1 }
+        }),
+        { status: 200, headers: { "content-type": "application/json" } }
+      )
+    );
+    vi.stubGlobal("fetch", fetchStub);
+    vi.stubEnv("BROWNOUT_ANTHROPIC_KEY", "dummy-key");
+
+    try {
+      const res = await runLlmFallback({
+        jobName: "axe",
+        excerpt: "Install Playwright Chromium",
+        manifest: sampleManifest
+      });
+
+      expect(res.component).toBe("playwright");
+      expect(fetchStub).toHaveBeenCalledTimes(1);
+      const [url, init] = fetchStub.mock.calls[0];
+      expect(String(url)).toBe("https://api.anthropic.com/v1/messages");
+      const body = JSON.parse(String(init?.body));
+      expect(body.model).toBe("claude-haiku-5-5");
+      expect(body.tools ?? []).toEqual([]);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("LLM fallback without a key makes no request and returns the error result", async () => {
+    const fetchStub = vi.fn();
+    vi.stubGlobal("fetch", fetchStub);
+    vi.stubEnv("BROWNOUT_ANTHROPIC_KEY", "");
+
+    try {
+      const res = await runLlmFallback({
+        jobName: "axe",
+        excerpt: "Install Playwright Chromium",
+        manifest: sampleManifest
+      });
+
+      expect(fetchStub).not.toHaveBeenCalled();
+      expect(res.component).toBe("unknown");
+      expect(res.needsBisect).toBe(true);
+      expect(res.error).toContain("BROWNOUT_ANTHROPIC_KEY is not set");
+    } finally {
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+    }
   });
 
   it("LLM execution error writes llm.error to ledger, does not cache in store, and sets needsBisect and error", async () => {

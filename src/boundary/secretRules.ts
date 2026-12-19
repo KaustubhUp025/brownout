@@ -12,6 +12,7 @@ const SECRET_PATTERNS = [
   /github_pat_[a-zA-Z0-9_]{20,}/,
   /AKIA[0-9A-Z]{16}/,
   /AIza[0-9A-Za-z-_]{35}/,
+  /sk-ant-[A-Za-z0-9_-]{8,}/,
   /xox[bp]-[0-9a-zA-Z-]+/,
   /hooks\.slack\.com\/services\//,
   /-----BEGIN [A-Z ]*PRIVATE KEY-----/

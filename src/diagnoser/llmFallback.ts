@@ -4,6 +4,7 @@ import { ImageShiftManifest } from "../scout/scoreRisk.js";
 import { CheckpointStore } from "../store/checkpointStore.js";
 import { Ledger } from "../store/ledger.js";
 import { sanitizeTerminalOutput, validateComponent } from "../util/sanitize.js";
+import { MODEL_KEY_ENV, MODEL_SPEC } from "../config/model.js";
 
 export interface LlmDiagnosis {
   component: string;
@@ -37,7 +38,7 @@ export async function runLlmFallback({
   store,
   ledger,
   provider,
-  modelSpec = "google:gemini-3.5-flash"
+  modelSpec = MODEL_SPEC
 }: RunLlmFallbackOptions): Promise<LlmDiagnosis> {
   const cacheKey = computeLlmCacheKey(jobName, excerpt);
 
@@ -48,7 +49,18 @@ export async function runLlmFallback({
     }
   }
 
-  const modelProvider = provider ?? createProviderFromModel(modelSpec);
+  const apiKey = process.env[MODEL_KEY_ENV]?.trim();
+  let modelProvider = provider;
+  if (!modelProvider && apiKey) {
+    // This reads untrusted CI logs: no server tools and no gateway. The empty env stops
+    // Omega from reading ANTHROPIC_* variables, such as a base URL that would get the key.
+    modelProvider = createProviderFromModel(modelSpec, {
+      apiKey,
+      env: {},
+      providerDefaults: false,
+      oneKey: false
+    });
+  }
 
   const systemPrompt = `You are an expert CI/CD environment engineer. Analyze the provided GitHub Actions failing log excerpt and runner image manifest.
 Identify which tool, dependency, or package must change to fix the breakage (the OS image upgrade is the given context, so NEVER name an OS such as "ubuntu" or "windows" or "macos" as the component; name the specific tool, package, or dependency that must change).
@@ -71,10 +83,12 @@ Manifest Changes:
 ${JSON.stringify(manifest.changes, null, 2)}`;
 
   let response;
-  let lastError: unknown;
+  let lastError: unknown = modelProvider
+    ? undefined
+    : new Error(`${MODEL_KEY_ENV} is not set, so the model cannot be called`);
   const maxAttempts = 3;
 
-  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+  for (let attempt = 1; modelProvider && attempt <= maxAttempts; attempt++) {
     try {
       response = await modelProvider.generate({
         agent: {
@@ -102,9 +116,10 @@ ${JSON.stringify(manifest.changes, null, 2)}`;
   }
 
   if (lastError !== undefined || !response) {
-    const errMsg = lastError instanceof Error ? lastError.message : String(lastError);
+    const rawMsg = lastError instanceof Error ? lastError.message : String(lastError);
+    const errMsg = sanitizeTerminalOutput(apiKey ? rawMsg.replaceAll(apiKey, "[REDACTED]") : rawMsg);
     if (ledger) {
-      ledger.append("llm.error", "failed", { error: sanitizeTerminalOutput(errMsg) });
+      ledger.append("llm.error", "failed", { error: errMsg });
     }
     const errDiag: LlmDiagnosis = {
       component: "unknown",

@@ -25,7 +25,7 @@ vi.mock("../src/sandbox/tirionResult.js", async (importOriginal) => {
 
 describe("DockerSandboxRunner.runAttempt arguments", () => {
   it("captures args used in runAttempt containing prompt, proxy, work folder mount and never the secret key value", async () => {
-    process.env.TIRION_GOOGLE_KEY = "secret_key_12345";
+    process.env.BROWNOUT_ANTHROPIC_KEY = "secret_key_12345";
     try {
       const runner = new DockerSandboxRunner("brownout-sandbox:test");
       const workDir = os.tmpdir();
@@ -57,11 +57,20 @@ describe("DockerSandboxRunner.runAttempt arguments", () => {
 
       expect(args).toContain("--max-model-requests");
       expect(args).toContain("40");
+      expect(args[args.indexOf("--build-provider-profile") + 1]).toBe("anthropic");
+      expect(args[args.indexOf("--build-base-model") + 1]).toBe("claude-haiku-5-5");
+      expect(args.join(" ")).toContain("--reasoning-effort high");
+      expect(args.join(" ")).toContain("-e BROWNOUT_ANTHROPIC_KEY");
+      expect(args.join(" ")).not.toContain("ANTHROPIC_API_KEY=");
+      expect(args).not.toContain("ANTHROPIC_API_KEY");
+      expect(lastCall.env).toHaveProperty("BROWNOUT_ANTHROPIC_KEY");
+      expect(lastCall.env).not.toHaveProperty("ANTHROPIC_API_KEY");
+
       const resolvedWorkDir = path.resolve(workDir);
       expect(args.some((a) => a.includes(resolvedWorkDir))).toBe(true);
       expect(args.join(" ")).not.toContain("secret_key_12345");
     } finally {
-      delete process.env.TIRION_GOOGLE_KEY;
+      delete process.env.BROWNOUT_ANTHROPIC_KEY;
     }
   });
 
@@ -89,8 +98,8 @@ describe("DockerSandboxRunner.runAttempt arguments", () => {
         env: {},
         workDir,
         taskFilePath,
-        provider: "google",
-        model: "gemini-3.5-flash",
+        provider: "anthropic",
+        model: "claude-haiku-5-5",
         timeoutSecs: 10,
         maxAttempts: 1,
         subagentId: "test-failed-cost",

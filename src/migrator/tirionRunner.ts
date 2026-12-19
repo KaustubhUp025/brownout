@@ -3,6 +3,7 @@ import path from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { Ledger } from "../store/ledger.js";
+import { MODEL_NAME, MODEL_PROVIDER } from "../config/model.js";
 import {
   SandboxRunner,
   DockerSandboxRunner,
@@ -60,8 +61,8 @@ export async function runTirionSubagent(options: RunTirionSubagentOptions): Prom
     taskFilePath,
     runKey,
     snapshotDir,
-    provider = "google",
-    model = "gemini-3.5-flash",
+    provider = MODEL_PROVIDER,
+    model = MODEL_NAME,
     timeoutSecs = 1800,
     maxAttempts = 2,
     ledger,

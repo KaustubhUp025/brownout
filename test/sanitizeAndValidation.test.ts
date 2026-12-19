@@ -2,6 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { checkSecretRules } from "../src/boundary/secretRules.js";
 import { parseWorkflowYaml } from "../src/scout/parseWorkflows.js";
 import { Ledger } from "../src/store/ledger.js";
 import { sanitizeTerminalOutput, validateComponent } from "../src/util/sanitize.js";
@@ -19,6 +20,16 @@ describe("Sanitize Terminal Output", () => {
     const sanitized = sanitizeTerminalOutput(dangerous);
     expect(sanitized).toBe("bad?[31mstring?with?control??chars?");
     expect(/[\u0000-\u001f\u007f-\u009f]/.test(sanitized)).toBe(false);
+  });
+
+  it("redacts Anthropic keys, and the secret scan reports them", () => {
+    // Low entropy on purpose, so only the sk-ant- pattern can catch it.
+    const fakeKey = `sk-ant-api03-${"a".repeat(40)}`;
+
+    expect(sanitizeTerminalOutput(`auth failed for ${fakeKey}`)).toBe("auth failed for [REDACTED]");
+
+    const changeSet = { added: { "config.js": `const key = "${fakeKey}";` }, modified: {}, deleted: [] };
+    expect(checkSecretRules(changeSet, os.tmpdir()).violations).toHaveLength(1);
   });
 
   it("handles empty or invalid type inputs safely", () => {

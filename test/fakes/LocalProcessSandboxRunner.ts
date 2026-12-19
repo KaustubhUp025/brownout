@@ -28,8 +28,8 @@ export class LocalProcessSandboxRunner implements SandboxRunner {
       taskFilePath,
       runKey,
       snapshotDir,
-      provider = "google",
-      model = "gemini-3.5-flash",
+      provider = "anthropic",
+      model = "claude-haiku-5-5",
       timeoutSecs = 1800,
       maxAttempts = 2,
       ledger
@@ -71,7 +71,9 @@ export class LocalProcessSandboxRunner implements SandboxRunner {
       "GH_TOKEN",
       "GITHUB_TOKEN",
       "SONAR_TOKEN",
-      "GEMINI_API_KEY"
+      "GEMINI_API_KEY",
+      "BROWNOUT_ANTHROPIC_KEY",
+      "ANTHROPIC_API_KEY"
     ];
     for (const sec of forbiddenSecrets) {
       delete passEnv[sec];

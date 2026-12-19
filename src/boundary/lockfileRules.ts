@@ -78,9 +78,6 @@ export class DockerLockfileRegenerator implements LockfileRegenerator {
           PATH: process.env.PATH ?? "/usr/local/bin:/usr/bin:/bin",
           HOME: process.env.HOME ?? process.env.USERPROFILE ?? "/tmp"
         };
-        if (process.env.TIRION_GOOGLE_KEY) {
-          minimalEnv.TIRION_GOOGLE_KEY = process.env.TIRION_GOOGLE_KEY;
-        }
         await execFileAsync("docker", dockerArgs, { env: minimalEnv });
       } catch (err: any) {
         const sanitizedErr = sanitizeTerminalOutput(err?.stderr || err?.stdout || err?.message || String(err));

@@ -38,7 +38,7 @@ jobs:
           check_cmd() {
             cmd="$1"
             expected_allow="$2"
-            out=$(docker run --rm --read-only --tmpfs /tmp:rw,noexec,nosuid,size=512m -e HOME=/tmp -e TIRION_HOME=/tmp/.tirion -e TIRION_GOOGLE_KEY=dummy-key --network none brownout-sandbox:latest tirion permissions check shell --args "{\"command\":\"$cmd\"}")
+            out=$(docker run --rm --read-only --tmpfs /tmp:rw,noexec,nosuid,size=512m -e HOME=/tmp -e TIRION_HOME=/tmp/.tirion -e BROWNOUT_ANTHROPIC_KEY=dummy-key --network none brownout-sandbox:latest tirion permissions check shell --args "{\"command\":\"$cmd\"}")
             echo "$out"
             dec_val=$(echo "$out" | awk '$1 == "decision" && NF == 2 { print $2 }')
             if [ "$dec_val" != "allow" ] && [ "$dec_val" != "ask" ] && [ "$dec_val" != "deny" ]; then

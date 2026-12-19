@@ -5,6 +5,7 @@ import { promisify } from "node:util";
 import { Ledger } from "../store/ledger.js";
 import { cleanWorkCopy } from "./workCopy.js";
 import { slug } from "../util/slug.js";
+import { MODEL_KEY_ENV, MODEL_NAME, MODEL_PROVIDER, MODEL_REASONING_EFFORT } from "../config/model.js";
 import {
   BrownoutOutcome,
   TirionRunResult,
@@ -77,8 +78,8 @@ export class DockerSandboxRunner implements SandboxRunner {
       workDir,
       taskFilePath,
       runKey = "default",
-      provider = "google",
-      model = "gemini-3.5-flash",
+      provider = MODEL_PROVIDER,
+      model = MODEL_NAME,
       timeoutSecs = 1800,
       maxModelRequests = SANDBOX_MAX_MODEL_REQUESTS,
       network = "brownout-egress",
@@ -137,8 +138,8 @@ export class DockerSandboxRunner implements SandboxRunner {
       dockerArgs.push("-v", `${path.resolve(taskFilePath)}:/task.md:ro`);
     }
 
-    if (!noSecrets && process.env.TIRION_GOOGLE_KEY) {
-      dockerArgs.push("-e", "TIRION_GOOGLE_KEY");
+    if (!noSecrets && process.env[MODEL_KEY_ENV]) {
+      dockerArgs.push("-e", MODEL_KEY_ENV);
     }
 
     if (mode === "tirion" || mode === "lockfile") {
@@ -184,6 +185,8 @@ export class DockerSandboxRunner implements SandboxRunner {
         provider,
         "--build-base-model",
         model,
+        "--reasoning-effort",
+        MODEL_REASONING_EFFORT,
         "--timeout",
         String(timeoutSecs),
         "--max-model-requests",
@@ -224,8 +227,8 @@ export class DockerSandboxRunner implements SandboxRunner {
       taskFilePath,
       runKey,
       snapshotDir,
-      provider = "google",
-      model = "gemini-3.5-flash",
+      provider = MODEL_PROVIDER,
+      model = MODEL_NAME,
       timeoutSecs = 1800,
       maxAttempts = 2,
       ledger
@@ -248,8 +251,9 @@ export class DockerSandboxRunner implements SandboxRunner {
       PATH: process.env.PATH ?? "/usr/local/bin:/usr/bin:/bin",
       HOME: process.env.HOME ?? process.env.USERPROFILE ?? "/tmp"
     };
-    if (process.env.TIRION_GOOGLE_KEY) {
-      minimalEnv.TIRION_GOOGLE_KEY = process.env.TIRION_GOOGLE_KEY;
+    const modelKey = process.env[MODEL_KEY_ENV];
+    if (modelKey) {
+      minimalEnv[MODEL_KEY_ENV] = modelKey;
     }
 
     return executeTirionSubagentAttempt({

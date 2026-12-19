@@ -469,24 +469,30 @@ jobs:
     }, 60000);
 
     it("buildDockerArgs() output never contains secret key value", () => {
-      process.env.TIRION_GOOGLE_KEY = "secret_key_12345";
+      process.env.BROWNOUT_ANTHROPIC_KEY = "secret_key_12345";
       try {
         const args = runner.buildDockerArgs({
           mode: "tirion",
           workDir: os.tmpdir()
         });
         expect(args).toContain("-e");
-        expect(args).toContain("TIRION_GOOGLE_KEY");
+        expect(args).toContain("BROWNOUT_ANTHROPIC_KEY");
         expect(args.join(" ")).not.toContain("secret_key_12345");
       } finally {
-        delete process.env.TIRION_GOOGLE_KEY;
+        delete process.env.BROWNOUT_ANTHROPIC_KEY;
       }
     });
 
-    it("entrypoint.sh unsets TIRION_GOOGLE_KEY before exec", () => {
+    it("the egress proxy allows exactly the Anthropic API and the npm registry", () => {
+      const content = fs.readFileSync(path.resolve("sandbox/proxy/filter"), "utf8");
+      const hosts = content.split(/\r?\n/).filter((line) => line.trim().length > 0);
+      expect(hosts).toEqual(["^api\\.anthropic\\.com$", "^registry\\.npmjs\\.org$"]);
+    });
+
+    it("entrypoint.sh unsets BROWNOUT_ANTHROPIC_KEY before exec", () => {
       const entrypointPath = path.resolve("sandbox/entrypoint.sh");
       const content = fs.readFileSync(entrypointPath, "utf8");
-      const unsetIndex = content.indexOf("unset TIRION_GOOGLE_KEY");
+      const unsetIndex = content.indexOf("unset BROWNOUT_ANTHROPIC_KEY");
       const execIndex = content.indexOf("exec ");
       expect(unsetIndex).toBeGreaterThan(-1);
       expect(execIndex).toBeGreaterThan(-1);
@@ -609,14 +615,14 @@ jobs:
       expect(out).toMatch(/CapEff:\s*0000000000000000/);
     }, 120000);
 
-    it.skipIf(!dockerAvailable)("(h) lockfile-mode container has no TIRION_GOOGLE_KEY in its env", () => {
-      process.env.TIRION_GOOGLE_KEY = "secret_key_12345";
+    it.skipIf(!dockerAvailable)("(h) lockfile-mode container has no BROWNOUT_ANTHROPIC_KEY in its env", () => {
+      process.env.BROWNOUT_ANTHROPIC_KEY = "secret_key_12345";
       try {
         const args = runner.buildDockerArgs({
           mode: "lockfile",
           workDir: os.tmpdir()
         });
-        expect(args.join(" ")).not.toContain("TIRION_GOOGLE_KEY");
+        expect(args.join(" ")).not.toContain("BROWNOUT_ANTHROPIC_KEY");
 
         const lockfileArgs = runner.buildDockerArgs({
           mode: "lockfile",
@@ -624,9 +630,9 @@ jobs:
           command: ["env"]
         });
         const out = execFileSync("docker", lockfileArgs, { stdio: "pipe", encoding: "utf8" });
-        expect(out).not.toContain("TIRION_GOOGLE_KEY");
+        expect(out).not.toContain("BROWNOUT_ANTHROPIC_KEY");
       } finally {
-        delete process.env.TIRION_GOOGLE_KEY;
+        delete process.env.BROWNOUT_ANTHROPIC_KEY;
       }
     }, 120000);
 

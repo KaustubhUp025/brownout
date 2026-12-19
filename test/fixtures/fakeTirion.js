@@ -27,7 +27,9 @@ async function main() {
     "GH_TOKEN",
     "GITHUB_TOKEN",
     "SONAR_TOKEN",
-    "GEMINI_API_KEY"
+    "GEMINI_API_KEY",
+    "BROWNOUT_ANTHROPIC_KEY",
+    "ANTHROPIC_API_KEY"
   ];
   for (const secretKey of forbiddenSecrets) {
     if (process.env[secretKey]) {

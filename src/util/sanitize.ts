@@ -4,7 +4,9 @@ export function sanitizeTerminalOutput(str: string): string {
   if (typeof str !== "string") {
     return "";
   }
-  return str.replace(/[\u0000-\u001f\u007f-\u009f]/g, "?");
+  return str
+    .replace(/sk-ant-[A-Za-z0-9_-]{8,}/g, "[REDACTED]")
+    .replace(/[\u0000-\u001f\u007f-\u009f]/g, "?");
 }
 
 export const COMPONENT_PATTERN = /^(@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/;
