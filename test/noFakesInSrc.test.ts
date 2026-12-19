@@ -2,14 +2,14 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-function getAllTsFiles(dir: string): string[] {
+function getAllFiles(dir: string, suffix = ".ts"): string[] {
   const results: string[] = [];
   const list = fs.readdirSync(dir, { withFileTypes: true });
   for (const entry of list) {
     const fullPath = path.join(dir, entry.name);
     if (entry.isDirectory()) {
-      results.push(...getAllTsFiles(fullPath));
-    } else if (entry.isFile() && entry.name.endsWith(".ts")) {
+      results.push(...getAllFiles(fullPath, suffix));
+    } else if (entry.isFile() && entry.name.endsWith(suffix)) {
       results.push(fullPath);
     }
   }
@@ -19,7 +19,7 @@ function getAllTsFiles(dir: string): string[] {
 describe("src/ no test environment variables check", () => {
   it("src/ never inspects test environment variables or test fakes (VITEST, NODE_ENV, BROWNOUT_DOCKER_TESTS, BROWNOUT_SANDBOX_RUNNER, BROWNOUT_TIRION_BIN, LocalProcessSandboxRunner, FAKE_*)", () => {
     const srcDir = path.resolve("src");
-    const tsFiles = getAllTsFiles(srcDir);
+    const tsFiles = getAllFiles(srcDir);
 
     const testEnvRegex = /process\.env\.(VITEST|NODE_ENV|BROWNOUT_DOCKER_TESTS|BROWNOUT_SANDBOX_RUNNER|BROWNOUT_TIRION_BIN|FAKE_\w+)|["'](VITEST|NODE_ENV|BROWNOUT_DOCKER_TESTS|BROWNOUT_SANDBOX_RUNNER|BROWNOUT_TIRION_BIN|LocalProcessSandboxRunner|FAKE_\w+)["']|LocalProcessSandboxRunner/g;
     const matches: Array<{ file: string; line: number; match: string }> = [];
@@ -46,7 +46,7 @@ describe("src/ no test environment variables check", () => {
 
   it("src/ never writes to git internals (writeFileSync or cpSync lines mentioning refs or objects)", () => {
     const srcDir = path.resolve("src");
-    const tsFiles = getAllTsFiles(srcDir);
+    const tsFiles = getAllFiles(srcDir);
     const matches: Array<{ file: string; line: number; match: string }> = [];
 
     for (const file of tsFiles) {
@@ -67,6 +67,15 @@ describe("src/ no test environment variables check", () => {
         }
       }
     }
+
+    expect(matches).toEqual([]);
+  });
+
+  it("src/ and sandbox/ never mention allow_unsafe_endpoint", () => {
+    const files = ["src", "sandbox"].flatMap((dir) => getAllFiles(path.resolve(dir), ""));
+    const matches = files
+      .filter((file) => fs.readFileSync(file, "utf8").includes("allow_unsafe_endpoint"))
+      .map((file) => path.relative(process.cwd(), file));
 
     expect(matches).toEqual([]);
   });

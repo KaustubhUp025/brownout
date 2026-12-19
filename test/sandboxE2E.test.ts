@@ -119,8 +119,11 @@ async function runWithFakeModel(
     // workspace's local settings, which replaces the whole profile from the user settings.
     const fakeUrl = `http://${fakeName}:${FAKE_PORT}`;
     const settings = `"$TIRION_HOME"/workspaces/*/config/local-settings.toml`;
+    const header = "/^\\[provider_profiles\\.anthropic\\]$/";
+    // allow_unsafe_endpoint permits plain HTTP. Safe here only: the key is a dummy and the network is
+    // Docker-internal. Never set it for production runs.
     const script = [
-      `sed -i '/^\\[provider_profiles\\.anthropic\\]$/a base_url = "${fakeUrl}"' ${settings}`,
+      `sed -i -e '${header}a base_url = "${fakeUrl}"' -e '${header}a allow_unsafe_endpoint = true' ${settings}`,
       // Never start Tirion without the fake address: it would call the real API.
       `grep -qF '${fakeUrl}' ${settings} || ` +
         `{ echo 'e2e: fake model address ${fakeUrl} is not in local-settings.toml; not starting Tirion' >&2; exit 1; }`,
