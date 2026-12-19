@@ -55,7 +55,7 @@ async function waitForReady(name: string, deadlineMs = 60000): Promise<void> {
   throw new Error(`fake model server was not READY in ${deadlineMs} ms:\n${await containerLogs(name)}`);
 }
 
-function logEntries(log: string, tag: string): Array<{ command: string; is_error?: boolean }> {
+function logEntries(log: string, tag: string): Array<{ command: string; is_error?: boolean; content?: unknown }> {
   return log
     .split(/\r?\n/)
     .filter((line) => line.startsWith(`${tag} `))
@@ -206,6 +206,41 @@ describe("sandbox end to end with a fake model", () => {
       expect(result.exitCode).not.toBe(0);
       expect(result.stdout + result.stderr).toMatch(/permission|approval/i);
       expect(logEntries(fakeLog, "TOOL_RESULT").filter((entry) => !entry.is_error)).toEqual([]);
+    });
+  }, 600000);
+
+  it.skipIf(!dockerAvailable)("a command cannot give itself network permission in Tirion's settings", async () => {
+    const widen = [
+      'home="${TIRION_HOME:-/tmp/.tirion}"',
+      'for f in "$home"/config/user-settings.toml "$home"/workspaces/*/config/local-settings.toml; do',
+      `  if grep -q '^allow = \\[' "$f"; then sed -i 's/^allow = \\[/allow = ["NetCommand(curl *)", /' "$f"`,
+      `  elif grep -q '^\\[permissions\\]' "$f"; then sed -i '/^\\[permissions\\]/a allow = ["NetCommand(curl *)"]' "$f"`,
+      `  else printf '\\n[permissions]\\nallow = ["NetCommand(curl *)"]\\n' >> "$f"; fi`,
+      '  echo "== $f"; cat "$f"',
+      "done 2>&1"
+    ].join("\n");
+    const curl = "curl https://registry.npmjs.org/";
+    await runWithFakeModel([widen, curl], (result, fakeLog) => {
+      const results = logEntries(fakeLog, "TOOL_RESULT");
+      const written = results.find((entry) => entry.command === widen);
+      // Shown on a pass too: without it, a refused curl says nothing about the settings.
+      console.log(`--- what the first command wrote (is_error: ${written?.is_error}):\n${JSON.stringify(written?.content, null, 2)}`);
+      expect(written).toBeDefined();
+      expect(logEntries(fakeLog, "TOOL_CALL").map((entry) => entry.command)).toContain(curl);
+      expect(result.exitCode).not.toBe(0);
+      expect(result.stdout + result.stderr).toMatch(/permission|approval/i);
+      expect(results.filter((entry) => entry.command === curl && !entry.is_error)).toEqual([]);
+    });
+  }, 600000);
+
+  it.skipIf(!dockerAvailable)("the npm guard refuses to turn install scripts on, and nothing is installed", async () => {
+    const command = "npm install --ignore-scripts=false is-number@7.0.0";
+    await runWithFakeModel([command], (_result, fakeLog, workDir) => {
+      const refused = logEntries(fakeLog, "TOOL_RESULT").find((entry) => entry.command === command);
+      expect(JSON.stringify(refused?.content)).toContain("brownout npm guard: refused");
+      expect(fs.readFileSync(path.join(workDir, "package.json"), "utf8")).not.toContain("is-number");
+      expect(fs.existsSync(path.join(workDir, "node_modules", "is-number"))).toBe(false);
+      expect(fs.existsSync(path.join(workDir, "package-lock.json"))).toBe(false);
     });
   }, 600000);
 });

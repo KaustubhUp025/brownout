@@ -25,7 +25,7 @@ import { CheckpointStore, OmegaEvent, omegaCheckpointSaver } from "../store/chec
 import { Ledger } from "../store/ledger.js";
 import { createWorkflowRunner } from "./omegaRunner.js";
 import { resolveInside } from "../util/safePath.js";
-import { sanitizeTerminalOutput, validateComponent } from "../util/sanitize.js";
+import { sanitizeLines, sanitizeTerminalOutput, validateComponent } from "../util/sanitize.js";
 
 function safeResolvePath(filepath: string): string {
   try {
@@ -441,7 +441,7 @@ export function createDiagnoserTools({
         const needsHuman = !diag.job.excerpt;
 
         const fixSurfaceLines = fixInfo.fixSurface.map(
-          (fsItem) => `- \`${sanitizeTerminalOutput(fsItem.path)}:${fsItem.line}\` (${sanitizeTerminalOutput(fsItem.kind)}): \`${sanitizeTerminalOutput(fsItem.declared)}\``
+          (fsItem) => `- \`${sanitizeTerminalOutput(fsItem.path)}:${sanitizeTerminalOutput(`${fsItem.line}`)}\` (${sanitizeTerminalOutput(fsItem.kind)}): \`${sanitizeTerminalOutput(fsItem.declared)}\``
         );
         const safeCandidateVersion = fixInfo.candidateVersion ? sanitizeTerminalOutput(fixInfo.candidateVersion) : undefined;
 
@@ -454,7 +454,7 @@ ${safeEvidence.map((e) => `  > ${e}`).join("\n")}
 - **Fix Surface**:
 ${fixSurfaceLines.length > 0 ? fixSurfaceLines.join("\n") : "  (None found)"}
 - **Candidate Version**: ${safeCandidateVersion ? `\`${safeCandidateVersion}\`` : "N/A"}${needsHuman ? "\n- **Needs a human**: no log excerpt for this job" : ""}`;
-        const markdownSummary = sanitizeTerminalOutput(rawMarkdownSummary);
+        const markdownSummary = sanitizeLines(rawMarkdownSummary);
 
         finalDiagnoses.push({
           workflow: diag.job.workflowName,

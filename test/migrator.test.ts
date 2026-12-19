@@ -208,6 +208,69 @@ describe("Migrator Module Tests", () => {
     }
   }, 30000);
 
+  const unusable = {
+    workflow: "CI checks",
+    job: "lint",
+    component: "unknown",
+    kind: "unknown",
+    method: "signature",
+    confidence: 0,
+    evidence: [],
+    fixSurface: []
+  };
+  const rewriteDiagnoses = (file: string, change: (usable: Record<string, unknown>) => unknown[]) => {
+    const data = JSON.parse(fs.readFileSync(file, "utf8"));
+    data.diagnoses = change(data.diagnoses[0]);
+    fs.writeFileSync(file, JSON.stringify(data));
+  };
+
+  it.each([
+    ["an unknown component", { component: "unknown" }, "the component is unknown"],
+    ["needsHuman", { needsHuman: true }, "it is marked as needing a human"],
+    ["an empty fix surface", { fixSurface: [] }, "the fix surface is empty"]
+  ])("a diagnosis with %s gives needs-human and starts no sandbox", async (_name, change, why) => {
+    const m = await setupMigration("no-evidence", REAL_FIX_SURFACE);
+    rewriteDiagnoses(m.options.diagnosisPath, (usable) => [{ ...usable, ...change }]);
+    const runAttempt = vi.spyOn(m.sandboxRunner, "runAttempt");
+    const cleanOrphans = vi.spyOn(m.sandboxRunner, "cleanOrphans");
+
+    try {
+      const outcome = await runMigratorWorkflow(m.options);
+
+      expect(outcome.status).toBe("succeeded");
+      expect(outcome.result?.outcome).toBe("needs-human");
+      expect(outcome.result?.reason).toContain(why);
+      expect(JSON.parse(fs.readFileSync(outcome.outFile!, "utf8"))).toEqual(outcome.result);
+      expect(runAttempt).not.toHaveBeenCalled();
+      expect(cleanOrphans).not.toHaveBeenCalled();
+      expect(m.gh.prs.size).toBe(0);
+
+      const ledger = m.readLedger();
+      expect(ledger.find((e) => e.step === "migrator.needs_human")?.data.reason).toBe(outcome.result?.reason);
+      expect(ledger.some((e) => e.step === "prepare_workspace" || e.step === "run_tirion")).toBe(false);
+    } finally {
+      fs.rmSync(m.tmpDir, { recursive: true, force: true });
+    }
+  }, 30000);
+
+  it("a later usable diagnosis is taken when the first one is not usable", async () => {
+    const m = await setupMigration("later-usable", REAL_FIX_SURFACE);
+    rewriteDiagnoses(m.options.diagnosisPath, (usable) => [unusable, usable]);
+    process.env.FAKE_TIRION_MODE = "normal";
+    const runAttempt = vi.spyOn(m.sandboxRunner, "runAttempt");
+
+    try {
+      const outcome = await runMigratorWorkflow(m.options);
+
+      expect(runAttempt).toHaveBeenCalledTimes(1);
+      expect(outcome.result?.outcome).toBe("done");
+      expect(outcome.result?.component).toBe("playwright");
+    } finally {
+      delete process.env.FAKE_TIRION_MODE;
+      fs.rmSync(m.tmpDir, { recursive: true, force: true });
+    }
+  }, 30000);
+
   it("--fresh keeps the old state and runs Tirion again; without it the result is reused", async () => {
     const m = await setupMigration("fresh", REAL_FIX_SURFACE);
     process.env.FAKE_TIRION_MODE = "no-forward-fix";

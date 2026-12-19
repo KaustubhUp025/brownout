@@ -9,6 +9,11 @@ export function sanitizeTerminalOutput(str: string): string {
     .replace(/[\u0000-\u001f\u007f-\u009f]/g, "?");
 }
 
+/** For text whose line breaks come from our own template; every value in it must be sanitised already. */
+export function sanitizeLines(str: string): string {
+  return str.split("\n").map(sanitizeTerminalOutput).join("\n");
+}
+
 export const COMPONENT_PATTERN = /^(@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/;
 
 export function validateComponent(component: unknown, ledger?: Ledger): string {

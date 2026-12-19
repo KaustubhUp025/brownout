@@ -53,6 +53,14 @@ export interface LoadedDiagnosis {
   diagnosis: Diagnosis;
 }
 
+/** Why this entry is not enough evidence to pay for a Tirion run, or undefined when it is. */
+function unusableReason(diagnosis?: Diagnosis): string | undefined {
+  if (!diagnosis?.component || diagnosis.component === "unknown") return "the component is unknown";
+  if (diagnosis.needsHuman) return "it is marked as needing a human";
+  if (!Array.isArray(diagnosis.fixSurface) || diagnosis.fixSurface.length === 0) return "the fix surface is empty";
+  return undefined;
+}
+
 export function loadDiagnosisFile(diagPath: string, ledger?: Ledger): LoadedDiagnosis {
   const absPath = safeResolvePath(diagPath);
   const rawContent = fs.readFileSync(absPath, "utf8");
@@ -147,7 +155,8 @@ export function loadDiagnosisFile(diagPath: string, ledger?: Ledger): LoadedDiag
     to,
     canaryResultPath,
     diagnoses,
-    diagnosis: diagnoses[0]
+    // The first usable entry; runMigratorWorkflow stops when there is none.
+    diagnosis: diagnoses.find((d) => !unusableReason(d)) ?? diagnoses[0]
   };
 }
 
@@ -267,6 +276,52 @@ function needsHumanReason(diagnosis?: Diagnosis, boundaryRes?: BoundaryResult): 
 
   if (reasons.length === 0) return undefined;
   return sanitizeTerminalOutput(`${reasons.join(" ")} Nothing was committed or pushed.`);
+}
+
+function migrationResultPath(runsDir: string, repo: string, sha7: string): string {
+  const dateStr = new Date().toISOString().slice(0, 10);
+  const sanitizedRepo = repo.replace(/[^a-zA-Z0-9._-]/g, "-");
+  const outDir = path.join(runsDir, dateStr);
+  fs.mkdirSync(outDir, { recursive: true });
+  return path.join(outDir, `migration-${sanitizedRepo}-${sha7}.json`);
+}
+
+/**
+ * Ends a run that has no usable diagnosis, before any workspace, sandbox or model call.
+ * The result is not saved as finished, so a corrected diagnosis file is read again.
+ */
+function stopWithoutEvidence(data: LoadedDiagnosis, runsDir: string, ledger: Ledger) {
+  const entries = data.diagnoses
+    .map((d) => `${d?.workflow ?? "?"} / ${d?.job ?? "?"}: ${unusableReason(d)}`)
+    .join("; ");
+  const reason = sanitizeTerminalOutput(
+    `No usable diagnosis (${entries}). No workspace was prepared and Tirion was not started.`
+  );
+  ledger.append("migrator.needs_human", "needs_human", { reason });
+
+  const result: MigrationResult = {
+    repo: data.repo,
+    baseSha: data.baseSha,
+    sha7: data.sha7,
+    branchName: "",
+    prUrl: "",
+    prNumber: 0,
+    component: sanitizeTerminalOutput(data.diagnosis?.component || "unknown"),
+    to: data.to,
+    tier: "human-review",
+    tierReasons: [reason],
+    tirionCostUsdMicros: 0,
+    changedFiles: [],
+    summary: reason,
+    migratedAt: new Date().toISOString(),
+    outcome: "needs-human",
+    reason
+  };
+  const outFile = migrationResultPath(runsDir, data.repo, data.sha7);
+  fs.writeFileSync(outFile, JSON.stringify(result, null, 2), "utf8");
+  ledger.append("write_result", "completed", { outFile });
+  ledger.append("workflow", "completed", { status: "succeeded" });
+  return { result, outFile };
 }
 
 function finishedKey(runKey: string): string {
@@ -872,12 +927,7 @@ ${sanitizeTerminalOutput(summaryText)}
       ledger.append("write_result", "started", { repo, sha7 });
       if (onToolStart) await onToolStart("migrator_write_result");
 
-      const dateStr = new Date().toISOString().slice(0, 10);
-      const sanitizedRepo = repo.replace(/[^a-zA-Z0-9._-]/g, "-");
-      const outDir = path.join(runsDir, dateStr);
-      fs.mkdirSync(outDir, { recursive: true });
-
-      const outFile = path.join(outDir, `migration-${sanitizedRepo}-${sha7}.json`);
+      const outFile = migrationResultPath(runsDir, repo, sha7);
 
       const tirionText = (text: unknown): string | undefined =>
         typeof text === "string" && text ? sanitizeTerminalOutput(text) : undefined;
@@ -1077,6 +1127,18 @@ export async function runMigratorWorkflow({
         reused: true
       };
     }
+  }
+
+  if (unusableReason(diagData.diagnosis)) {
+    const stopped = stopWithoutEvidence(diagData, runsDir, ledger);
+    return {
+      runKey: actualRunKey,
+      status: "succeeded" as const,
+      result: stopped.result,
+      outFile: stopped.outFile,
+      error: undefined,
+      reused: false
+    };
   }
 
   const actualSandboxRunner: SandboxRunner = sandboxRunner ?? new DockerSandboxRunner();

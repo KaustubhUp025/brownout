@@ -16,7 +16,7 @@ import { GhCliClient } from "./github/gh.js";
 import { ScoredJob } from "./scout/scoreRisk.js";
 import { CheckpointStore } from "./store/checkpointStore.js";
 import { resolveInside } from "./util/safePath.js";
-import { sanitizeTerminalOutput } from "./util/sanitize.js";
+import { sanitizeLines, sanitizeTerminalOutput } from "./util/sanitize.js";
 
 function parseArgs(args: string[]) {
   const command = args[0];
@@ -127,7 +127,7 @@ function printDiagnoserTable(diagnoses: Diagnosis[]) {
 
   for (const diag of diagnoses) {
     if (diag.markdownSummary) {
-      console.log(sanitizeTerminalOutput(diag.markdownSummary));
+      console.log(sanitizeLines(diag.markdownSummary));
       console.log();
     }
   }

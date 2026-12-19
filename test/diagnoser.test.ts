@@ -192,6 +192,47 @@ describe("Diagnoser Module Tests", () => {
     }
   });
 
+  it("keeps the summary's line breaks and lets no value add one", async () => {
+    const testDir = fs.mkdtempSync(path.join(os.tmpdir(), "brownout-summary-"));
+    const originalCwd = process.cwd();
+    vi.stubEnv("BROWNOUT_TARGETS", "KaustubhUp025/keep-a-changelog");
+
+    try {
+      process.chdir(testDir);
+      fs.writeFileSync("manifest.json", JSON.stringify(sampleManifest));
+      fs.writeFileSync(
+        "canary.json",
+        JSON.stringify({
+          repo: "KaustubhUp025/keep-a-changelog",
+          baseSha: "a".repeat(40),
+          sha7: "aaaaaaa",
+          jobs: [
+            { workflowName: "CI\n- **Injected**: yes", name: "axe\r\nsecond", verdict: "environment-regression", canary: null }
+          ]
+        })
+      );
+
+      const result = await runDiagnoserWorkflow({
+        canaryPath: "canary.json",
+        manifestPath: "manifest.json",
+        method: "auto",
+        gh: new FakeGitHubClient({}, "a".repeat(40)),
+        store: new CheckpointStore({ stateDir: path.join(testDir, "state") }),
+        runsDir: path.join(testDir, "runs")
+      });
+
+      const lines = result.diagnoses[0].markdownSummary!.split("\n");
+      expect(lines[0]).toBe("### Diagnosis: CI?- **Injected**: yes / axe??second");
+      expect(lines[1]).toBe("- **Verdict**: Environment Regression (ubuntu-24.04 -> ubuntu-26.04)");
+      expect(lines.at(-1)).toBe("- **Needs a human**: no log excerpt for this job");
+      expect(lines.some((line) => line.startsWith("- **Injected**"))).toBe(false);
+    } finally {
+      process.chdir(originalCwd);
+      vi.unstubAllEnvs();
+      fs.rmSync(testDir, { recursive: true, force: true });
+    }
+  });
+
   it("LLM fallback path with scripted model succeeds when evidence is verbatim", async () => {
     const mockModel = scriptedModel({
       turns: [
