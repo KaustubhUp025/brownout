@@ -115,9 +115,17 @@ async function runWithFakeModel(
       env: { NO_PROXY: fakeName }
     });
     const imageIndex = args.indexOf(IMAGE_NAME);
-    const script =
-      `printf '\\n[provider_profiles.anthropic]\\nbase_url = "http://${fakeName}:${FAKE_PORT}"\\n' ` +
-      `>> "$TIRION_HOME/config/user-settings.toml" && exec "$@"`;
+    // The entrypoint's `tirion auth set --local` has already written the provider profile to the
+    // workspace's local settings, which replaces the whole profile from the user settings.
+    const fakeUrl = `http://${fakeName}:${FAKE_PORT}`;
+    const settings = `"$TIRION_HOME"/workspaces/*/config/local-settings.toml`;
+    const script = [
+      `sed -i '/^\\[provider_profiles\\.anthropic\\]$/a base_url = "${fakeUrl}"' ${settings}`,
+      // Never start Tirion without the fake address: it would call the real API.
+      `grep -qF '${fakeUrl}' ${settings} || ` +
+        `{ echo 'e2e: fake model address ${fakeUrl} is not in local-settings.toml; not starting Tirion' >&2; exit 1; }`,
+      `exec "$@"`
+    ].join("\n");
     const wrapped = [
       args[0],
       "--name",
