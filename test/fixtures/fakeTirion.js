@@ -54,6 +54,12 @@ async function main() {
     process.exit(75);
   }
 
+  if (mode === "exit-1") {
+    console.error("Fatal agent error in fakeTirion");
+    console.log(JSON.stringify({ exit_code: 1, exit_classification: "failed" }));
+    process.exit(1);
+  }
+
   if (mode === "exit-75-once") {
     const lockFile = path.join(testStateDir, ".fake_tirion_75_used");
     if (!fs.existsSync(lockFile)) {

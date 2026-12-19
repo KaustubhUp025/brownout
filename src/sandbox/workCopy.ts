@@ -110,20 +110,34 @@ export async function prepareWorkCopy(options: PrepareWorkCopyOptions): Promise<
     }
   }
 
-  const { stdout: tarBuf } = await execFileAsync("git", ["archive", "--format=tar", baseCommit], {
-    cwd: cleanDirGit,
-    encoding: "buffer"
-  });
+  fs.mkdirSync(targetDir, { recursive: true });
+  const tempArchiveFile = path.join(targetDir, `archive-${Date.now()}-${Math.random().toString(36).substring(2)}.tar`);
 
-  fs.rmSync(snapshotDir, { recursive: true, force: true });
-  fs.rmSync(workDir, { recursive: true, force: true });
+  try {
+    await execFileAsync("git", ["archive", "--format=tar", `--output=${tempArchiveFile.replace(/\\/g, "/")}`, baseCommit], {
+      cwd: cleanDirGit
+    });
 
-  extractTarBuffer(tarBuf, snapshotDir);
-  extractTarBuffer(tarBuf, workDir);
+    const tarBuf = fs.readFileSync(tempArchiveFile);
 
-  ledger?.append("work_copy", "prepared", { targetDir, baseSha });
+    fs.rmSync(snapshotDir, { recursive: true, force: true });
+    fs.rmSync(workDir, { recursive: true, force: true });
 
-  return { snapshotDir, workDir };
+    extractTarBuffer(tarBuf, snapshotDir);
+    extractTarBuffer(tarBuf, workDir);
+
+    ledger?.append("work_copy", "prepared", { targetDir, baseSha });
+
+    return { snapshotDir, workDir };
+  } finally {
+    if (fs.existsSync(tempArchiveFile)) {
+      try {
+        fs.unlinkSync(tempArchiveFile);
+      } catch {
+        // ignore failure if unlinking
+      }
+    }
+  }
 }
 
 export function copyDirectory(src: string, dest: string): void {

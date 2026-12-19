@@ -4,6 +4,7 @@ export class FakeLockfileRegenerator implements LockfileRegenerator {
   private lockfileContent: string;
   private shouldFail: boolean;
   private failMessage: string;
+  public lastOptions?: LockfileRegeneratorOptions;
 
   constructor(
     lockfileContent = JSON.stringify({
@@ -20,7 +21,8 @@ export class FakeLockfileRegenerator implements LockfileRegenerator {
     this.failMessage = failMessage;
   }
 
-  async regenerate(_options: LockfileRegeneratorOptions): Promise<string> {
+  async regenerate(options: LockfileRegeneratorOptions): Promise<string> {
+    this.lastOptions = options;
     if (this.shouldFail) {
       throw new Error(this.failMessage);
     }

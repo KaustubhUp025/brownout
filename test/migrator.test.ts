@@ -56,8 +56,11 @@ async function setupTestGitRepo(dir: string): Promise<{ remoteUrl: string; baseS
   const { stdout: shaOut } = await execFileAsync("git", ["rev-parse", "HEAD"], { cwd: initDir });
   const baseSha = shaOut.trim();
 
-  fs.cpSync(path.join(initDir, ".git"), bareDir, { recursive: true });
-  fs.writeFileSync(path.join(bareDir, "config"), "[core]\n\trepositoryformatversion = 0\n\tfilemode = false\n\tbare = true\n", "utf8");
+  const initGit = path.join(initDir, ".git");
+  fs.cpSync(path.join(initGit, "objects"), path.join(bareDir, "objects"), { recursive: true });
+  fs.mkdirSync(path.join(bareDir, "refs", "heads"), { recursive: true });
+  fs.writeFileSync(path.join(bareDir, "refs", "heads", "main"), `${baseSha}\n`, "utf8");
+  fs.writeFileSync(path.join(bareDir, "HEAD"), "ref: refs/heads/main\n", "utf8");
 
   return { remoteUrl: bareDir, baseSha };
 }

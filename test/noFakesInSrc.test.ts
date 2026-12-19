@@ -43,4 +43,31 @@ describe("src/ no test environment variables check", () => {
 
     expect(matches).toEqual([]);
   });
+
+  it("src/ never writes to git internals (writeFileSync or cpSync lines mentioning refs or objects)", () => {
+    const srcDir = path.resolve("src");
+    const tsFiles = getAllTsFiles(srcDir);
+    const matches: Array<{ file: string; line: number; match: string }> = [];
+
+    for (const file of tsFiles) {
+      const relPath = path.relative(process.cwd(), file).replace(/\\/g, "/");
+      const content = fs.readFileSync(file, "utf8");
+      const lines = content.split(/\r?\n/);
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        if (
+          (line.includes("writeFileSync") || line.includes("cpSync")) &&
+          (line.includes("refs") || line.includes("objects"))
+        ) {
+          matches.push({
+            file: relPath,
+            line: i + 1,
+            match: line.trim()
+          });
+        }
+      }
+    }
+
+    expect(matches).toEqual([]);
+  });
 });

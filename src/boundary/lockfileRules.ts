@@ -26,6 +26,7 @@ export function levenshteinDistance(a: string, b: string): number {
 
 export interface LockfileRegeneratorOptions {
   approvedPkgStr: string;
+  baseLockfileStr?: string;
   allowTestRegistry?: boolean;
 }
 
@@ -44,7 +45,7 @@ export class DockerLockfileRegenerator implements LockfileRegenerator {
     if (!(await isDockerAvailable())) {
       throw new Error("sandbox.unavailable: Docker is required to regenerate package-lock.json, but Docker daemon is unavailable.");
     }
-    const { approvedPkgStr } = options;
+    const { approvedPkgStr, baseLockfileStr } = options;
     const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "brownout-lock-"));
 
     try {
@@ -55,9 +56,16 @@ export class DockerLockfileRegenerator implements LockfileRegenerator {
         fs.constants.O_EXCL |
         (process.platform === "win32" ? 0 : fs.constants.O_NOFOLLOW);
 
-      const fd = fs.openSync(tempPkgPath, openFlags, 0o600);
-      fs.writeFileSync(fd, approvedPkgStr, "utf8");
-      fs.closeSync(fd);
+      const fdPkg = fs.openSync(tempPkgPath, openFlags, 0o600);
+      fs.writeFileSync(fdPkg, approvedPkgStr, "utf8");
+      fs.closeSync(fdPkg);
+
+      if (baseLockfileStr) {
+        const tempLockPath = path.join(tempDir, "package-lock.json");
+        const fdLock = fs.openSync(tempLockPath, openFlags, 0o600);
+        fs.writeFileSync(fdLock, baseLockfileStr, "utf8");
+        fs.closeSync(fdLock);
+      }
 
       const dockerArgs = this.runner.buildDockerArgs({
         mode: "lockfile",
@@ -98,6 +106,7 @@ export class DockerLockfileRegenerator implements LockfileRegenerator {
 export interface RegenerateLockfileOptions {
   workDir?: string;
   approvedPkgStr?: string;
+  baseLockfileStr?: string;
   allowTestRegistry?: boolean;
   regenerator?: LockfileRegenerator;
 }
@@ -105,7 +114,7 @@ export interface RegenerateLockfileOptions {
 export async function regenerateLockfile(
   options: RegenerateLockfileOptions
 ): Promise<string> {
-  const { workDir, approvedPkgStr, regenerator } = options;
+  const { workDir, approvedPkgStr, baseLockfileStr, regenerator } = options;
 
   let pkgContent = approvedPkgStr;
   if (pkgContent === undefined && workDir) {
@@ -122,6 +131,7 @@ export async function regenerateLockfile(
   const activeRegenerator = regenerator ?? new DockerLockfileRegenerator();
   return activeRegenerator.regenerate({
     approvedPkgStr: pkgContent,
+    baseLockfileStr,
     allowTestRegistry: options.allowTestRegistry
   });
 }

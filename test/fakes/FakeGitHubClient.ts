@@ -1,3 +1,7 @@
+import fs from "node:fs";
+import path from "node:path";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import {
   GitHubClient,
   GitRef,
@@ -9,6 +13,8 @@ import {
   JobStep,
   WorkflowFile
 } from "../../src/github/gh.js";
+
+const execFileAsync = promisify(execFile);
 
 export class FakeGitHubClient implements GitHubClient {
   public files: Map<string, string> = new Map();
@@ -108,7 +114,24 @@ export class FakeGitHubClient implements GitHubClient {
 
   public async getRef(repo: string, ref: string): Promise<GitRef | null> {
     const cleanRef = ref.startsWith("refs/") ? ref : ref.startsWith("heads/") ? `refs/${ref}` : `refs/heads/${ref}`;
-    return this.refs.get(cleanRef) ?? null;
+    if (this.refs.has(cleanRef)) {
+      return this.refs.get(cleanRef)!;
+    }
+
+    const localRepoPath = repo.startsWith("file://") ? repo.replace(/^file:\/\//, "").replace(/^\/([a-zA-Z]:)/, "$1") : repo;
+    if (fs.existsSync(localRepoPath)) {
+      try {
+        const { stdout } = await execFileAsync("git", ["rev-parse", "--verify", cleanRef], { cwd: localRepoPath.replace(/\\/g, "/"), env: process.env });
+        const sha = stdout.trim();
+        if (sha && /^[0-9a-f]{40}$/i.test(sha)) {
+          return { ref: cleanRef, object: { sha, type: "commit" } };
+        }
+      } catch {
+        // ignore
+      }
+    }
+
+    return null;
   }
 
   public async createRef(repo: string, ref: string, sha: string): Promise<GitRef> {

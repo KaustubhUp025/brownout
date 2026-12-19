@@ -114,6 +114,7 @@ export async function checkBoundary(
     try {
       regeneratedLockfile = await regenerateLockfile({
         approvedPkgStr,
+        baseLockfileStr,
         allowTestRegistry,
         regenerator: lockfileRegenerator
       });

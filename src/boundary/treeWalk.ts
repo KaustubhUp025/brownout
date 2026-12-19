@@ -8,15 +8,38 @@ export interface TreeWalkResult {
   changeSet: ChangeSet;
 }
 
-function getAllFiles(dir: string, baseDir = dir): string[] {
+function hasSnapshotEntry(snapshotDir: string, relPath: string): boolean {
+  try {
+    fs.lstatSync(path.join(snapshotDir, relPath));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function getAllFiles(dir: string, baseDir = dir, snapshotDir?: string): string[] {
   let results: string[] = [];
   if (!fs.existsSync(dir)) return results;
   const list = fs.readdirSync(dir, { withFileTypes: true });
   for (const item of list) {
     const fullPath = path.join(dir, item.name);
     const relPath = path.relative(baseDir, fullPath).replace(/\\/g, "/");
+
+    if (dir === baseDir && snapshotDir && (item.name === "node_modules" || item.name === ".tirion")) {
+      try {
+        const lstat = fs.lstatSync(fullPath);
+        if (lstat.isDirectory() && !lstat.isSymbolicLink()) {
+          if (!hasSnapshotEntry(snapshotDir, item.name)) {
+            continue;
+          }
+        }
+      } catch {
+        // ignore
+      }
+    }
+
     if (item.isDirectory()) {
-      results = results.concat(getAllFiles(fullPath, baseDir));
+      results = results.concat(getAllFiles(fullPath, baseDir, snapshotDir));
     } else {
       results.push(relPath);
     }
@@ -30,8 +53,8 @@ export function walkAndDiffTrees(snapshotDir: string, workDir: string): TreeWalk
   const modified: Record<string, string> = {};
   const deleted: string[] = [];
 
-  const workFiles = getAllFiles(workDir);
-  const snapshotFiles = new Set(getAllFiles(snapshotDir));
+  const workFiles = getAllFiles(workDir, workDir, snapshotDir);
+  const snapshotFiles = new Set(getAllFiles(snapshotDir, snapshotDir));
 
   for (const relFile of workFiles) {
     const workAbs = resolveInside(workDir, relFile);
@@ -55,10 +78,6 @@ export function walkAndDiffTrees(snapshotDir: string, workDir: string): TreeWalk
     }
 
     if (!lstat.isFile()) continue;
-
-    if (lstat.size > 1024 * 1024) {
-      violations.push(`File '${relFile}' exceeds 1MB size limit (${lstat.size} bytes).`);
-    }
 
     const snapAbs = snapshotFiles.has(relFile) ? resolveInside(snapshotDir, relFile) : null;
     let snapLstat: fs.Stats | null = null;
@@ -89,23 +108,33 @@ export function walkAndDiffTrees(snapshotDir: string, workDir: string): TreeWalk
       continue;
     }
 
-    if (buf.includes(0)) {
-      violations.push(`Binary content (NUL byte) detected in '${relFile}'.`);
-    }
-
-    const content = buf.toString("utf8");
-
-    if (!snapshotFiles.has(relFile)) {
-      added[relFile] = content;
-    } else if (snapAbs && snapLstat?.isFile()) {
-      let snapBuf: Buffer;
+    let isByteIdentical = false;
+    if (snapAbs && snapLstat?.isFile()) {
       try {
-        snapBuf = safeReadFileBuffer(snapAbs);
+        const snapBuf = safeReadFileBuffer(snapAbs);
+        if (buf.equals(snapBuf)) {
+          isByteIdentical = true;
+        }
       } catch (err: any) {
         violations.push(`Failed to read snapshot file '${relFile}': ${err?.message ?? String(err)}`);
         continue;
       }
-      if (!buf.equals(snapBuf)) {
+    }
+
+    if (!isByteIdentical) {
+      if (lstat.size > 1024 * 1024) {
+        violations.push(`File '${relFile}' exceeds 1MB size limit (${lstat.size} bytes).`);
+      }
+
+      if (buf.includes(0)) {
+        violations.push(`Binary content (NUL byte) detected in '${relFile}'.`);
+      }
+
+      const content = buf.toString("utf8");
+
+      if (!snapshotFiles.has(relFile)) {
+        added[relFile] = content;
+      } else {
         modified[relFile] = content;
       }
     }

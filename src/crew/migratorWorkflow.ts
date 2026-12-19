@@ -418,6 +418,20 @@ export function createMigratorTools({
           runner: sandboxRunner
         });
 
+        const assertTirionSuccess = (res: TirionRunResult) => {
+          if (res.exitCode !== 0) {
+            const sanitizedStderr = sanitizeTerminalOutput(res.stderr).slice(0, 500);
+            ledger.append("run_tirion", "failed", {
+              exitCode: res.exitCode,
+              classification: res.exitClassification,
+              stderr: sanitizedStderr
+            });
+            throw new Error(`Tirion subagent failed with exit code ${res.exitCode}: ${sanitizedStderr}`);
+          }
+        };
+
+        assertTirionSuccess(tirionRes);
+
         let boundaryRes = await checkBoundary({
           snapshotDir,
           workDir,
@@ -450,6 +464,8 @@ export function createMigratorTools({
             ledger,
             runner: sandboxRunner
           });
+
+          assertTirionSuccess(tirionRes);
 
           boundaryRes = await checkBoundary({
             snapshotDir,
@@ -667,38 +683,39 @@ export function createMigratorTools({
         assertRepoAllowed(repo, ledger);
       }
 
-      const remoteRef = await gh.getRef(repo, branchName);
-      if (remoteRef) {
-        const { stdout: headShaOut } = await execFileAsync("git", ["rev-parse", "HEAD"], { cwd: cleanDirGit });
-        const localHead = headShaOut.trim();
+      let localHead = "";
+      try {
+        const { stdout: headShaOut } = await execFileAsync("git", ["rev-parse", "HEAD"], { cwd: cleanDirGit, env: process.env });
+        localHead = headShaOut.trim();
+      } catch (err: unknown) {
+        const sanitizedErr = sanitizeTerminalOutput(String(err));
+        ledger.append("push_branch", "failed", { error: sanitizedErr, reason: "git rev-parse HEAD failed after commit" });
+        throw new Error(`push_branch failed: git rev-parse HEAD failed after commit: ${sanitizedErr}`);
+      }
 
-        if (remoteRef.object.sha === localHead) {
-          ledger.append("resume.reused", "branch_reused", { branchName, sha: remoteRef.object.sha });
-          return { pushedSha: remoteRef.object.sha, reused: true } as unknown as JsonObject;
-        }
+      const remoteRef = await gh.getRef(repo, branchName);
+      if (remoteRef && remoteRef.object.sha === localHead) {
+        ledger.append("resume.reused", "branch_reused", { branchName, sha: remoteRef.object.sha });
+        return { pushedSha: remoteRef.object.sha, reused: true } as unknown as JsonObject;
       }
 
       try {
         await execFileAsync("git", ["push", "--no-verify", "-u", "origin", branchName], { cwd: cleanDirGit });
-      } catch (err: unknown) {
-        try {
-          await execFileAsync("git", ["push", "--no-verify", "origin", branchName], { cwd: cleanDirGit });
-        } catch {
-          // ignore if testing without real git remote
-        }
+      } catch (err: any) {
+        const sanitizedStderr = sanitizeTerminalOutput(err?.stderr || err?.stdout || err?.message || String(err)).slice(0, 500);
+        ledger.append("push_branch", "failed", { stderr: sanitizedStderr });
+        throw new Error(`push_branch failed: ${sanitizedStderr}`);
       }
 
-      let pushedSha = "";
-      try {
-        const { stdout: headShaOut } = await execFileAsync("git", ["rev-parse", "HEAD"], { cwd: cleanDirGit });
-        pushedSha = headShaOut.trim();
-      } catch (err: unknown) {
-        ledger.append("push_branch", "failed", { error: String(err), reason: "git rev-parse HEAD failed after commit" });
-        throw new Error(`push_branch failed: git rev-parse HEAD failed after commit: ${String(err)}`);
+      const pushedRef = await gh.getRef(repo, branchName);
+      if (!pushedRef || pushedRef.object.sha !== localHead) {
+        const errorMsg = `Remote branch ref SHA (${pushedRef?.object?.sha ?? "none"}) does not match local HEAD (${localHead})`;
+        ledger.append("push_branch", "failed", { error: errorMsg });
+        throw new Error(`push_branch failed: ${errorMsg}`);
       }
 
-      ledger.append("push_branch", "completed", { branchName, pushedSha });
-      return { pushedSha, reused: false } as unknown as JsonObject;
+      ledger.append("push_branch", "completed", { branchName, pushedSha: localHead });
+      return { pushedSha: localHead, reused: false } as unknown as JsonObject;
     }
   });
 

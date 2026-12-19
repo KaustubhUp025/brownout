@@ -82,8 +82,12 @@ export async function prepareWorkspace(
       fs.mkdirSync(cleanDir, { recursive: true });
       const srcGit = fs.existsSync(path.join(repo, ".git")) ? path.join(repo, ".git") : repo;
       fs.cpSync(srcGit, path.join(cleanDir, ".git"), { recursive: true });
+      const repoUrl = repo.replace(/\\/g, "/");
       await execFileAsync("git", ["config", "--local", "core.bare", "false"], { cwd: cleanDirGit }).catch((err: unknown) => {
         ledger?.append("workspace.git_config_error", "warn", { error: String(err) });
+      });
+      await execFileAsync("git", ["remote", "set-url", "origin", repoUrl], { cwd: cleanDirGit }).catch(async () => {
+        await execFileAsync("git", ["remote", "add", "origin", repoUrl], { cwd: cleanDirGit }).catch(() => {});
       });
       try {
         await execFileAsync("git", ["checkout", "-B", branchName, baseSha], { cwd: cleanDirGit });
