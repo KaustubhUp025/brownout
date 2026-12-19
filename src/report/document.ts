@@ -38,12 +38,25 @@ export function verdictOf(result: TargetResult): string | undefined {
   return result.stages.guard?.data?.verdict;
 }
 
+/** For a result without a Merge Guard verdict: what keeps it from counting as "no regression". */
+function unguardedNote({ repo, stages }: TargetResult): string | undefined {
+  const canary = stages.canary?.data;
+  // null is an unreadable file, which `problems` reports already.
+  if (canary === null) return undefined;
+  if (!canary) return `the canary result for ${repo} is not recorded`;
+  const regressed = (canary.jobs ?? []).filter((j: any) => j.verdict === "environment-regression").length;
+  if (regressed === 0) return undefined;
+  const fix = stages.migrate?.data?.prUrl ? "its fix pull request was not checked to the end" : "there is no fix";
+  return `${regressed} job(s) regressed in ${repo} and ${fix}`;
+}
+
 export function attentionLine(facts: ReportFacts): string {
   const notes: string[] = [];
   if (facts.problems.length > 0) notes.push("the ledger of this night is incomplete");
   for (const result of facts.results) {
-    const note = VERDICT_NOTES[verdictOf(result) ?? ""];
-    if (note) notes.push(note(result.repo));
+    const verdictNote = VERDICT_NOTES[verdictOf(result) ?? ""];
+    const note = verdictNote ? verdictNote(result.repo) : unguardedNote(result);
+    if (note) notes.push(note);
   }
   if (facts.needsHuman) notes.push("a human is needed");
   if (facts.stageFailures > 0) notes.push(`${facts.stageFailures} stage failure(s)`);

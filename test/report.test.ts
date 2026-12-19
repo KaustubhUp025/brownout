@@ -77,6 +77,48 @@ describe("report", () => {
     expect(markdown).toContain("Merge Guard: no verdict recorded");
   });
 
+  /** A finished night of one target, with the given result file for each stage. */
+  function reportOf(results: Record<string, object>) {
+    const runs = path.join(dir, "runs", "2026-12-20");
+    fs.mkdirSync(runs, { recursive: true });
+    const stages = Object.entries(results).map(([stage, data]) => {
+      fs.writeFileSync(path.join(runs, `${stage}.json`), JSON.stringify(data), "utf8");
+      return entry("stage.completed", { repo: "o/r", baseSha: "a".repeat(40), stage, resultFile: `${stage}.json` });
+    });
+    return report([entry("night.started"), ...stages, entry("night.finished")]);
+  }
+
+  const canaryOf = (verdict: string) => ({ jobs: [{ workflowName: "CI", name: "axe", verdict }] });
+  const firstLine = (markdown: string) => markdown.split("\n")[0];
+
+  it("says on the first line that a regression has no forward fix", async () => {
+    const { facts, markdown } = await reportOf({
+      canary: canaryOf("environment-regression"),
+      migrate: { outcome: "no-change", reason: "no released version supports the image" }
+    });
+
+    const line = "Needs your attention: 1 job(s) regressed in o/r and there is no fix.";
+    expect(firstLine(markdown)).toBe(line);
+    expect(slackSummary(facts)).toContain("job(s) regressed in o/r and there is no fix");
+  });
+
+  it("says on the first line that a fix without a verdict was not checked to the end", async () => {
+    const { markdown } = await reportOf({
+      canary: canaryOf("environment-regression"),
+      migrate: { outcome: "done", prUrl: "https://github.com/o/r/pull/7", prNumber: 7 }
+    });
+
+    expect(firstLine(markdown)).toBe(
+      "Needs your attention: 1 job(s) regressed in o/r and its fix pull request was not checked to the end."
+    );
+  });
+
+  it("says that nothing needs attention after a night with no regression", async () => {
+    const { markdown } = await reportOf({ canary: canaryOf("pass") });
+
+    expect(firstLine(markdown)).toBe("Nothing needs your attention.");
+  });
+
   it("reads the result files of a night although its ledger hides their folder", async () => {
     const night = await startNight(dir, newWorld());
     const made = await createReport({ nightId: night.nightId, runsDir: path.join(dir, "runs") });
