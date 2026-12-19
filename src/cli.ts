@@ -15,6 +15,7 @@ import { resumeScoutWorkflow, runScoutWorkflow } from "./crew/scoutWorkflow.js";
 import { GhCliClient } from "./github/gh.js";
 import { ScoredJob } from "./scout/scoreRisk.js";
 import { CheckpointStore } from "./store/checkpointStore.js";
+import { runNightCommand, runReportCommand } from "./night/commands.js";
 import { resolveInside } from "./util/safePath.js";
 import { sanitizeLines, sanitizeTerminalOutput } from "./util/sanitize.js";
 
@@ -486,6 +487,10 @@ export async function main() {
       console.error(`Guard failed: ${sanitizeTerminalOutput(msg)}`);
       process.exit(1);
     }
+  } else if (command === "night") {
+    await runNightCommand(options, { gh, store, runsDir });
+  } else if (command === "report") {
+    await runReportCommand(options, runsDir);
   } else {
     console.log("Usage:");
     console.log("  brownout scout --repo <owner/name> [--ref main] [--manifest <file>]");
@@ -495,6 +500,8 @@ export async function main() {
     console.log("  brownout verify --migration <file> [--from <label>] [--poll-seconds 30] [--timeout-minutes 90] [--gate-timeout-minutes 20]");
     console.log("  brownout guard --verification <file> --migration <file> --canary <file> [--comment]");
     console.log("  brownout resume --run <runId>");
+    console.log("  brownout night [--hours 7] [--interval-minutes 30] [--max-usd 1.00] [--from <label>] [--to ubuntu-26.04] [--new] [--slack]");
+    console.log("  brownout report --night <id> [--slack]");
     process.exit(command ? 1 : 0);
   }
 }

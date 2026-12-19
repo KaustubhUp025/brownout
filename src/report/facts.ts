@@ -1,0 +1,247 @@
+// Everything a report may say, collected from a night's ledger and the result files it names.
+// A value that is not there stays absent; nothing is filled in.
+import fs from "node:fs";
+import { NightCost, nightCost } from "../night/cost.js";
+import { LedgerContents, NightRecord } from "../night/journal.js";
+import { STAGES, StageName } from "../night/types.js";
+import { resolveInputFile } from "../util/safePath.js";
+import { safeText } from "../util/redact.js";
+
+export const GAP_MS = 10 * 60_000;
+
+export interface StageEntry {
+  detail: string;
+  reused: boolean;
+  producedAt?: string;
+  file?: string;
+  /** Parsed result file; null when the file is missing or unreadable. */
+  data?: Record<string, any> | null;
+}
+
+export interface TargetResult {
+  repo: string;
+  baseSha: string;
+  stages: Partial<Record<StageName, StageEntry>>;
+}
+
+export interface Gap {
+  from: string;
+  to: string;
+}
+
+export interface ReportFacts {
+  nightId: string;
+  /** Why the ledger cannot be taken as complete. */
+  problems: string[];
+  startedAt?: string;
+  finishedAt?: string;
+  lastEventAt?: string;
+  maxUsd?: number;
+  aliveMs: number;
+  heartbeats: number;
+  gaps: Gap[];
+  resumes: number;
+  workCycles: number;
+  unchangedCycles: number;
+  failedCycles: number;
+  results: TargetResult[];
+  wrong: string[];
+  stageFailures: number;
+  needsHuman: boolean;
+  budgetReached: boolean;
+  cost: NightCost;
+  notCovered: string[];
+}
+
+function readResult(file: string): Record<string, any> | null {
+  try {
+    const data = JSON.parse(fs.readFileSync(resolveInputFile(file), "utf8"));
+    return data && typeof data === "object" ? data : null;
+  } catch {
+    return null;
+  }
+}
+
+function lifeSigns(records: NightRecord[]) {
+  const beats = records.filter((r) => r.step === "night" && r.event === "heartbeat");
+  const gaps: Gap[] = [];
+  let aliveMs = 0;
+  for (let i = 1; i < beats.length; i++) {
+    const delta = Date.parse(beats[i].ts) - Date.parse(beats[i - 1].ts);
+    if (delta > GAP_MS) gaps.push({ from: beats[i - 1].ts, to: beats[i].ts });
+    else if (beats[i].data.session === beats[i - 1].data.session) aliveMs += delta;
+  }
+  return { aliveMs, gaps, heartbeats: beats.length };
+}
+
+function stageEntry(data: Record<string, any>): StageEntry {
+  return {
+    detail: String(data.detail ?? ""),
+    reused: data.reused === true,
+    producedAt: data.producedAt,
+    file: data.file,
+    data: data.file ? readResult(String(data.file)) : undefined
+  };
+}
+
+/** Latest result per target and base SHA. A stage that starts again drops its result and the later ones. */
+function stageResults(records: NightRecord[]) {
+  const results = new Map<string, TargetResult>();
+  const open = new Map<string, string>();
+  for (const { step, event, data } of records) {
+    if (step !== "night") continue;
+    const stageKey = `${data.repo} ${data.stage}`;
+    if (event === "stage.failed") open.delete(stageKey);
+    if (event === "migrate.not_repeated") open.delete(`${data.repo} migrate`);
+    if (event !== "stage.started" && event !== "stage.completed") continue;
+    const key = `${data.repo}@${data.baseSha}`;
+    const result: TargetResult = results.get(key) ?? { repo: data.repo, baseSha: data.baseSha, stages: {} };
+    results.set(key, result);
+    if (event === "stage.started") {
+      for (const later of STAGES.slice(STAGES.indexOf(data.stage))) delete result.stages[later];
+      open.set(stageKey, `The ${data.stage} stage of ${data.repo} started and has no recorded end.`);
+    } else {
+      result.stages[data.stage as StageName] = stageEntry(data);
+      open.delete(stageKey);
+    }
+  }
+  return { results: Array.from(results.values()), unended: Array.from(open.values()) };
+}
+
+const PROBLEM_EVENTS = new Set(["failed", "rejected", "refused", "attempt_failed", "needs_human", "boundary_failed"]);
+
+function reasonOf(data: Record<string, any>): string {
+  const violations = Array.isArray(data.violations) ? data.violations.join("; ") : undefined;
+  return safeText(data.reason ?? data.error ?? data.stderr ?? violations ?? JSON.stringify(data), 300);
+}
+
+const money = (value: unknown) => `$${Number(value).toFixed(4)}`;
+
+const NIGHT_PROBLEMS: Record<string, (data: Record<string, any>) => string | undefined> = {
+  "stage.failed": (d) => `Stage ${d.stage} of ${d.repo} failed: ${d.reason}`,
+  "migrate.not_repeated": (d) => `needs-human: migration of ${d.repo}: ${d.reason}`,
+  "stage.completed": (d) => (d.needsHuman ? `needs-human: ${d.stage} of ${d.repo}: ${d.detail}` : undefined),
+  "budget.reached": (d) =>
+    `Budget stop for ${d.repo}: ${d.skipped} skipped (recorded ${money(d.recordedUsd)}, counted ${money(d.countedUsd)}, limit ${money(d.maxUsd)})`,
+  "slack.failed": (d) => `The Slack post failed: ${d.reason}`,
+  "night.interrupted": (d) => `The night was interrupted (${d.reason})`
+};
+
+/** The line for a ledger entry that reports something going wrong, from the night or from inside a stage. */
+function problemLine({ step, event, data, ts, runId }: NightRecord): string | undefined {
+  if (step === "night") {
+    const line = NIGHT_PROBLEMS[event]?.(data);
+    return line && `${line} [${ts}]`;
+  }
+  if (step === "omega") return undefined;
+  if (step === "tirion.finished" && data.exitCode !== 0) {
+    return `The agent run ended with exit code ${data.exitCode} (${runId}) [${ts}]`;
+  }
+  if (step === "log.missing") {
+    return `Missing log: ${data.workflow} / ${data.job} (${runId}) [${ts}]`;
+  }
+  if (!PROBLEM_EVENTS.has(event)) return undefined;
+  return `${step} ${event} (${runId}): ${reasonOf(data)} [${ts}]`;
+}
+
+function skippedStages(records: NightRecord[]): string[] {
+  return records
+    .filter((r) => r.step === "night" && r.event === "stages.skipped")
+    .map((r) => `${r.data.repo}: not run: ${(r.data.stages ?? []).join(", ")}. ${r.data.reason}`);
+}
+
+function uncoveredJobs({ repo, stages }: TargetResult): string[] {
+  const canaryJobs: any[] = stages.canary?.data?.jobs ?? [];
+  const unclear = canaryJobs
+    .filter((j) => j.verdict !== "pass" && j.verdict !== "environment-regression")
+    .map((j) => `${repo}: job ${j.workflowName} / ${j.name} was not judged for a regression (${j.verdict})`);
+  const others: any[] = stages.diagnose?.data?.diagnoses?.slice(1) ?? [];
+  const unmigrated = others.map((d) => `${repo}: the diagnosis for ${d.workflow} / ${d.job} was not migrated on its own`);
+  return [...unclear, ...unmigrated];
+}
+
+/** Things a stage warned about and left out, such as a workflow it could not parse. */
+function stageWarnings(records: NightRecord[]): string[] {
+  return records
+    .filter((r) => r.event === "warning" || r.event === "warn")
+    .map((r) => `${r.step} warning (${r.runId}): ${reasonOf(r.data)}`);
+}
+
+/** The canary moves only jobs on the old label, so a pass of any other job says nothing about the new image. */
+function unmovedJobs({ repo, stages }: TargetResult, from: string | undefined): string[] {
+  const jobs: any[] = stages.scout?.data?.jobs ?? [];
+  return jobs
+    .filter((j) => !["ubuntu-latest", from].includes(String(j.label).toLowerCase()))
+    .map((j) => `${repo}: job ${j.job} runs on ${j.label}, so the canary did not move it to the new image`);
+}
+
+function untouchedTargets(records: NightRecord[]): string[] {
+  const started = records.find((r) => r.step === "night" && r.event === "night.started");
+  const targets: string[] = started?.data.targets ?? [];
+  const seen = new Set(records.filter((r) => r.step === "night").map((r) => r.data.repo));
+  return targets.filter((repo) => !seen.has(repo)).map((repo) => `${repo}: never processed in this night`);
+}
+
+function ledgerProblems(contents: LedgerContents, unended: string[]): string[] {
+  const has = (event: string) => contents.records.some((r) => r.step === "night" && r.event === event);
+  const problems = [...unended];
+  if (!has("night.started")) problems.push("The ledger has no night.started entry.");
+  if (!has("night.finished")) problems.push("The ledger has no night.finished entry.");
+  if (contents.invalidLines.length > 0) {
+    problems.push(`The ledger has invalid lines: ${contents.invalidLines.join(", ")}.`);
+  }
+  return problems;
+}
+
+function missingFiles(results: TargetResult[]): string[] {
+  return results.flatMap((r) =>
+    Object.values(r.stages)
+      .filter((entry) => entry.data === null)
+      .map((entry) => `Result file is missing or unreadable: ${entry.file}`)
+  );
+}
+
+function cycles(records: NightRecord[], outcome: string): number {
+  return records.filter((r) => r.event === "cycle.finished" && r.data.outcome === outcome).length;
+}
+
+export function collectFacts(nightId: string, contents: LedgerContents): ReportFacts {
+  const { records } = contents;
+  const night = (event: string) => records.filter((r) => r.step === "night" && r.event === event);
+  const started = night("night.started")[0];
+  const { results, unended } = stageResults(records);
+  const problems = [...ledgerProblems(contents, unended), ...missingFiles(results)];
+  const guardBlocks = results
+    .filter((r) => r.stages.guard?.data?.verdict === "block")
+    .map((r) => `Rejected fix: the Merge Guard blocked the fix for ${r.repo}`);
+  const wrong = records.map(problemLine).filter((line): line is string => line !== undefined);
+
+  return {
+    nightId,
+    problems,
+    startedAt: started?.ts,
+    finishedAt: night("night.finished")[0]?.ts,
+    lastEventAt: records.at(-1)?.ts,
+    maxUsd: started?.data.maxUsd,
+    ...lifeSigns(records),
+    resumes: night("night.resumed").length,
+    workCycles: cycles(records, "work"),
+    unchangedCycles: cycles(records, "unchanged"),
+    failedCycles: cycles(records, "failed"),
+    results,
+    wrong: [...new Set([...wrong, ...guardBlocks, ...unended])],
+    stageFailures: night("stage.failed").length,
+    needsHuman: night("migrate.not_repeated").length > 0 || night("stage.completed").some((r) => r.data.needsHuman),
+    budgetReached: night("budget.reached").length > 0,
+    cost: nightCost(records),
+    notCovered: [
+      ...new Set([
+        ...skippedStages(records),
+        ...results.flatMap(uncoveredJobs),
+        ...results.flatMap((r) => unmovedJobs(r, started?.data.from)),
+        ...untouchedTargets(records),
+        ...stageWarnings(records)
+      ])
+    ]
+  };
+}

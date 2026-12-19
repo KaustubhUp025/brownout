@@ -79,6 +79,7 @@ export interface CreateDiagnoserToolsOptions {
   store: CheckpointStore;
   provider?: ModelProvider;
   modelSpec?: string;
+  beforeModelCall?: () => boolean;
   onToolStart?: (toolName: string) => void | Promise<void>;
 }
 
@@ -96,6 +97,7 @@ export function createDiagnoserTools({
   store,
   provider,
   modelSpec,
+  beforeModelCall,
   onToolStart
 }: CreateDiagnoserToolsOptions) {
   const loadCanaryResult = tool({
@@ -249,7 +251,8 @@ export function createDiagnoserTools({
             store,
             ledger,
             provider,
-            modelSpec
+            modelSpec,
+            beforeModelCall
           });
           llmMatches[key] = llmResult;
         } else {
@@ -589,6 +592,7 @@ export interface RunDiagnoserWorkflowOptions {
   modelSpec?: string;
   runKey?: string;
   runsDir?: string;
+  beforeModelCall?: () => boolean;
   onToolStart?: (toolName: string) => void | Promise<void>;
 }
 
@@ -602,6 +606,7 @@ export async function runDiagnoserWorkflow({
   modelSpec,
   runKey,
   runsDir = "runs",
+  beforeModelCall,
   onToolStart
 }: RunDiagnoserWorkflowOptions) {
   const resolvedCanaryPath = safeResolvePath(canaryPath);
@@ -614,7 +619,7 @@ export async function runDiagnoserWorkflow({
   const ledger = new Ledger({ runId: actualRunKey, runsDir });
   ledger.append("workflow", "started", { canaryPath, method, manifestPath, repo: canaryResult.repo });
 
-  const toolsList = createDiagnoserTools({ gh, ledger, store, provider, modelSpec, onToolStart });
+  const toolsList = createDiagnoserTools({ gh, ledger, store, provider, modelSpec, beforeModelCall, onToolStart });
   const runner = createWorkflowRunner({ toolsList, store, runKey: actualRunKey, ledger });
   const workflow = buildDiagnoserWorkflow();
 

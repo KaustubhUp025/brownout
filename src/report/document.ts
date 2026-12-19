@@ -1,0 +1,176 @@
+// Turns the facts into blocks of text and links. Escaping happens only in render.ts.
+import { UNKNOWN_COST_USD } from "../night/cost.js";
+import type { ReportFacts, StageEntry, TargetResult } from "./facts.js";
+
+export interface Link {
+  url: unknown;
+  label: unknown;
+}
+
+export type Part = string | Link;
+
+export interface Block {
+  type: "lead" | "warning" | "heading" | "subheading" | "item" | "text";
+  parts: Part[];
+}
+
+const block = (type: Block["type"]) => (...parts: Part[]): Block => ({ type, parts });
+const heading = block("heading");
+const item = block("item");
+const text = block("text");
+
+const value = (v: unknown): string => (v === undefined || v === null || v === "" ? "not recorded" : String(v));
+const link = (label: unknown, url: unknown): Part => (url ? { label, url } : `${value(label)} (no link recorded)`);
+const dollars = (v: number) => `$${v.toFixed(4)}`;
+
+function duration(ms: number): string {
+  const minutes = Math.floor(ms / 60_000);
+  return `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+}
+
+const VERDICT_NOTES: Record<string, (repo: string) => string> = {
+  block: (repo) => `the Merge Guard blocked the fix for ${repo}`,
+  review: (repo) => `the Merge Guard asks you to review the fix for ${repo}`,
+  pass: (repo) => `the fix pull request for ${repo} is waiting for your review`
+};
+
+export function verdictOf(result: TargetResult): string | undefined {
+  return result.stages.guard?.data?.verdict;
+}
+
+export function attentionLine(facts: ReportFacts): string {
+  const notes: string[] = [];
+  if (facts.problems.length > 0) notes.push("the ledger of this night is incomplete");
+  for (const result of facts.results) {
+    const note = VERDICT_NOTES[verdictOf(result) ?? ""];
+    if (note) notes.push(note(result.repo));
+  }
+  if (facts.needsHuman) notes.push("a human is needed");
+  if (facts.stageFailures > 0) notes.push(`${facts.stageFailures} stage failure(s)`);
+  if (facts.budgetReached) notes.push("the budget was reached");
+  if (facts.gaps.length > 0) notes.push(`${facts.gaps.length} gap(s) of more than 10 minutes`);
+  if (notes.length === 0 && facts.wrong.length > 0) notes.push("problems were recorded (see What went wrong)");
+  return notes.length > 0 ? `Needs your attention: ${notes.join("; ")}.` : "Nothing needs your attention.";
+}
+
+function runFacts(facts: ReportFacts): Block[] {
+  const gaps = facts.gaps.map((g) => item(`Gap: no heartbeat from ${g.from} to ${g.to}`));
+  return [
+    heading("Run facts"),
+    item(`Night: ${facts.nightId}`),
+    item(`Start: ${value(facts.startedAt)}`),
+    item(`End: ${value(facts.finishedAt)}`),
+    ...(facts.finishedAt ? [] : [item(`Last recorded event: ${value(facts.lastEventAt)}`)]),
+    item(`Time alive (from ${facts.heartbeats} heartbeats): ${duration(facts.aliveMs)}`),
+    item(`Gaps over 10 minutes: ${facts.gaps.length}`),
+    ...gaps,
+    item(`Resumes: ${facts.resumes}`),
+    item(`Cycles with work: ${facts.workCycles}`),
+    item(`Unchanged cycles: ${facts.unchangedCycles}`),
+    item(`Failed cycles: ${facts.failedCycles}`)
+  ];
+}
+
+function reuseNote(entry: StageEntry | undefined): Block[] {
+  if (!entry?.reused) return [];
+  return [item(`Reused: this result was saved at ${value(entry.producedAt)}, before this night started`)];
+}
+
+function regressions({ stages }: TargetResult): Block[] {
+  const canary = stages.canary;
+  if (!canary?.data) return [item("Regressed jobs: not recorded")];
+  const regressed = (canary.data.jobs ?? []).filter((j: any) => j.verdict === "environment-regression");
+  const rows = regressed.map((j: any) =>
+    item(
+      `Regressed job: ${j.workflowName} / ${j.name}: `,
+      link(`${value(canary.data?.from)} run`, j.control?.url),
+      ", ",
+      link(`${value(canary.data?.to)} run`, j.canary?.url)
+    )
+  );
+  return [...reuseNote(canary), ...(rows.length > 0 ? rows : [item(`Regressed jobs: none. ${canary.detail}`)])];
+}
+
+function causes({ stages }: TargetResult): Block[] {
+  return (stages.diagnose?.data?.diagnoses ?? []).flatMap((d: any) => [
+    item(`Cause for ${d.workflow} / ${d.job}: ${d.component} (${d.kind}), found by ${d.method}, confidence ${d.confidence}`),
+    ...(d.evidence ?? []).slice(0, 5).map((line: string) => item(`Evidence: ${line}`))
+  ]);
+}
+
+function fixPr({ stages }: TargetResult): Block[] {
+  const migration = stages.migrate?.data;
+  if (!migration) return [item("Fix pull request: none recorded")];
+  const pr = migration.prUrl
+    ? item("Fix pull request: ", link(`#${migration.prNumber}`, migration.prUrl))
+    : item(`Fix pull request: none. Outcome ${value(migration.outcome)}: ${value(migration.reason ?? migration.summary)}`);
+  return [pr, ...reuseNote(stages.migrate)];
+}
+
+function jobResults({ stages }: TargetResult): Block[] {
+  const verification = stages.verify?.data;
+  if (!verification) return [item("Job results on both images: not recorded")];
+  const rows = (["old", "new"] as const).flatMap((lane) =>
+    (verification.jobs?.[lane] ?? []).map((job: any) =>
+      item(
+        `${lane === "old" ? verification.from : verification.to}: ${job.workflowName} / ${job.name}: ${value(job.conclusion)} `,
+        link("run", job.url)
+      )
+    )
+  );
+  const gate = verification.gate;
+  return [
+    item(`Verified fix SHA: ${value(verification.fixSha)}`),
+    ...reuseNote(stages.verify),
+    ...rows,
+    item(`SonarQube gate: ${value(gate?.status)} (analysed ${value(gate?.analysedSha)})`)
+  ];
+}
+
+function guardResult({ stages }: TargetResult): Block[] {
+  const record = stages.guard?.data;
+  if (!record) return [item("Merge Guard: no verdict recorded")];
+  const failed = (record.checks ?? []).filter((c: any) => c.status !== "pass");
+  return [
+    item(`Merge Guard: ${value(record.verdict).toUpperCase()}`),
+    ...failed.map((c: any) => item(`Check ${c.id}: ${c.status}: ${c.detail}`))
+  ];
+}
+
+function targetResult(result: TargetResult): Block[] {
+  return [
+    block("subheading")(`${result.repo} at ${value(result.baseSha).slice(0, 7)}`),
+    ...[regressions, causes, fixPr, jobResults, guardResult].flatMap((section) => section(result))
+  ];
+}
+
+function listSection(title: string, lines: string[], empty: string): Block[] {
+  return [heading(title), ...(lines.length > 0 ? lines.map((line) => item(line)) : [text(empty)])];
+}
+
+function costSection({ cost, maxUsd }: ReportFacts): Block[] {
+  return [
+    heading("Cost"),
+    item(`Recorded cost: ${dollars(cost.recordedUsd)}`),
+    item(`Runs with unknown cost: ${cost.unknownRuns}`),
+    item(`Counted against the budget: ${dollars(cost.countedUsd)} (each unknown run as ${dollars(UNKNOWN_COST_USD)})`),
+    item(`Budget: ${maxUsd === undefined ? "not recorded" : dollars(maxUsd)}`),
+    text("The budget is checked before a run starts, so a single attempt can go over the limit.")
+  ];
+}
+
+export function buildDocument(facts: ReportFacts): Block[] {
+  const nothingWrong =
+    facts.problems.length > 0 ? "No problem entry was found, but the ledger is incomplete." : "Nothing was recorded.";
+  const results = facts.results.flatMap(targetResult);
+  return [
+    block("lead")(attentionLine(facts)),
+    ...facts.problems.map((p) => block("warning")(`Incomplete record: ${p}`)),
+    ...runFacts(facts),
+    heading("Result per target"),
+    ...(results.length > 0 ? results : [text("No stage result is recorded.")]),
+    ...listSection("What went wrong", [...facts.wrong], nothingWrong),
+    ...costSection(facts),
+    ...listSection("Not covered", facts.notCovered, "No skipped work is recorded.")
+  ];
+}

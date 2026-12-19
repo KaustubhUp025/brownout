@@ -24,6 +24,12 @@ export interface RunLlmFallbackOptions {
   ledger?: Ledger;
   provider?: ModelProvider;
   modelSpec?: string;
+  /** Asked before every model call; `false` stops the call, for example when a budget is used up. */
+  beforeModelCall?: () => boolean;
+}
+
+function unresolved(explanation: string, error?: string): LlmDiagnosis {
+  return { component: "unknown", kind: "unknown", confidence: 0, evidenceLines: [], explanation, needsBisect: true, error };
 }
 
 export function computeLlmCacheKey(jobName: string, excerpt: string): string {
@@ -38,7 +44,8 @@ export async function runLlmFallback({
   store,
   ledger,
   provider,
-  modelSpec = MODEL_SPEC
+  modelSpec = MODEL_SPEC,
+  beforeModelCall
 }: RunLlmFallbackOptions): Promise<LlmDiagnosis> {
   const cacheKey = computeLlmCacheKey(jobName, excerpt);
 
@@ -89,7 +96,12 @@ ${JSON.stringify(manifest.changes, null, 2)}`;
   const maxAttempts = 3;
 
   for (let attempt = 1; modelProvider && attempt <= maxAttempts; attempt++) {
+    if (beforeModelCall && !beforeModelCall()) {
+      if (attempt === 1) return unresolved("The model was not called: the budget was reached");
+      break;
+    }
     try {
+      ledger?.append("llm.call", "started", { attempt });
       response = await modelProvider.generate({
         agent: {
           id: "diagnoser_llm_agent",
@@ -105,6 +117,12 @@ ${JSON.stringify(manifest.changes, null, 2)}`;
         modalities: ["text"]
       });
       lastError = undefined;
+      ledger?.append("llm.call", "finished", {
+        attempt,
+        costUsd: response.usage?.costUsd,
+        inputTokens: response.usage?.inputTokens,
+        outputTokens: response.usage?.outputTokens
+      });
       break;
     } catch (err: unknown) {
       lastError = err;
@@ -121,17 +139,8 @@ ${JSON.stringify(manifest.changes, null, 2)}`;
     if (ledger) {
       ledger.append("llm.error", "failed", { error: errMsg });
     }
-    const errDiag: LlmDiagnosis = {
-      component: "unknown",
-      kind: "unknown",
-      confidence: 0,
-      evidenceLines: [],
-      explanation: `LLM execution error: ${errMsg}`,
-      needsBisect: true,
-      error: errMsg
-    };
     // Never cache a failed call!
-    return errDiag;
+    return unresolved(`LLM execution error: ${errMsg}`, errMsg);
   }
 
   const content = typeof response.content === "string" ? response.content : JSON.stringify(response.content);

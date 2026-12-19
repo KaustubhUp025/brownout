@@ -1,0 +1,172 @@
+// Connects a night to the existing workflows. Nothing here decides whether a stage may run.
+import fs from "node:fs";
+import path from "node:path";
+import { DockerLockfileRegenerator } from "../boundary/lockfileRules.js";
+import { resumeCanaryWorkflow, runCanaryWorkflow } from "../crew/canaryWorkflow.js";
+import { Diagnosis, DiagnosisFile, runDiagnoserWorkflow } from "../crew/diagnoserWorkflow.js";
+import { MigrationResult, resumeMigratorWorkflow, runMigratorWorkflow } from "../crew/migratorWorkflow.js";
+import { assertRunSucceeded } from "../crew/omegaRunner.js";
+import { runScoutWorkflow } from "../crew/scoutWorkflow.js";
+import { runVerifierWorkflow } from "../crew/verifierWorkflow.js";
+import type { GitHubClient } from "../github/gh.js";
+import { runGuard } from "../guard/run.js";
+import { DockerSandboxRunner } from "../sandbox/runner.js";
+import type { CheckpointStore } from "../store/checkpointStore.js";
+import { slug } from "../util/slug.js";
+import { loadMigrationResult, readJsonFile } from "../verifier/inputs.js";
+import { SonarCloudClient } from "../verifier/sonar.js";
+import type { NightStages, StageContext, StageOutput } from "./types.js";
+
+export interface WorkflowDeps {
+  gh: GitHubClient;
+  store: CheckpointStore;
+}
+
+function writeEvidence(context: StageContext, name: string, data: unknown): string {
+  fs.mkdirSync(context.evidenceDir, { recursive: true });
+  const repo = context.repo.replace(/[^a-zA-Z0-9._-]/g, "-");
+  const file = path.join(context.evidenceDir, `${name}-${repo}-${context.baseSha.slice(0, 7)}.json`);
+  fs.writeFileSync(file, JSON.stringify(data, null, 2), "utf8");
+  return file;
+}
+
+function required(context: StageContext, stage: keyof StageContext["files"]): string {
+  const file = context.files[stage];
+  if (!file) throw new Error(`The ${stage} stage left no result file.`);
+  return file;
+}
+
+async function scout({ gh, store }: WorkflowDeps, context: StageContext): Promise<StageOutput> {
+  const { repo, baseSha, manifestPath, runsDir, from, nightId, cycle } = context;
+  const runId = slug(`scout-night-${nightId}-${cycle}-${repo}`);
+  const outcome = await runScoutWorkflow({ repo, ref: baseSha, manifestPath, gh, store, runsDir, runId });
+  assertRunSucceeded(outcome.result, "Scout");
+  const inScope = outcome.scoredJobs.filter((j) => ["ubuntu-latest", from].includes(j.label.toLowerCase()));
+  const file = writeEvidence(context, "scout", { repo, baseSha, jobs: outcome.scoredJobs });
+  const detail = `${inScope.length} of ${outcome.scoredJobs.length} jobs run on ${from} or ubuntu-latest`;
+  return { usable: inScope.length > 0, detail, file };
+}
+
+async function canary({ gh, store }: WorkflowDeps, context: StageContext): Promise<StageOutput> {
+  const { repo, baseRef, baseSha, from, to, runsDir } = context;
+  const runKey = `canary:v2:${repo}:${baseSha.slice(0, 7)}:${from}->${to}`;
+  const { result } = store.load(runKey)?.checkpoint
+    ? await resumeCanaryWorkflow({ runKey, gh, store, runsDir })
+    : await runCanaryWorkflow({ repo, baseRef, from, to, gh, store, runKey, runsDir });
+  if (result.baseSha !== baseSha) {
+    throw new Error(`${baseRef} moved during the cycle: expected ${baseSha}, the canary ran on ${result.baseSha}.`);
+  }
+  const regressed = result.jobs.filter((j) => j.verdict === "environment-regression");
+  return {
+    usable: regressed.length > 0,
+    detail: `${regressed.length} of ${result.jobs.length} jobs regressed`,
+    file: writeEvidence(context, "canary", result),
+    producedAt: result.timestamp
+  };
+}
+
+const isActionable = (d: Diagnosis) => d.component !== "unknown" && !d.needsHuman;
+
+/** The migrator fixes the first diagnosis of a file, so an actionable one must come first. */
+function actionableFirst(context: StageContext, outFile: string): { file: string; first?: Diagnosis } {
+  const data = readJsonFile(outFile) as DiagnosisFile;
+  const first = data.diagnoses.find(isActionable);
+  if (!first || first === data.diagnoses[0]) return { file: outFile, first };
+  const diagnoses = [first, ...data.diagnoses.filter((d) => d !== first)];
+  return { file: writeEvidence(context, "diagnosis", { ...data, diagnoses }), first };
+}
+
+async function diagnose({ gh, store }: WorkflowDeps, context: StageContext): Promise<StageOutput> {
+  const { manifestPath, runsDir, allowModelCall } = context;
+  const canaryPath = required(context, "canary");
+  const options = { canaryPath, manifestPath, gh, store, runsDir, beforeModelCall: allowModelCall };
+  const outcome = await runDiagnoserWorkflow(options);
+  assertRunSucceeded(outcome.result, "Diagnoser");
+  if (!outcome.outFile) throw new Error("The diagnoser wrote no result file.");
+  const { file, first } = actionableFirst(context, outcome.outFile);
+  const detail = first
+    ? `${first.component} (${first.kind}, found by ${first.method})`
+    : "no diagnosis names a component to change";
+  return { usable: Boolean(first), detail, file, needsHuman: !first };
+}
+
+const migrationRunKey = (context: StageContext) => `migrator:${context.repo}:${context.baseSha.slice(0, 7)}`;
+
+function hasResult(store: CheckpointStore, context: StageContext): boolean {
+  return store.load(`${migrationRunKey(context)}:finished`) !== null;
+}
+
+function agentFinished(store: CheckpointStore, context: StageContext): boolean {
+  return Boolean(store.load(migrationRunKey(context))?.checkpoint?.completedNodeIds.includes("run_tirion"));
+}
+
+async function runMigration(deps: WorkflowDeps, context: StageContext) {
+  const { gh, store } = deps;
+  const { runsDir } = context;
+  const sandboxRunner = new DockerSandboxRunner();
+  const lockfileRegenerator = new DockerLockfileRegenerator(sandboxRunner);
+  const options = { gh, store, runsDir, sandboxRunner, lockfileRegenerator };
+  // Once the agent has finished, only the remaining steps run: running it again would cost money again.
+  if (!hasResult(store, context) && agentFinished(store, context)) {
+    return resumeMigratorWorkflow({ ...options, runKey: migrationRunKey(context) });
+  }
+  return runMigratorWorkflow({ ...options, diagnosisPath: required(context, "diagnose") });
+}
+
+function migrationOutput(result: MigrationResult, file: string): StageOutput {
+  const outcome = result.outcome ?? "done";
+  return {
+    usable: outcome === "done",
+    detail: outcome === "done" ? `fix pull request ${result.prUrl}` : `${outcome}: ${result.reason ?? result.summary}`,
+    file,
+    producedAt: result.migratedAt,
+    needsHuman: outcome === "needs-human"
+  };
+}
+
+async function migrate(deps: WorkflowDeps, context: StageContext): Promise<StageOutput> {
+  const run = await runMigration(deps, context);
+  if (run.status !== "succeeded" || !run.result || !run.outFile) {
+    throw new Error(run.error ?? `Migrator workflow ${run.status} with no result`);
+  }
+  return migrationOutput(run.result, run.outFile);
+}
+
+async function verify({ gh, store }: WorkflowDeps, context: StageContext): Promise<StageOutput> {
+  const { from, runsDir } = context;
+  const sonar = new SonarCloudClient(process.env.SONAR_TOKEN);
+  const migrationPath = required(context, "migrate");
+  const { result, outFile } = await runVerifierWorkflow({ migrationPath, from, gh, sonar, store, runsDir });
+  const detail = `verified ${result.fixSha}, SonarQube gate ${result.gate.status}`;
+  return { usable: true, detail, file: outFile, producedAt: result.completedAt };
+}
+
+async function guard({ gh }: WorkflowDeps, context: StageContext): Promise<StageOutput> {
+  const { record, outFile } = await runGuard({
+    gh,
+    verificationPath: required(context, "verify"),
+    migrationPath: required(context, "migrate"),
+    canaryPath: required(context, "canary"),
+    runsDir: context.runsDir
+  });
+  return { usable: true, detail: `Merge Guard: ${record.verdict}`, file: outFile };
+}
+
+export function workflowStages(deps: WorkflowDeps): NightStages {
+  return {
+    run: {
+      scout: (context) => scout(deps, context),
+      canary: (context) => canary(deps, context),
+      diagnose: (context) => diagnose(deps, context),
+      migrate: (context) => migrate(deps, context),
+      verify: (context) => verify(deps, context),
+      guard: (context) => guard(deps, context)
+    },
+    baseSha: (repo, baseRef) => deps.gh.resolveRef(repo, baseRef),
+    fixHead: async (repo, migrationFile) => {
+      const { prNumber } = loadMigrationResult(migrationFile);
+      return (await deps.gh.getPullRequest(repo, prNumber)).head.sha;
+    },
+    canResumeMigration: (context) => hasResult(deps.store, context) || agentFinished(deps.store, context)
+  };
+}

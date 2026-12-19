@@ -1,5 +1,13 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import fs from "node:fs";
 import path from "node:path";
+
+const ledgerFileOverride = new AsyncLocalStorage<string>();
+
+/** Every ledger entry written while `fn` runs, also by the workflows it calls, goes to `filePath`. */
+export function withLedgerFile<T>(filePath: string, fn: () => T): T {
+  return ledgerFileOverride.run(filePath, fn);
+}
 
 export interface LedgerRecord {
   ts: string;
@@ -28,7 +36,7 @@ export class Ledger {
   }
 
   public getFilePath(): string {
-    return path.join(this.runsDir, this.dateStr, "ledger.jsonl");
+    return ledgerFileOverride.getStore() ?? path.join(this.runsDir, this.dateStr, "ledger.jsonl");
   }
 
   public append(step: string, event: string, data: Record<string, unknown> | unknown = {}): LedgerRecord {

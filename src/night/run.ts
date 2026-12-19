@@ -1,0 +1,402 @@
+// `brownout night`: cycles of scout -> canary -> diagnose -> migrate -> verify -> guard until the deadline.
+// It decides what may run; the stages themselves are the existing workflows. Nothing is ever merged.
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import type { TargetConfig } from "../config.js";
+import { CheckpointStore } from "../store/checkpointStore.js";
+import { safeText } from "../util/redact.js";
+import { nightCost } from "./cost.js";
+import { NightJournal, nightLedgerPath } from "./journal.js";
+import { LockOptions, acquireLock } from "./lock.js";
+import {
+  CycleOutcome,
+  NightClock,
+  NightStages,
+  NightState,
+  STAGES,
+  Snapshot,
+  StageContext,
+  StageName,
+  StageOutput,
+  TargetState,
+  TargetWork,
+  systemClock
+} from "./types.js";
+
+export const STATE_KEY = "night:current";
+const HEARTBEAT_MS = 4 * 60_000;
+const MAX_WAIT_MS = 2 * 60 * 60_000;
+
+export interface NightSettings {
+  from: string;
+  to: string;
+  manifestPath: string;
+  hours: number;
+  intervalMinutes: number;
+  maxUsd: number;
+}
+
+export interface NightOptions extends NightSettings, LockOptions {
+  targets: TargetConfig[];
+  stages: NightStages;
+  store: CheckpointStore;
+  runsDir: string;
+  /** Start another night even though the saved one has not reached its deadline. */
+  forceNew?: boolean;
+  clock?: NightClock;
+  signal?: AbortSignal;
+}
+
+export interface NightResult {
+  status: "finished" | "interrupted";
+  nightId: string;
+  ledgerFile: string;
+}
+
+class Interrupted extends Error {}
+
+const iso = (ms: number) => new Date(ms).toISOString();
+
+function displayPath(file: string): string {
+  const relative = path.relative(process.cwd(), file);
+  return relative.startsWith("..") || path.isAbsolute(relative) ? file : relative.split(path.sep).join("/");
+}
+
+function newState(options: NightOptions, now: number): NightState {
+  const stamp = iso(now).replace(/[-:]/g, "").replace(/\.\d+/, "");
+  return {
+    id: `${stamp}-${crypto.randomBytes(2).toString("hex")}`,
+    startedAt: iso(now),
+    deadline: iso(now + options.hours * 3_600_000),
+    from: options.from,
+    to: options.to,
+    manifestPath: options.manifestPath,
+    intervalMinutes: options.intervalMinutes,
+    maxUsd: options.maxUsd,
+    cycle: 0,
+    stage: "starting",
+    finished: false,
+    failedInRow: 0,
+    targets: {}
+  };
+}
+
+function sameSnapshot(a: Snapshot, b: Snapshot | undefined): boolean {
+  return b !== undefined && a.baseSha === b.baseSha && a.manifestHash === b.manifestHash && a.fixHead === b.fixHead;
+}
+
+/** Keeps the finished stages that still belong to what the target looks like now. */
+function workFor(target: TargetState, snapshot: Snapshot): TargetWork {
+  const work = target.work;
+  if (!work || work.baseSha !== snapshot.baseSha || work.manifestHash !== snapshot.manifestHash) {
+    // A fix head belongs to the old work; it is read again after the new migration.
+    return { ...snapshot, fixHead: null, done: {} };
+  }
+  if (work.fixHead !== snapshot.fixHead) {
+    delete work.done.verify;
+    delete work.done.guard;
+    work.fixHead = snapshot.fixHead;
+  }
+  return work;
+}
+
+export function cycleWaitMs(intervalMinutes: number, failedInRow: number): number {
+  const interval = intervalMinutes * 60_000;
+  if (failedInRow < 3) return interval;
+  return Math.min(interval * 2 ** (failedInRow - 2), Math.max(MAX_WAIT_MS, interval));
+}
+
+class Night {
+  constructor(
+    private readonly options: NightOptions,
+    private readonly state: NightState,
+    private readonly journal: NightJournal,
+    private readonly clock: NightClock
+  ) {}
+
+  private checkInterrupted(): void {
+    if (this.options.signal?.aborted) throw new Interrupted();
+  }
+
+  private save(): void {
+    this.checkInterrupted();
+    this.options.store.save(STATE_KEY, this.state);
+  }
+
+  private heartbeat(session: string): void {
+    this.journal.append("heartbeat", { session, cycle: this.state.cycle, stage: this.state.stage });
+  }
+
+  private pastDeadline(): boolean {
+    return this.clock.now() >= Date.parse(this.state.deadline);
+  }
+
+  async run(): Promise<void> {
+    const session = crypto.randomBytes(4).toString("hex");
+    this.save();
+    this.heartbeat(session);
+    const stopHeartbeat = this.clock.every(HEARTBEAT_MS, () => this.heartbeat(session));
+    try {
+      await this.loop();
+      this.heartbeat(session);
+      this.journal.append("night.finished", { cycles: this.state.cycle });
+      this.state.finished = true;
+      this.save();
+    } finally {
+      stopHeartbeat();
+    }
+  }
+
+  private async loop(): Promise<void> {
+    while (!this.pastDeadline()) {
+      await this.cycle();
+      const left = Date.parse(this.state.deadline) - this.clock.now();
+      if (left <= 0) return;
+      this.state.stage = "waiting";
+      this.save();
+      await this.clock.sleep(Math.min(cycleWaitMs(this.state.intervalMinutes, this.state.failedInRow), left));
+      this.checkInterrupted();
+    }
+  }
+
+  private async cycle(): Promise<void> {
+    if (!this.state.openCycle) {
+      this.state.cycle++;
+      this.state.openCycle = {};
+      this.save();
+      this.journal.append("cycle.started", { cycle: this.state.cycle });
+    }
+    const outcomes = this.state.openCycle;
+    for (const target of this.options.targets) {
+      if (outcomes[target.repo]) continue;
+      if (this.pastDeadline()) {
+        this.skip(target.repo, "scout", "The deadline was reached.");
+        continue;
+      }
+      outcomes[target.repo] = await this.target(target);
+      this.save();
+    }
+    this.closeCycle(Object.values(outcomes));
+  }
+
+  private closeCycle(outcomes: CycleOutcome[]): void {
+    let outcome: CycleOutcome = "unchanged";
+    if (outcomes.includes("failed")) outcome = "failed";
+    else if (outcomes.includes("work")) outcome = "work";
+    this.state.failedInRow = outcome === "failed" ? this.state.failedInRow + 1 : 0;
+    this.journal.append("cycle.finished", { cycle: this.state.cycle, outcome });
+    this.state.openCycle = undefined;
+    this.save();
+  }
+
+  private manifestHash(): string {
+    return crypto.createHash("sha256").update(fs.readFileSync(this.state.manifestPath)).digest("hex");
+  }
+
+  private async probe(target: TargetConfig, saved: TargetState): Promise<Snapshot> {
+    const { stages } = this.options;
+    const baseSha = await stages.baseSha(target.repo, target.baseRef);
+    const migration = saved.work?.done.migrate;
+    const fixHead = migration?.usable && migration.file ? await stages.fixHead(target.repo, migration.file) : null;
+    return { baseSha, manifestHash: this.manifestHash(), fixHead };
+  }
+
+  private fail(repo: string, stage: string, err: unknown): "failed" {
+    this.checkInterrupted();
+    const reason = safeText(err instanceof Error ? err.message : err);
+    this.journal.append("stage.failed", { repo, stage, cycle: this.state.cycle, reason });
+    return "failed";
+  }
+
+  private async target(target: TargetConfig): Promise<CycleOutcome> {
+    const { repo } = target;
+    const saved = (this.state.targets[repo] ??= { attempts: [] });
+    let snapshot: Snapshot;
+    try {
+      snapshot = await this.journal.within(() => this.probe(target, saved));
+    } catch (err: unknown) {
+      return this.fail(repo, "probe", err);
+    }
+    this.checkInterrupted();
+    if (sameSnapshot(snapshot, saved.last)) {
+      this.journal.append("cycle.unchanged", { repo, cycle: this.state.cycle, ...snapshot });
+      return "unchanged";
+    }
+    saved.work = workFor(saved, snapshot);
+    this.save();
+    return this.chain(target, saved, saved.work);
+  }
+
+  private context(target: TargetConfig, work: TargetWork): StageContext {
+    const { id, cycle, from, to, manifestPath } = this.state;
+    const files = Object.fromEntries(STAGES.map((stage) => [stage, work.done[stage]?.file]));
+    return {
+      nightId: id,
+      cycle,
+      repo: target.repo,
+      baseRef: target.baseRef,
+      baseSha: work.baseSha,
+      from,
+      to,
+      manifestPath,
+      runsDir: this.options.runsDir,
+      evidenceDir: path.join(path.dirname(this.journal.file), `night-${id}`),
+      files,
+      allowModelCall: () => this.withinBudget(target.repo, "model call")
+    };
+  }
+
+  private withinBudget(repo: string, skipped: string): boolean {
+    const { countedUsd, recordedUsd } = nightCost(this.journal.read().records);
+    if (countedUsd < this.state.maxUsd) return true;
+    this.journal.append("budget.reached", { repo, skipped, recordedUsd, countedUsd, maxUsd: this.state.maxUsd });
+    return false;
+  }
+
+  private skip(repo: string, from: StageName, reason: string): void {
+    const stages = STAGES.slice(STAGES.indexOf(from));
+    this.journal.append("stages.skipped", { repo, cycle: this.state.cycle, stages, reason });
+  }
+
+  /** Why a migration must not run now, or undefined when it may. */
+  private migrationBlocker(context: StageContext, saved: TargetState): string | undefined {
+    const { repo, baseSha } = context;
+    const inFlight = this.state.inFlight;
+    if (inFlight?.stage === "migrate" && inFlight.repo === repo && inFlight.baseSha === baseSha) {
+      if (this.options.stages.canResumeMigration(context)) return undefined;
+      const runId = `migrator:${repo}:${baseSha.slice(0, 7)}`;
+      if (this.journal.read().records.some((r) => r.step === "tirion.started" && r.runId === runId)) {
+        const reason = "The process stopped while the agent was running. It is not run again, so it is not paid twice.";
+        this.journal.append("migrate.not_repeated", { repo, baseSha, reason });
+        this.state.inFlight = undefined;
+        return reason;
+      }
+    } else if (saved.attempts.includes(baseSha)) {
+      return "A migration was already attempted for this base SHA in this night.";
+    }
+    return this.withinBudget(repo, "migrate") ? undefined : "The night's budget was reached.";
+  }
+
+  private async chain(target: TargetConfig, saved: TargetState, work: TargetWork): Promise<CycleOutcome> {
+    const { repo } = target;
+    for (const stage of STAGES) {
+      let output = work.done[stage];
+      if (!output) {
+        if (this.pastDeadline()) {
+          this.skip(repo, stage, "The deadline was reached.");
+          return "work";
+        }
+        const context = this.context(target, work);
+        const blocker = stage === "migrate" ? this.migrationBlocker(context, saved) : undefined;
+        if (blocker) {
+          this.skip(repo, stage, blocker);
+          break;
+        }
+        output = await this.stage(stage, context, saved);
+        if (!output) return "failed";
+        work.done[stage] = output;
+        this.state.inFlight = undefined;
+        this.save();
+        const next = STAGES[STAGES.indexOf(stage) + 1];
+        if (!output.usable && next) this.skip(repo, next, `${stage} gave no usable result: ${output.detail}`);
+      }
+      if (!output.usable) break;
+      if (stage === "migrate" && output.file && work.fixHead === null) {
+        try {
+          work.fixHead = await this.options.stages.fixHead(repo, output.file);
+        } catch (err: unknown) {
+          return this.fail(repo, "probe", err);
+        }
+      }
+    }
+    saved.last = { baseSha: work.baseSha, manifestHash: work.manifestHash, fixHead: work.fixHead };
+    this.save();
+    return "work";
+  }
+
+  /** Runs one stage and records it. Returns undefined when it failed. */
+  private async stage(stage: StageName, context: StageContext, saved: TargetState): Promise<StageOutput | undefined> {
+    const { repo, baseSha, cycle } = context;
+    this.state.stage = `${stage} ${repo}`;
+    this.state.inFlight = { repo, stage, baseSha };
+    if (stage === "migrate" && !saved.attempts.includes(baseSha)) saved.attempts.push(baseSha);
+    this.save();
+    this.journal.append("stage.started", { repo, stage, cycle, baseSha });
+    try {
+      const result = await this.journal.within(() => this.options.stages.run[stage](context));
+      this.checkInterrupted();
+      const output: StageOutput = {
+        ...result,
+        detail: safeText(result.detail),
+        file: result.file && displayPath(result.file)
+      };
+      const reused = Boolean(output.producedAt && output.producedAt < this.state.startedAt);
+      this.journal.append("stage.completed", { repo, stage, cycle, baseSha, reused, ...output });
+      return output;
+    } catch (err: unknown) {
+      if (err instanceof Interrupted) throw err;
+      this.fail(repo, stage, err);
+      this.state.inFlight = undefined;
+      this.save();
+      return undefined;
+    }
+  }
+}
+
+/** The saved night, when it is unfinished and its deadline has not passed. */
+function openNight(options: NightOptions, now: number): NightState | undefined {
+  const saved = options.store.load<NightState>(STATE_KEY);
+  const open = saved && !saved.finished && now < Date.parse(saved.deadline);
+  return open && !options.forceNew ? saved : undefined;
+}
+
+function startJournal(options: NightOptions, clock: NightClock): { state: NightState; journal: NightJournal } {
+  const saved = openNight(options, clock.now());
+  const state = saved ?? newState(options, clock.now());
+  const file = nightLedgerPath(options.runsDir, state.startedAt, state.id);
+  const journal = new NightJournal(file, state.id, () => clock.now());
+
+  if (saved) {
+    journal.endPartialLine();
+    const last = journal.read().records.at(-1);
+    journal.append("night.resumed", { lastEventAt: last?.ts, cycle: state.cycle, stage: state.stage });
+  } else {
+    const { deadline, from, to, maxUsd, intervalMinutes } = state;
+    const targets = options.targets.map((t) => t.repo);
+    journal.append("night.started", { id: state.id, deadline, from, to, maxUsd, intervalMinutes, targets });
+  }
+  return { state, journal };
+}
+
+/** Resolves when the signal aborts. */
+function aborted(signal: AbortSignal | undefined): Promise<"interrupted"> {
+  return new Promise((resolve) => {
+    if (signal?.aborted) resolve("interrupted");
+    signal?.addEventListener("abort", () => resolve("interrupted"), { once: true });
+  });
+}
+
+export async function runNight(options: NightOptions): Promise<NightResult> {
+  const clock = options.clock ?? systemClock;
+  const release = acquireLock(path.join(options.store.getDir(), "night.lock"), options);
+  try {
+    const { state, journal } = startJournal(options, clock);
+    const night = new Night(options, state, journal, clock);
+    const work = night.run().then(
+      () => "finished" as const,
+      (err: unknown) => {
+        if (err instanceof Interrupted) return "interrupted" as const;
+        throw err;
+      }
+    );
+    const status = await Promise.race([work, aborted(options.signal)]);
+    if (status === "interrupted") {
+      // Nothing is marked as finished: the next start continues this night.
+      journal.append("night.interrupted", { reason: safeText(options.signal?.reason ?? "signal") });
+    }
+    return { status, nightId: state.id, ledgerFile: journal.file };
+  } finally {
+    release();
+  }
+}

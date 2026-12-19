@@ -1,0 +1,240 @@
+import { spawn } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { runCanaryWorkflow } from "../src/crew/canaryWorkflow.js";
+import { nightCost } from "../src/night/cost.js";
+import { readLedgerFile } from "../src/night/journal.js";
+import { acquireLock } from "../src/night/lock.js";
+import { cycleWaitMs } from "../src/night/run.js";
+import { workflowStages } from "../src/night/stages.js";
+import { createReport } from "../src/report/report.js";
+import { CheckpointStore } from "../src/store/checkpointStore.js";
+import { FakeClock, MINUTE, START, effects, newWorld, startNight } from "./fakes/nightScenario.js";
+import { BASE_SHA, FAST_VERIFY, REPO, fixGitHub, scriptRuns } from "./fakes/verifierScenario.js";
+
+let runId: string;
+let dir: string;
+
+beforeEach(() => {
+  runId = `${process.pid}-${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
+  dir = path.join(os.tmpdir(), `brownout-night-${runId}`);
+  fs.mkdirSync(dir, { recursive: true });
+});
+
+afterEach(() => {
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+const STAGE_NAMES = ["scout", "canary", "diagnose", "migrate", "verify", "guard"];
+const stagesRun = () => effects(dir).filter((e) => STAGE_NAMES.includes(e));
+const count = (effect: string) => effects(dir).filter((e) => e === effect).length;
+
+const recordsOf = (ledgerFile: string) => readLedgerFile(ledgerFile).records;
+const events = (ledgerFile: string, event: string) => recordsOf(ledgerFile).filter((r) => r.event === event);
+
+async function reportText(nightId: string): Promise<string> {
+  const report = await createReport({ nightId, runsDir: path.join(dir, "runs") });
+  return fs.readFileSync(report.markdownFile, "utf8");
+}
+
+describe("night", () => {
+  it("runs each stage once for one fix, then only records cycle.unchanged, all in one ledger", async () => {
+    const result = await startNight(dir, newWorld());
+
+    expect(result.status).toBe("finished");
+    expect(stagesRun()).toEqual(STAGE_NAMES);
+    expect(events(result.ledgerFile, "cycle.unchanged")).toHaveLength(3);
+    expect(events(result.ledgerFile, "cycle.unchanged")[0].data).toMatchObject({ baseSha: "a".repeat(40), fixHead: "b".repeat(40) });
+    expect(events(result.ledgerFile, "night.finished")).toHaveLength(1);
+    // The night runs past midnight; its file and the stages' own entries stay under the start date.
+    expect(result.ledgerFile).toBe(path.join(dir, "runs", "2026-12-20", `night-${result.nightId}.jsonl`));
+    expect(recordsOf(result.ledgerFile).map((r) => r.step)).toContain("tirion.finished");
+    expect(fs.existsSync(path.join(dir, "runs", "2026-12-21"))).toBe(false);
+
+    const beats = events(result.ledgerFile, "heartbeat").map((r) => Date.parse(r.ts));
+    expect(Math.max(...beats.slice(1).map((t, i) => t - beats[i]))).toBeLessThanOrEqual(5 * MINUTE);
+
+    const report = await reportText(result.nightId);
+    expect(report.split("\n")[0]).toContain("waiting for your review");
+    expect(report).toContain("Unchanged cycles: 3");
+    expect(report).toContain("Time alive (from 32 heartbeats): 2 h 0 min");
+    expect(report).toContain("[ubuntu-24.04 run](https://github.com/o/r/actions/runs/1)");
+    expect(report).toContain("Recorded cost: $0.1200");
+    expect(report).toContain("Nothing was recorded.");
+  });
+
+  it("verifies again when the fix pull request head moves, without migrating again", async () => {
+    const world = newWorld();
+    const clock = new FakeClock();
+    const sleep = clock.sleep.bind(clock);
+    clock.sleep = async (ms) => {
+      world.fixHead = "c".repeat(40);
+      await sleep(ms);
+    };
+
+    await startNight(dir, world, { clock, hours: 1 });
+
+    expect(stagesRun()).toEqual([...STAGE_NAMES, "verify", "guard"]);
+  });
+
+  it.each(["migrate", "verify"])(
+    "continues the same night after the process is killed during %s, paying and opening nothing twice",
+    async (hangAt) => {
+      const script = fileURLToPath(new URL("./fixtures/runNightChild.ts", import.meta.url));
+      const child = spawn(process.execPath, ["--import", "tsx", script, runId, hangAt], { stdio: "pipe" });
+      let logs = "";
+      child.stderr?.on("data", (d) => (logs += d.toString()));
+      const exited = new Promise((resolve) => child.once("exit", resolve));
+
+      const waitStart = Date.now();
+      while (!fs.existsSync(path.join(dir, "hanging"))) {
+        if (Date.now() - waitStart > 15000 || child.exitCode !== null) {
+          child.kill("SIGKILL");
+          throw new Error(`The child did not reach ${hangAt}. Logs: ${logs}`);
+        }
+        await new Promise((r) => setTimeout(r, 25));
+      }
+      child.kill("SIGKILL");
+      await exited;
+
+      const saved = JSON.parse(fs.readFileSync(path.join(dir, "state", "night_current.json"), "utf8"));
+      const ledger = path.join(dir, "runs", "2026-12-20", `night-${saved.id}.jsonl`);
+      const lastBeforeKill = recordsOf(ledger).at(-1)?.ts;
+      const result = await startNight(dir, newWorld(), { clock: new FakeClock(START + 45 * MINUTE) });
+
+      expect(result.nightId).toBe(saved.id);
+      expect(events(result.ledgerFile, "night.resumed")[0].data.lastEventAt).toBe(lastBeforeKill);
+      expect(count("paid migration")).toBe(1);
+      expect(count("opened pull request")).toBe(1);
+      expect(count("scout")).toBe(1);
+      expect(count("canary")).toBe(1);
+      expect(count("migrate")).toBe(1);
+      expect(count("verify")).toBe(hangAt === "verify" ? 2 : 0);
+      expect(events(result.ledgerFile, "migrate.not_repeated")).toHaveLength(hangAt === "migrate" ? 1 : 0);
+
+      const report = await reportText(result.nightId);
+      expect(report).toContain("Resumes: 1");
+      expect(report).toContain(`Gap: no heartbeat from ${new Date(START).toISOString()}`);
+    },
+    30000
+  );
+
+  it("stops paid stages once the recorded cost reaches the budget", async () => {
+    const world = { ...newWorld(), modelCostUsd: 0.5 };
+
+    const result = await startNight(dir, world, { maxUsd: 0.4 });
+
+    expect(count("paid model call")).toBe(1);
+    expect(count("paid migration")).toBe(0);
+    expect(events(result.ledgerFile, "budget.reached")[0].data).toMatchObject({ skipped: "migrate", recordedUsd: 0.5 });
+    const report = await reportText(result.nightId);
+    expect(report.split("\n")[0]).toContain("the budget was reached");
+    expect(report).toContain("Budget stop for");
+  });
+
+  it("counts a migration of unknown cost as $0.05", async () => {
+    const world = { ...newWorld(), costMicros: 0 };
+    const clock = new FakeClock();
+    const sleep = clock.sleep.bind(clock);
+    clock.sleep = async (ms) => {
+      world.baseSha = "d".repeat(40);
+      await sleep(ms);
+    };
+
+    const result = await startNight(dir, world, { clock, maxUsd: 0.05 });
+
+    expect(count("paid migration")).toBe(1);
+    expect(count("canary")).toBe(2);
+    expect(nightCost(recordsOf(result.ledgerFile))).toEqual({ recordedUsd: 0, unknownRuns: 1, countedUsd: 0.05 });
+    expect(events(result.ledgerFile, "budget.reached")).toHaveLength(1);
+    expect(await reportText(result.nightId)).toContain("Runs with unknown cost: 1");
+  });
+
+  it("records a failed stage and retries only that stage in the next cycle", async () => {
+    const world = newWorld();
+    world.failing.verify = "SONAR_TOKEN is not set.";
+    world.during = async (stage) => {
+      if (stage === "verify" && count("verify") > 1) delete world.failing.verify;
+    };
+
+    const result = await startNight(dir, world);
+
+    expect(stagesRun()).toEqual(["scout", "canary", "diagnose", "migrate", "verify", "verify", "guard"]);
+    expect(events(result.ledgerFile, "stage.failed")[0].data).toMatchObject({ stage: "verify", reason: "SONAR_TOKEN is not set." });
+    expect(await reportText(result.nightId)).toContain("SONAR\\_TOKEN is not set.");
+  });
+
+  it("attempts a failed migration only once per base SHA", async () => {
+    const world = newWorld();
+    world.failing.migrate = "boundary rejected the diff";
+
+    const result = await startNight(dir, world);
+
+    expect(count("paid migration")).toBe(1);
+    expect(events(result.ledgerFile, "stages.skipped")[0].data.reason).toContain("already attempted");
+    expect(events(result.ledgerFile, "cycle.unchanged").length).toBeGreaterThan(0);
+  });
+
+  it("doubles the wait after three failed cycles in a row, up to two hours", async () => {
+    expect([1, 2, 3, 4, 5, 9].map((n) => cycleWaitMs(30, n) / MINUTE)).toEqual([30, 30, 60, 120, 120, 120]);
+    const world = newWorld();
+    world.failing.scout = "no access";
+
+    const result = await startNight(dir, world, { hours: 6 });
+
+    const starts = events(result.ledgerFile, "cycle.started").map((r) => (Date.parse(r.ts) - START) / MINUTE);
+    expect(starts).toEqual([0, 30, 60, 120, 240]);
+  });
+
+  it("reuses a completed canary run of the same base SHA without opening anything", async () => {
+    const gh = fixGitHub();
+    scriptRuns(gh, { new: { axe: "failure" } });
+    const store = new CheckpointStore({ stateDir: path.join(dir, "state") });
+    const runsDir = path.join(dir, "runs");
+    const runKey = `canary:v2:${REPO}:${BASE_SHA.slice(0, 7)}:ubuntu-24.04->ubuntu-26.04`;
+    await runCanaryWorkflow({ ...FAST_VERIFY, repo: REPO, to: "ubuntu-26.04", gh, store, runKey, runsDir });
+    const before = { prs: gh.prs.size, commits: gh.commits.size };
+
+    const output = await workflowStages({ gh, store }).run.canary({
+      nightId: "n", cycle: 1, repo: REPO, baseRef: "main", baseSha: BASE_SHA, from: "ubuntu-24.04", to: "ubuntu-26.04",
+      manifestPath: "", runsDir, evidenceDir: path.join(dir, "evidence"), files: {}, allowModelCall: () => false
+    });
+
+    expect(output).toMatchObject({ usable: true, detail: "1 of 2 jobs regressed" });
+    expect({ prs: gh.prs.size, commits: gh.commits.size }).toEqual(before);
+    fs.rmSync(path.join(".brownout-state", runKey.replace(/[^a-zA-Z0-9._-]/g, "-")), { recursive: true, force: true });
+  });
+
+  it("refuses a second process and takes over the lock of a dead one", async () => {
+    const lock = path.join(dir, "state", "night.lock");
+    acquireLock(lock, { pid: 111 });
+
+    await expect(startNight(dir, newWorld(), { isAlive: () => true })).rejects.toThrow(/Another night is running \(process 111\)/);
+    expect(fs.existsSync(path.join(dir, "runs"))).toBe(false);
+
+    const result = await startNight(dir, newWorld(), { isAlive: () => false });
+    expect(result.status).toBe("finished");
+    expect(fs.existsSync(lock)).toBe(false);
+  });
+
+  it("records night.interrupted without finishing, resumes it, and starts another only with --new", async () => {
+    const controller = new AbortController();
+    const world = newWorld();
+    world.during = async (stage) => {
+      if (stage === "canary") controller.abort("SIGINT");
+    };
+
+    const stopped = await startNight(dir, world, { signal: controller.signal });
+
+    expect(stopped.status).toBe("interrupted");
+    expect(events(stopped.ledgerFile, "night.interrupted")[0].data.reason).toBe("SIGINT");
+    expect(events(stopped.ledgerFile, "night.finished")).toHaveLength(0);
+    expect(events(stopped.ledgerFile, "stage.failed")).toHaveLength(0);
+
+    const other = await startNight(dir, newWorld(), { forceNew: true, hours: 0.1, clock: new FakeClock(START + MINUTE) });
+    expect(other.nightId).not.toBe(stopped.nightId);
+  });
+});
