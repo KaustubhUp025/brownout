@@ -18,11 +18,12 @@ RUN set -e && \
     elif [ "$MYARCH" = "arm64" ]; then TIRION_ARCH="aarch64"; \
     else TIRION_ARCH="$MYARCH"; fi && \
     TAG="v${TIRION_VERSION}" && \
-    URL="https://github.com/tirioncode/tirion/releases/download/${TAG}/tirion-${TIRION_ARCH}-unknown-linux-musl.tar.gz" && \
-    curl -fsSL "${URL}" -o /tmp/tirion.tar.gz && \
-    curl -fsSL "${URL}.sha256" -o /tmp/tirion.tar.gz.sha256 && \
-    cd /tmp && sha256sum -c tirion.tar.gz.sha256 && \
-    tar -xzf /tmp/tirion.tar.gz -C /usr/local/bin && \
+    ASSET="tirion-${TIRION_ARCH}-unknown-linux-musl.tar.gz" && \
+    URL="https://github.com/tirioncode/tirion/releases/download/${TAG}/${ASSET}" && \
+    curl -fsSL "${URL}" -o "/tmp/${ASSET}" && \
+    curl -fsSL "${URL}.sha256" -o "/tmp/${ASSET}.sha256" && \
+    cd /tmp && sha256sum -c "${ASSET}.sha256" && \
+    tar -xzf "/tmp/${ASSET}" -C /usr/local/bin tirion && \
     chmod +x /usr/local/bin/tirion && \
     rm -rf /tmp/*
 

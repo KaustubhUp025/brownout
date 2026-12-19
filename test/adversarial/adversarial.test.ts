@@ -642,6 +642,14 @@ jobs:
       expect(args).toContain("/tmp:rw,noexec,nosuid,size=512m");
       expect(args).toContain("HTTPS_PROXY=http://brownout-proxy:8888");
       expect(args).toContain("@/task.md");
+
+      const userIndex = args.indexOf("--user");
+      expect(userIndex).toBeGreaterThan(-1);
+      const expectedUser =
+        typeof process.getuid === "function" && process.getuid() !== 0
+          ? `${process.getuid()}:${process.getgid?.()}`
+          : "65534:65534";
+      expect(args[userIndex + 1]).toBe(expectedUser);
     });
 
     it.skipIf(!dockerAvailable)("(i) real image check: tirion --version reports version from Dockerfile", async () => {
