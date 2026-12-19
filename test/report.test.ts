@@ -106,6 +106,33 @@ describe("report", () => {
     expect(slack).toContain("<https://github.com/o/r/pull/7|open>");
   });
 
+  it("hides local folders that result files and entries carry into the reports and the Slack text", async () => {
+    const inHome = path.join(os.homedir(), "keys", "id");
+    const inTmp = path.join(os.tmpdir(), "npm-debug.log");
+    const inCwd = path.join(process.cwd(), "src", "cli.ts");
+    const runs = path.join(dir, "runs", "2026-12-20");
+    fs.mkdirSync(runs, { recursive: true });
+    const evidence = [`cannot read ${inHome}`, inTmp, inCwd];
+    const diagnosis = { workflow: "CI", job: "axe", component: inHome, evidence };
+    fs.writeFileSync(path.join(runs, "diagnosis.json"), JSON.stringify({ diagnoses: [diagnosis] }), "utf8");
+    const stage = { repo: inHome, baseSha: "a".repeat(40), stage: "diagnose", resultFile: "diagnosis.json" };
+
+    const { facts, markdown, html } = await report([
+      entry("night.started"),
+      entry("stage.completed", stage),
+      entry("stage.failed", { repo: "o/r", stage: "verify", reason: `ENOENT ${inCwd}` }),
+      entry("night.finished")
+    ]);
+
+    // Escaping doubles backslashes and puts zero-width spaces into names; both are undone to compare.
+    const plain = (text: string) => text.replace(/\u200b/g, "").replace(/\\\\/g, "\\");
+    for (const text of [markdown, html, slackSummary(facts)].map(plain)) {
+      for (const folder of [os.homedir(), os.tmpdir(), process.cwd()]) expect(text).not.toContain(folder);
+      expect(text).toContain("keys");
+    }
+    expect(html).toContain("&lt;tmp&gt;");
+  });
+
   it("links only to GitHub and SonarQube Cloud", () => {
     expect(safeUrl("https://github.com/o/r")).toBe("https://github.com/o/r");
     expect(safeUrl("https://sonarcloud.io/x")).toBe("https://sonarcloud.io/x");

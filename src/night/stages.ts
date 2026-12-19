@@ -1,25 +1,31 @@
 // Connects a night to the existing workflows. Nothing here decides whether a stage may run.
 import fs from "node:fs";
 import path from "node:path";
-import { DockerLockfileRegenerator } from "../boundary/lockfileRules.js";
+import type { LockfileRegenerator } from "../boundary/lockfileRules.js";
 import { resumeCanaryWorkflow, runCanaryWorkflow } from "../crew/canaryWorkflow.js";
 import { Diagnosis, DiagnosisFile, runDiagnoserWorkflow } from "../crew/diagnoserWorkflow.js";
 import { MigrationResult, resumeMigratorWorkflow, runMigratorWorkflow } from "../crew/migratorWorkflow.js";
 import { assertRunSucceeded } from "../crew/omegaRunner.js";
 import { runScoutWorkflow } from "../crew/scoutWorkflow.js";
-import { runVerifierWorkflow } from "../crew/verifierWorkflow.js";
+import { VerifierSettings, runVerifierWorkflow } from "../crew/verifierWorkflow.js";
 import type { GitHubClient } from "../github/gh.js";
 import { runGuard } from "../guard/run.js";
-import { DockerSandboxRunner } from "../sandbox/runner.js";
+import type { SandboxRunner } from "../sandbox/runner.js";
 import type { CheckpointStore } from "../store/checkpointStore.js";
 import { slug } from "../util/slug.js";
 import { loadMigrationResult, readJsonFile } from "../verifier/inputs.js";
-import { SonarCloudClient } from "../verifier/sonar.js";
+import { SonarClient, SonarCloudClient } from "../verifier/sonar.js";
 import type { NightStages, StageContext, StageOutput } from "./types.js";
 
 export interface WorkflowDeps {
   gh: GitHubClient;
   store: CheckpointStore;
+  /** The rest replaces what the workflows use by default; `brownout night` sets none of it. */
+  sandboxRunner?: SandboxRunner;
+  lockfileRegenerator?: LockfileRegenerator;
+  sonar?: SonarClient;
+  /** Waits of the verifier; the canary stage polls with the same ones. */
+  verifierSettings?: Partial<VerifierSettings>;
 }
 
 function writeEvidence(context: StageContext, name: string, data: unknown): string {
@@ -47,12 +53,12 @@ async function scout({ gh, store }: WorkflowDeps, context: StageContext): Promis
   return { usable: inScope.length > 0, detail, file };
 }
 
-async function canary({ gh, store }: WorkflowDeps, context: StageContext): Promise<StageOutput> {
+async function canary({ gh, store, verifierSettings }: WorkflowDeps, context: StageContext): Promise<StageOutput> {
   const { repo, baseRef, baseSha, from, to, runsDir } = context;
   const runKey = `canary:v2:${repo}:${baseSha.slice(0, 7)}:${from}->${to}`;
   const { result } = store.load(runKey)?.checkpoint
     ? await resumeCanaryWorkflow({ runKey, gh, store, runsDir })
-    : await runCanaryWorkflow({ repo, baseRef, from, to, gh, store, runKey, runsDir });
+    : await runCanaryWorkflow({ ...verifierSettings, repo, baseRef, from, to, gh, store, runKey, runsDir });
   if (result.baseSha !== baseSha) {
     throw new Error(`${baseRef} moved during the cycle: expected ${baseSha}, the canary ran on ${result.baseSha}.`);
   }
@@ -70,7 +76,8 @@ const isActionable = (d: Diagnosis) => d.component !== "unknown" && !d.needsHuma
 /** The migrator fixes the first diagnosis of a file, so an actionable one must come first. */
 function actionableFirst(context: StageContext, outFile: string): { file: string; first?: Diagnosis } {
   const data = readJsonFile(outFile) as DiagnosisFile;
-  const first = data.diagnoses.find(isActionable);
+  // The migrator passes over a diagnosis with nothing to change, so one with a fix surface comes first.
+  const first = data.diagnoses.find((d) => isActionable(d) && d.fixSurface?.length) ?? data.diagnoses.find(isActionable);
   if (!first || first === data.diagnoses[0]) return { file: outFile, first };
   const diagnoses = [first, ...data.diagnoses.filter((d) => d !== first)];
   return { file: writeEvidence(context, "diagnosis", { ...data, diagnoses }), first };
@@ -101,11 +108,10 @@ function agentFinished(store: CheckpointStore, context: StageContext): boolean {
 }
 
 async function runMigration(deps: WorkflowDeps, context: StageContext) {
-  const { gh, store } = deps;
-  const { runsDir } = context;
-  const sandboxRunner = new DockerSandboxRunner();
-  const lockfileRegenerator = new DockerLockfileRegenerator(sandboxRunner);
-  const options = { gh, store, runsDir, sandboxRunner, lockfileRegenerator };
+  const { gh, store, sandboxRunner, lockfileRegenerator } = deps;
+  const { runsDir, baseRef } = context;
+  // Left undefined, the migrator uses the Docker sandbox and its lockfile regenerator.
+  const options = { gh, store, runsDir, baseRef, sandboxRunner, lockfileRegenerator };
   // Once the agent has finished, only the remaining steps run: running it again would cost money again.
   if (!hasResult(store, context) && agentFinished(store, context)) {
     return resumeMigratorWorkflow({ ...options, runKey: migrationRunKey(context) });
@@ -132,11 +138,13 @@ async function migrate(deps: WorkflowDeps, context: StageContext): Promise<Stage
   return migrationOutput(run.result, run.outFile);
 }
 
-async function verify({ gh, store }: WorkflowDeps, context: StageContext): Promise<StageOutput> {
+async function verify(deps: WorkflowDeps, context: StageContext): Promise<StageOutput> {
+  const { gh, store, verifierSettings } = deps;
   const { from, runsDir } = context;
-  const sonar = new SonarCloudClient(process.env.SONAR_TOKEN);
+  const sonar = deps.sonar ?? new SonarCloudClient(process.env.SONAR_TOKEN);
   const migrationPath = required(context, "migrate");
-  const { result, outFile } = await runVerifierWorkflow({ migrationPath, from, gh, sonar, store, runsDir });
+  const options = { ...verifierSettings, migrationPath, from, gh, sonar, store, runsDir };
+  const { result, outFile } = await runVerifierWorkflow(options);
   const detail = `verified ${result.fixSha}, SonarQube gate ${result.gate.status}`;
   return { usable: true, detail, file: outFile, producedAt: result.completedAt };
 }

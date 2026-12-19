@@ -3,11 +3,13 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { runCanaryWorkflow } from "../src/crew/canaryWorkflow.js";
 import { nightCost } from "../src/night/cost.js";
+import { runNightCommand } from "../src/night/commands.js";
 import { readLedgerFile } from "../src/night/journal.js";
 import { acquireLock } from "../src/night/lock.js";
+import { missingPrerequisites } from "../src/night/preflight.js";
 import { cycleWaitMs } from "../src/night/run.js";
 import { workflowStages } from "../src/night/stages.js";
 import { createReport } from "../src/report/report.js";
@@ -206,6 +208,52 @@ describe("night", () => {
     expect(output).toMatchObject({ usable: true, detail: "1 of 2 jobs regressed" });
     expect({ prs: gh.prs.size, commits: gh.commits.size }).toEqual(before);
     fs.rmSync(path.join(".brownout-state", runKey.replace(/[^a-zA-Z0-9._-]/g, "-")), { recursive: true, force: true });
+  });
+
+  it("names every missing prerequisite of the paid stages, never a value", async () => {
+    const env = { BROWNOUT_ANTHROPIC_KEY: "model-key-value", SONAR_TOKEN: " " };
+
+    expect(await missingPrerequisites(env, async () => false)).toEqual(["SONAR_TOKEN", "a working Docker"]);
+    expect(await missingPrerequisites({}, async () => true)).toEqual(["BROWNOUT_ANTHROPIC_KEY", "SONAR_TOKEN"]);
+    expect(await missingPrerequisites({ ...env, SONAR_TOKEN: "t" }, async () => true)).toEqual([]);
+  });
+
+  it("exits 1 from `brownout night` before any stage, lock or ledger when something is missing", async () => {
+    const preflight = async () => ["BROWNOUT_ANTHROPIC_KEY", "SONAR_TOKEN", "a working Docker"];
+    const store = new CheckpointStore({ stateDir: path.join(dir, "state") });
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    const before = process.exitCode;
+
+    try {
+      await runNightCommand({}, { gh: fixGitHub(), store, runsDir: path.join(dir, "runs"), preflight });
+
+      expect(process.exitCode).toBe(1);
+      expect(errors.mock.calls.join("\n")).toContain("BROWNOUT_ANTHROPIC_KEY, SONAR_TOKEN, a working Docker");
+      expect(fs.readdirSync(dir)).toEqual([]);
+    } finally {
+      process.exitCode = before;
+      errors.mockRestore();
+    }
+  });
+
+  it("checks nothing with a budget of 0, and a resumed night by the budget it was started with", async () => {
+    let checks = 0;
+    const preflight = async () => {
+      checks++;
+      return ["SONAR_TOKEN"];
+    };
+    expect((await startNight(dir, newWorld(), { maxUsd: 0, preflight, hours: 0.1 })).status).toBe("finished");
+    expect(checks).toBe(0);
+
+    const controller = new AbortController();
+    const world = newWorld();
+    world.during = async () => controller.abort("SIGINT");
+    const later = new FakeClock(START + 10 * MINUTE);
+    await startNight(dir, world, { signal: controller.signal, clock: later });
+
+    const resume = startNight(dir, newWorld(), { maxUsd: 0, preflight, clock: new FakeClock(START + 11 * MINUTE) });
+    await expect(resume).rejects.toThrow("Missing for the paid stages: SONAR_TOKEN");
+    expect(checks).toBe(1);
   });
 
   it("refuses a second process and takes over the lock of a dead one", async () => {

@@ -9,6 +9,7 @@ import { hideLocalPaths } from "../util/localPaths.js";
 import { safeText } from "../util/redact.js";
 import { resolveInside } from "../util/safePath.js";
 import { assertImageLabel } from "../verifier/inputs.js";
+import { missingPrerequisites } from "./preflight.js";
 import { NightSettings, runNight } from "./run.js";
 import { workflowStages } from "./stages.js";
 
@@ -50,7 +51,7 @@ function reportError(label: string, err: unknown): void {
 
 export async function runNightCommand(
   options: Record<string, string>,
-  deps: { gh: GitHubClient; store: CheckpointStore; runsDir: string }
+  deps: { gh: GitHubClient; store: CheckpointStore; runsDir: string; preflight?: () => Promise<string[]> }
 ): Promise<void> {
   const { gh, store, runsDir } = deps;
   const controller = new AbortController();
@@ -67,6 +68,7 @@ export async function runNightCommand(
       store,
       runsDir,
       stages: workflowStages({ gh, store }),
+      preflight: deps.preflight ?? (() => missingPrerequisites()),
       forceNew: "new" in options,
       signal: controller.signal
     });

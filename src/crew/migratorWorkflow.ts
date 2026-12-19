@@ -212,6 +212,8 @@ export interface RunMigratorWorkflowOptions {
   allowTestRegistry?: boolean;
   /** Move the saved state for this run key aside and start again. */
   fresh?: boolean;
+  /** Branch the fix pull request is opened against. */
+  baseRef?: string;
 }
 
 export interface CreateMigratorToolsOptions {
@@ -226,6 +228,7 @@ export interface CreateMigratorToolsOptions {
   sandboxRunner?: SandboxRunner;
   lockfileRegenerator?: LockfileRegenerator;
   allowTestRegistry?: boolean;
+  baseRef?: string;
 }
 
 export function createSanitizedDiff(changeSet?: ChangeSet): string {
@@ -339,7 +342,8 @@ export function createMigratorTools({
   onToolStart,
   sandboxRunner,
   lockfileRegenerator,
-  allowTestRegistry = false
+  allowTestRegistry = false,
+  baseRef = "main"
 }: CreateMigratorToolsOptions) {
   const loadDiagnosis = tool({
     name: "migrator_load_diagnosis",
@@ -876,7 +880,7 @@ ${sanitizeTerminalOutput(summaryText)}
 ---
 *Note: The Verifier will run both runner images (${diagnosis.workflow ?? "CI"}). Nothing merges until the SonarQube gate and the Brownout Merge Guard pass.*`;
 
-      const newPr = await gh.createDraftPr(repo, title, body, branchName, "main");
+      const newPr = await gh.createDraftPr(repo, title, body, branchName, baseRef);
 
       ledger.append("open_pr", "completed", {
         prNumber: newPr.number,
@@ -1099,7 +1103,8 @@ export async function runMigratorWorkflow({
   sandboxRunner,
   lockfileRegenerator,
   allowTestRegistry,
-  fresh = false
+  fresh = false,
+  baseRef
 }: RunMigratorWorkflowOptions) {
   const resolvedDiagPath = safeResolvePath(diagnosisPath);
   const diagDataTemp = loadDiagnosisFile(resolvedDiagPath);
@@ -1172,7 +1177,8 @@ export async function runMigratorWorkflow({
     onToolStart,
     sandboxRunner: actualSandboxRunner,
     lockfileRegenerator: actualLockfileRegenerator,
-    allowTestRegistry
+    allowTestRegistry,
+    baseRef
   });
 
   const runner = createWorkflowRunner({ toolsList, store, runKey: actualRunKey, ledger });
@@ -1222,6 +1228,7 @@ export interface ResumeMigratorWorkflowOptions {
   sandboxRunner?: SandboxRunner;
   lockfileRegenerator?: LockfileRegenerator;
   allowTestRegistry?: boolean;
+  baseRef?: string;
 }
 
 export async function resumeMigratorWorkflow({
@@ -1234,7 +1241,8 @@ export async function resumeMigratorWorkflow({
   onToolStart,
   sandboxRunner,
   lockfileRegenerator,
-  allowTestRegistry
+  allowTestRegistry,
+  baseRef
 }: ResumeMigratorWorkflowOptions) {
   const savedData = store.load(runKey);
   if (!savedData || !savedData.checkpoint) {
@@ -1263,7 +1271,8 @@ export async function resumeMigratorWorkflow({
     onToolStart,
     sandboxRunner: actualSandboxRunner,
     lockfileRegenerator: actualLockfileRegenerator,
-    allowTestRegistry
+    allowTestRegistry,
+    baseRef
   });
 
   const runner = createWorkflowRunner({ toolsList, store, runKey, ledger });

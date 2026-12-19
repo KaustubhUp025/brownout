@@ -1,4 +1,5 @@
 // The only place where report text is escaped. Every string may come from a target repository.
+import { hideLocalPaths } from "../util/localPaths.js";
 import { safeText } from "../util/redact.js";
 import type { Block, Part } from "./document.js";
 
@@ -16,8 +17,11 @@ export function safeUrl(value: unknown): string | null {
   }
 }
 
+/** Every value is cleaned here before it is escaped: result files can name folders of this machine. */
+const plainText = (value: unknown) => safeText(hideLocalPaths(String(value)));
+
 export function escapeHtml(value: unknown): string {
-  return safeText(value)
+  return plainText(value)
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
@@ -27,7 +31,7 @@ export function escapeHtml(value: unknown): string {
 
 /** No links, mentions, issue references or formatting: a zero-width space stops the automatic ones. */
 export function escapeMarkdown(value: unknown): string {
-  return safeText(value)
+  return plainText(value)
     .replace(/&/g, "&amp;")
     .replace(/[\\`*_[\]|~!]/g, "\\$&")
     .replace(/</g, "&lt;")
@@ -41,7 +45,7 @@ const SLACK_LOOKALIKES: Record<string, string> = { "*": "\u2217", _: "\uff3f", "
 
 /** Slack has no escape for its formatting characters, so they are replaced by similar ones. */
 export function escapeSlack(value: unknown): string {
-  return safeText(value)
+  return plainText(value)
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")

@@ -46,6 +46,8 @@ export interface NightOptions extends NightSettings, LockOptions {
   forceNew?: boolean;
   clock?: NightClock;
   signal?: AbortSignal;
+  /** Names what the paid stages are missing. Asked before a night with a budget starts or resumes. */
+  preflight?: () => Promise<string[]>;
 }
 
 export interface NightResult {
@@ -379,8 +381,20 @@ function aborted(signal: AbortSignal | undefined): Promise<"interrupted"> {
   });
 }
 
+/** Throws before anything is created when a night that may spend money cannot finish its paid stages. */
+async function checkPrerequisites(options: NightOptions, now: number): Promise<void> {
+  // A resumed night keeps the budget it was started with.
+  const maxUsd = openNight(options, now)?.maxUsd ?? options.maxUsd;
+  if (!options.preflight || maxUsd <= 0) return;
+  const missing = await options.preflight();
+  if (missing.length > 0) {
+    throw new Error(`Missing for the paid stages: ${missing.join(", ")}. Nothing was started.`);
+  }
+}
+
 export async function runNight(options: NightOptions): Promise<NightResult> {
   const clock = options.clock ?? systemClock;
+  await checkPrerequisites(options, clock.now());
   const release = acquireLock(path.join(options.store.getDir(), "night.lock"), options);
   try {
     const { state, journal } = startJournal(options, clock);
