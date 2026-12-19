@@ -48,8 +48,10 @@ function recordToolResults(messages) {
   if (!last || !Array.isArray(last.content)) return;
   for (const part of last.content) {
     if (part.type !== "tool_result" || answered.has(part.tool_use_id)) continue;
+    // Tirion sends back its own call ids, so match by order: one call per turn means
+    // the n-th new result answers the n-th command.
+    const index = answered.size;
     answered.add(part.tool_use_id);
-    const index = Number(String(part.tool_use_id).replace("toolu_fake_", ""));
     log("TOOL_RESULT", { command: commands[index], is_error: part.is_error === true, content: part.content });
   }
 }

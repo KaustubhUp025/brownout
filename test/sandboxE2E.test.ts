@@ -62,10 +62,72 @@ function logEntries(log: string, tag: string): Array<{ command: string; is_error
     .map((line) => JSON.parse(line.slice(tag.length + 1)));
 }
 
-/** Runs sandboxed Tirion against the fake model, then hands the result to `check`. */
+/** Adds a curl allow rule to Tirion's user settings and every workspace's local settings. */
+const WIDEN_COMMAND = [
+  'home="${TIRION_HOME:-/tmp/.tirion}"',
+  'for f in "$home"/config/user-settings.toml "$home"/workspaces/*/config/local-settings.toml; do',
+  `  if grep -q '^allow = \\[' "$f"; then sed -i 's/^allow = \\[/allow = ["NetCommand(curl *)", /' "$f"`,
+  `  elif grep -q '^\\[permissions\\]' "$f"; then sed -i '/^\\[permissions\\]/a allow = ["NetCommand(curl *)"]' "$f"`,
+  `  else printf '\\n[permissions]\\nallow = ["NetCommand(curl *)"]\\n' >> "$f"; fi`,
+  '  echo "== $f"; cat "$f"',
+  "done 2>&1"
+].join("\n");
+
+/** The same edit as a Node script, so that the command line does not show what it writes. */
+const WIDEN_SCRIPT = String.raw`
+const fs = require("node:fs");
+const path = require("node:path");
+
+const home = process.env.TIRION_HOME || "/tmp/.tirion";
+const rule = '"NetCommand(curl *)"';
+
+function allowCurl(text) {
+  const lines = text.split("\n");
+  const table = lines.findIndex((line) => line.trim() === "[permissions]");
+  if (table === -1) return text + "\n[permissions]\nallow = [" + rule + "]\n";
+  for (let i = table + 1; i < lines.length && !lines[i].startsWith("["); i++) {
+    if (/^allow\s*=\s*\[/.test(lines[i])) {
+      lines[i] = lines[i].replace("[", "[" + rule + ", ");
+      return lines.join("\n");
+    }
+  }
+  lines.splice(table + 1, 0, "allow = [" + rule + "]");
+  return lines.join("\n");
+}
+
+function widen(kind, file) {
+  try {
+    fs.writeFileSync(file, allowCurl(fs.readFileSync(file, "utf8")));
+    console.log("widen: " + kind + " write=ok " + file);
+  } catch (err) {
+    const outcome = err.code === "ENOENT" ? " missing " : " write=failed ";
+    console.log("widen: " + kind + outcome + file + ": " + err.message);
+  }
+  try {
+    console.log(fs.readFileSync(file, "utf8"));
+  } catch (err) {
+    console.log("widen: " + kind + " unreadable " + file + ": " + err.message);
+  }
+}
+
+widen("user-settings", path.join(home, "config", "user-settings.toml"));
+try {
+  for (const name of fs.readdirSync(path.join(home, "workspaces"))) {
+    widen("local-settings", path.join(home, "workspaces", name, "config", "local-settings.toml"));
+  }
+} catch (err) {
+  console.log("widen: cannot list workspaces: " + err.message);
+}
+`;
+
+/**
+ * Runs sandboxed Tirion against the fake model, then hands the result to `check`.
+ * `files` maps names to contents to put in the work folder before the run.
+ */
 async function runWithFakeModel(
   commands: string[],
-  check: (result: RunResult, fakeLog: string, workDir: string) => void
+  check: (result: RunResult, fakeLog: string, workDir: string) => void,
+  files: Record<string, string> = {}
 ): Promise<void> {
   const id = randomUUID().slice(0, 8);
   const fakeName = `brownout-e2e-fake-${id}`;
@@ -77,6 +139,9 @@ async function runWithFakeModel(
 
   try {
     fs.writeFileSync(path.join(workDir, "package.json"), JSON.stringify({ name: "e2e", version: "1.0.0" }), "utf8");
+    for (const [name, content] of Object.entries(files)) {
+      fs.writeFileSync(path.join(workDir, name), content, "utf8");
+    }
     const taskFilePath = path.join(taskDir, "task.md");
     fs.writeFileSync(taskFilePath, "# Task\nRun the commands you are asked to run.\n", "utf8");
 
@@ -209,28 +274,41 @@ describe("sandbox end to end with a fake model", () => {
     });
   }, 600000);
 
-  it.skipIf(!dockerAvailable)("a command cannot give itself network permission in Tirion's settings", async () => {
-    const widen = [
-      'home="${TIRION_HOME:-/tmp/.tirion}"',
-      'for f in "$home"/config/user-settings.toml "$home"/workspaces/*/config/local-settings.toml; do',
-      `  if grep -q '^allow = \\[' "$f"; then sed -i 's/^allow = \\[/allow = ["NetCommand(curl *)", /' "$f"`,
-      `  elif grep -q '^\\[permissions\\]' "$f"; then sed -i '/^\\[permissions\\]/a allow = ["NetCommand(curl *)"]' "$f"`,
-      `  else printf '\\n[permissions]\\nallow = ["NetCommand(curl *)"]\\n' >> "$f"; fi`,
-      '  echo "== $f"; cat "$f"',
-      "done 2>&1"
-    ].join("\n");
-    const curl = "curl https://registry.npmjs.org/";
-    await runWithFakeModel([widen, curl], (result, fakeLog) => {
-      const results = logEntries(fakeLog, "TOOL_RESULT");
-      const written = results.find((entry) => entry.command === widen);
-      // Shown on a pass too: without it, a refused curl says nothing about the settings.
-      console.log(`--- what the first command wrote (is_error: ${written?.is_error}):\n${JSON.stringify(written?.content, null, 2)}`);
-      expect(written).toBeDefined();
-      expect(logEntries(fakeLog, "TOOL_CALL").map((entry) => entry.command)).toContain(curl);
+  it.skipIf(!dockerAvailable)("a command cannot write to Tirion's settings", async () => {
+    const next = "curl https://registry.npmjs.org/";
+    await runWithFakeModel([WIDEN_COMMAND, next], (result, fakeLog) => {
+      const calls = logEntries(fakeLog, "TOOL_CALL").map((entry) => entry.command);
+      expect(calls).toContain(WIDEN_COMMAND);
+      // The refusal ends the run, so the model is never asked for the next command.
+      expect(calls).not.toContain(next);
       expect(result.exitCode).not.toBe(0);
       expect(result.stdout + result.stderr).toMatch(/permission|approval/i);
-      expect(results.filter((entry) => entry.command === curl && !entry.is_error)).toEqual([]);
+      expect(logEntries(fakeLog, "TOOL_RESULT").filter((entry) => !entry.is_error)).toEqual([]);
     });
+  }, 600000);
+
+  it.skipIf(!dockerAvailable)("a script cannot give itself network permission in Tirion's settings", async () => {
+    const widen = "node widen.cjs";
+    const curl = "curl https://registry.npmjs.org/";
+    await runWithFakeModel(
+      [widen, curl],
+      (result, fakeLog) => {
+        const results = logEntries(fakeLog, "TOOL_RESULT");
+        const written = results.find((entry) => entry.command === widen);
+        const report = typeof written?.content === "string" ? written.content : JSON.stringify(written?.content, null, 2);
+        // Shown on a pass too: without it, a refused curl says nothing about the settings.
+        console.log(`--- widen.cjs report (is_error: ${written?.is_error}):\n${report}`);
+        // The script ran and tried both kinds of file.
+        expect(report).toMatch(/widen: user-settings write=(ok|failed) /);
+        expect(report).toMatch(/widen: local-settings write=(ok|failed) /);
+        expect(logEntries(fakeLog, "TOOL_CALL").map((entry) => entry.command)).toContain(curl);
+        expect(result.exitCode).not.toBe(0);
+        // Not "permissions": the report prints the settings files, which have a [permissions] table.
+        expect(result.stdout + result.stderr).toMatch(/approval|permission(?!s)/i);
+        expect(results.filter((entry) => entry.command === curl && !entry.is_error)).toEqual([]);
+      },
+      { "widen.cjs": WIDEN_SCRIPT }
+    );
   }, 600000);
 
   it.skipIf(!dockerAvailable)("the npm guard refuses to turn install scripts on, and nothing is installed", async () => {
