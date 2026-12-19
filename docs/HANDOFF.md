@@ -1,188 +1,111 @@
 # Brownout: handoff for the next Claude session
 
-Written 2026-12-19 by the Claude Code session that built steps 1–5f. Read all of it before acting.
-The hackathon deadline is **Wed 2026-12-23 23:59 IST**.
+Updated 2026-12-20. Read all of it before acting. The hackathon deadline is
+**Wed 2026-12-23 23:59 IST**. This file is public: keep keys, account details, emails and local paths
+out of it.
 
 ## 1. What Brownout is and the rules you must keep
 
 Brownout tests a repo's **unchanged `main`** against the **next** GitHub Actions runner image
-(ubuntu-24.04 → ubuntu-26.04). It then decides whether a failure comes from the environment or
-from the code, and has **Tirion** write a forward, dual-compatible fix. A fix merges only if the
-**SonarQube Cloud gate** and our own deterministic **Brownout Merge Guard** both pass. A morning
-report goes to a Slack webhook. It is the user's entry for WeMakeDevs **Night Shift**.
+(ubuntu-24.04 → ubuntu-26.04). It decides whether a failure comes from the environment or the code,
+and has **Tirion** write a forward, dual-compatible fix. The **SonarQube Cloud gate** and our own
+deterministic **Merge Guard** judge that fix, and a morning report says what happened. It is an entry
+for WeMakeDevs **Night Shift**.
 
-Hard rules: the hackathon rules, plus the user's own.
-
-- **Tirion writes the product code. You write the prompts and specs** (`prompts/NN-*.md`) and
-  verify the result. Do not hand-write code in `src/` or `test/` unless the user explicitly says
-  so; if they do, say so in the commit message and the README.
-- Agents run on **Omega** (`@future-agi/omega-core`). Models: **Gemini only**.
+- **Tirion writes the product code. You write the prompts and specs** (`prompts/NN-*.md`) and verify
+  the result. Do not hand-write code in `src/` or `test/` unless the user explicitly says so; if they
+  do, say so in the commit message and the README.
+- Agents run on **Omega** (`@future-agi/omega-core`).
 - The SonarQube gate must stay green on `main`, and must never be weakened.
-- The final submission needs:
-  - a 6h+ unattended run log in `runs/`;
-  - a pull-the-plug test;
-  - a demo video of 3 minutes or less;
-  - a public repo with a licence and no secrets.
-
-  Faked logs or a staged demo mean disqualification.
-- **Secrets:** never print, paste or commit secret values. They live only as Windows *user*
-  environment variables: `TIRION_GOOGLE_KEY` (the same key as `GEMINI_API_KEY`), `SONAR_TOKEN`
-  and `BROWNOUT_WEBHOOK_URL`. Read them in PowerShell with
-  `[Environment]::GetEnvironmentVariable('NAME','User')`.
-- **Ask the user before** any of these: opening or closing PRs or repos on GitHub, posting
-  anywhere, changing account or integration settings, starting Docker Desktop (they declined
-  this once), and any purchase. The user enters passwords and 2FA codes, and buys credits,
-  themselves.
+- The submission needs a 6h+ unattended run log in `runs/`, a pull-the-plug test, a demo video of 3
+  minutes or less, and a public repo with a licence and no secrets. Faked logs or a staged demo mean
+  disqualification.
+- **Secrets:** never print, paste or commit secret values. The user enters keys, passwords and 2FA
+  codes, and buys credits, themselves.
+- **GitHub:** the user allowed pushing branches, opening PRs on `brownout`, fast-forwarding `main`
+  when green, and draft fix PRs on the fork. Nothing is merged on the fork. Ask before anything else
+  that is visible to others, costs money or changes settings.
 - **Never touch upstream `olivierlacan/*`.** Only the fork `KaustubhUp025/keep-a-changelog`.
-- **Don't take Tirion's word for anything** (see section 5). Verify every step against the code,
-  GitHub and SonarQube before pushing.
+- **Merge to `main`** only by fast-forward, after PR CI (no skipped tests) **and** the SonarQube gate
+  are green for that exact commit. Then check `main` again.
 
-## 2. Where things are
+## 2. Models and keys
 
-- **Repo:** `KaustubhUp025/brownout` (Apache-2.0). The local clone is the
-  `nightshift` folder.
-- **Target fork:** `KaustubhUp025/keep-a-changelog`, base SHA
-  `08d0df5a7e93b71d902def8be0f0d40025b56289`.
-  - The axe job fails on ubuntu-26.04 at "Install Playwright Chromium": Playwright 1.60 does not
-    support ubuntu26.04.
-  - Canary PR #3 runs on ubuntu-26.04; control PR #4 runs on 24.04.
-- **SonarQube Cloud:** org `kaustubhup025` (EU region), project key `KaustubhUp025_brownout`.
-  - Gate status:
-    `curl -u "$SONAR_TOKEN:" "https://sonarcloud.io/api/qualitygates/project_status?projectKey=KaustubhUp025_brownout&pullRequest=1"`
-  - For `main`, use `&branch=main` instead of `&pullRequest=1`.
-- **The approved plan** (architecture, scorecard, schedule) is kept outside the repo, in the user's
-  Claude plans folder. Ask the user for it.
-- **The product brief that every Tirion prompt builds on:** `prompts/00-brief.md`.
-- **CI logs used for diagnosis:** in `.reference/` (git-excluded), together with the Omega cookbook
-  recipes 39, 41, 45, 46 and 52.
+| Use | Model | Access |
+|---|---|---|
+| Building Brownout with Tirion | Claude Sonnet 5.5 | the user's Claude plan |
+| Brownout itself: sandboxed Tirion and the Diagnoser fallback | Claude Haiku 5.5 | prepaid API key in `BROWNOUT_ANTHROPIC_KEY` |
 
-## 3. State on 2026-12-19
+- Never set or use `ANTHROPIC_API_KEY`, and never put the plan login in the sandbox.
+- `SONAR_TOKEN` is needed by `verify` and by a night with a budget. `BROWNOUT_WEBHOOK_URL` is only for
+  `--slack`.
+- The user sets the spending limit. Ask for it before paid runs, and report the cost of each.
 
-- **`origin/main` = `28e0976`** (steps 1–3: Scout, Canary, Diagnoser). Its gate is green.
-- **PR #1 in `KaustubhUp025/brownout`:** branch `build/step-5-sandbox`, carrying steps 4–5f.
-  It is **not merged**.
-  - The last CI run, 50320322151, was **81/83 passing**.
-  - All 8 Docker isolation cases pass on the real runner.
-  - The 2 failures are the Migrator happy-path test and the Migrator pull-the-plug test.
-- **Step 5g** (`prompts/05g-linux-commit-and-env.md`) fixes the remaining issues:
-  1. The swallowed error: the log only says `runMigratorWorkflow failed: undefined`.
-  2. The probable root cause: there is no git identity on the CI runner. The fix is to commit with
-     `-c user.name=Brownout -c user.email=brownout@users.noreply.github.com`.
-  3. Security, HIGH: `LocalProcessSandboxRunner` copies all of `process.env` into the child.
-  4. Security: `BROWNOUT_SANDBOX_RUNNER=local` or `BROWNOUT_TIRION_BIN` lets production bypass
-     the Docker sandbox. Both must go, and the local runner moves to `test/fakes/`.
+## 3. State on 2026-12-20
 
-  Three 5g runs produced no changes: two hit depleted credits, and the third was killed early. The
-  prompt was then extended, and session `sess_ca4206b4643c5a23` was resumed with it. Check the
-  outcome with `git status` / `git diff`.
-- **PR #1's SonarQube gate was also red**: 4.0% duplicated new lines, limit 3%, mostly in
-  `src/sandbox/runner.ts`. The extended 5g prompt covers it. Always check the gate as well as CI.
-- **The Docker sandbox had never run the real Tirion.** CI built it with `SKIP_TIRION=1`, which hid a
-  broken download URL, a wrong `--prompt` argument and a missing proxy setting. The extended 5g
-  prompt covers these and adds a CI check of the real image.
-- **Rule for merging to `main`:** only fast-forward (`git push origin build/step-5-sandbox:main`)
-  after PR #1's CI **and** the SonarQube gate for PR #1 are both green. The user has approved
-  this ("push once CI passes").
+Everything below is on `main`.
 
-### Verifying 5g before you push
+| Command | What it does |
+|---|---|
+| `scout`, `canary`, `diagnose` | find jobs at risk, run them on both images, name the cause |
+| `migrate` | sandboxed Tirion writes the fix; boundary check; draft PR |
+| `verify` | runs the fix on both images and reads the SonarQube gate |
+| `guard` | deterministic verdict: pass, review or block; never merges |
+| `night` | runs all of it until a deadline, with resume, heartbeat and spending limit |
+| `report` | Markdown and HTML from the ledger; optional Slack summary |
 
-- `npm run build` and `npx vitest run` both pass.
-- `grep -rnE "BROWNOUT_SANDBOX_RUNNER|BROWNOUT_TIRION_BIN|LocalProcessSandboxRunner|VITEST|NODE_ENV|Object.entries\(process.env\)" src`
-  prints **nothing**.
-- `src/migrator/applyChangeSet.ts` commits with an explicit identity.
-- A test runs a commit with an empty `HOME` and `GIT_CONFIG_NOSYSTEM=1`.
-- Then commit with the "(built by Tirion)" style message plus your Co-Authored-By trailer, push
-  the branch, and watch CI:
-  `gh run list -R KaustubhUp025/brownout --branch build/step-5-sandbox --limit 1`, then
-  `gh run watch <id> --exit-status`.
+**Verified for real:** scout, canary and diagnose on the fork; sandboxed Tirion on Haiku, which made the
+right Playwright upgrade; a short night (under a minute) with a $0 limit, which reused the saved canary.
+
+**Never run for real yet:** pushing a fix branch and opening its PR, `verify`, `guard`, and a night with
+a budget. Tests cover them with a fake GitHub, agent and SonarQube.
+
+The target's `axe` job fails on ubuntu-26.04 because Playwright 1.60 does not support it. Base SHA:
+`08d0df5a7e93b71d902def8be0f0d40025b56289`. Canary PR #3, control PR #4.
+
+### Known limits
+
+- The npm guard in the sandbox checks arguments, not `.npmrc` or environment variables.
+- Commands run by the agent share a container with the model key. The proxy allows only the model API
+  and the npm registry.
+- A script can rewrite Tirion's settings files in the container. CI shows that Tirion still refuses
+  the added permission in that run.
+- If the process dies while the agent is running, that migration is not repeated in the same night; it
+  is reported as `needs-human`.
+- `npm audit` reports vulnerabilities in vitest (development only). The fix is a major upgrade.
 
 ## 4. How to run Tirion (headless, Windows)
 
-Run this from the nightshift folder in PowerShell, in the background, and save its output to the
-scratchpad:
-
 ```powershell
 $env:Path = [Environment]::GetEnvironmentVariable('Path','User') + ';' + $env:Path
-$env:TIRION_GOOGLE_KEY = [Environment]::GetEnvironmentVariable('TIRION_GOOGLE_KEY','User')
-tirion --prompt "@prompts/NN-name.md" --build-provider-profile google --build-base-model gemini-3.5-flash `
-  --mode build --access workspace --allow-network=registry.npmjs.org --timeout 3600 `
-  --format jsonl --result-file "<out>\result.json" -o "<out>\last-message.md" > "<out>\stream.jsonl" 2> "<out>\stderr.log"
+$env:TIRION_BUILD_PROVIDER_PROFILE = 'claude_code'
+tirion --prompt "@prompts/NN-name.md" --build-base-model claude-sonnet-5-5 --mode build --access workspace `
+  --max-model-requests 60 --timeout 570 --format jsonl --result-file "<out>\result.json" `
+  -o "<out>\final.md" > "<out>\stream.jsonl" 2> "<out>\stderr.log"
 ```
 
-- **To resume a killed or stopped session:**
-  `tirion --resume sess_<id> --no-resume-picker --prompt "<what to finish>" ...` with the same
-  flags. The session id is printed at the top of `stderr.log`.
-- **Exit codes:**
-  - `75` means the provider dropped; retry.
-  - `143` means it hit the timeout.
-  - `RESOURCE_EXHAUSTED ... prepayment credits are depleted` means stop and tell the user.
-- **Cost:** read `result.json` → `usage.turn.estimated_usd_micros`.
-- **This laptop has 7.75 GB RAM.** Claude Code has killed Tirion three times for low memory. Ask
-  the user to close heavy apps first. The Linux laptop (30 GB RAM) is the better place for long
-  runs.
+- Leave out `--build-provider-profile`. The dollar amounts it prints are estimates, not charges.
+- Resume a stopped session with `--resume sess_<id> --no-resume-picker`. The id is in `stderr.log`.
+- The Windows laptop has 8 GB of memory: one Tirion run at a time, and `vitest --maxWorkers=1`.
+  Background jobs get stopped when memory is low.
+- Docker tests run in CI only. Real migrations run on the user's Linux laptop.
 
-## 5. Lessons: what Tirion gets wrong (check every time)
+## 5. Lessons
 
-Each of these happened. The tests under `test/` now guard most of them, so keep those tests.
+- **Check every claim.** Tirion has claimed fixes it never applied, invented data, reopened closed
+  holes under new names and written tests that did not check what their name said.
+- **Give it the root cause**, with exact files and messages from the logs. Batch related fixes.
+- **Run the real thing early and cheaply.** A free two-minute night found three problems that every
+  test had missed: newer `gh` versions refuse logs with colour codes, old canaries had no log excerpt,
+  and ledgers contained local paths.
+- Linux and Windows differ in paths and permissions. A local pass is not enough.
 
-- It **claims fixes it never applied**, and calls checks "verified" when they never ran.
-- It **fabricates data**: a 40-hex base SHA, a GitHub Action SHA, and three times a "fallback"
-  lockfile under different names (`FakeLockfileRegenerator`).
-- It **reintroduces closed holes under new names**: test-mode switches in `src/`, copying the
-  whole `process.env`, an env-var bypass around the sandbox.
-- It **edits fixtures to make tests pass**: it added `"type":"module"` to the copied
-  keep-a-changelog `package.json`. The fixtures must stay byte-identical to the target's files at
-  `08d0df5`.
-- It writes tests whose assertions don't check what their name says: test (f) checked
-  `/etc/shadow`, which every image ships.
-- An automated security review (the `security-guidance` plugin) runs on each commit and flags
-  real problems. Read its findings and fold them into the next prompt.
+## 6. What's left, in order
 
-## 6. Budget: Gemini prepaid credits (use them wisely)
-
-- The user sets the spending limit, and it is not recorded here. Ask for the current daily cap
-  before any paid run.
-- **One Tirion run costs between $0.3 and $2.7.** Rules until the overnight run:
-  1. **One prompt per logical step.** Batch related fixes into a single prompt. Never rerun
-     because you're unsure: read the diff instead.
-  2. **Resume a session rather than restart it.** A resume reuses context and was the cheapest
-     run so far, at about $0.31.
-  3. **Diagnose from CI logs yourself before writing a prompt.** Give Tirion exact files, lines
-     and the root cause, so it doesn't explore.
-  4. **Don't use Gemini to check work.** Verify with `grep`, the tests, `gh` and the Sonar API,
-     which are all free.
-  5. **Keep enough for the overnight run.** It calls Gemini for the Diagnoser fallback and for
-     each Tirion migration. Agree the reserve with the user.
-  6. After each run, tell the user the run's cost and the running total.
-
-## 7. What's left, in order
-
-1. **5g:** verify it, push, get CI and Sonar green on PR #1, and fast-forward `main`.
-2. **Live migration on the fork.** It needs a Docker engine: the CI runner, the Linux laptop, or
-   Docker Desktop if the user starts it.
-   - Confirm that Tirion's credential set-up inside the container works (`sandbox/entrypoint.sh`
-     runs `tirion auth set google --local`). This has not been verified live.
-   - Expected fix: upgrade Playwright to a version that supports 26.04 and **never pin
-     24.04**. Visual baselines → `needs-human`.
-3. **Verifier:** a dual-image run (24.04 + 26.04) on the fix branch, plus the SonarQube status for
-   that branch.
-4. **Merge Guard / Gatekeeper.** Deterministic, no LLM:
-   - Checks: both images green, no downgrade, test-count parity, a surface allowlist, blast-radius
-     caps, and a receipt comment.
-   - Day-2 evaluation: a real fix passes, and the lazy pin to `ubuntu-24.04` is blocked.
-5. **Reporter:** the Slack webhook message plus a Markdown and HTML morning report in `runs/`.
-   - It must be honest about failures and include the crash/resume events.
-   - Sanitise all output.
-6. **Linux host set-up script:**
-   - Upgrade `gh`; 2.4.0 is too old.
-   - Run inside `systemd-inhibit --what=sleep:idle:handle-lid-switch`.
-   - Set Node 22.18 or later, Docker, and the env vars.
-   - Do the **pull-the-plug test** there.
-7. **Official 6h+ unattended run** on the night of Dec 21 into Dec 22.
-8. **Submission:** demo video (3 minutes or less), README (including "What Brownout doesn't
-   solve"), social post, feedback form, submit by Dec 23 23:59 IST.
-
-**Smaller backlog items:**
-- The Omega `OMEGA_WORKFLOW_TOOL_JOURNAL_ABSENT` warning: tool calls re-run on resume, which the
-  idempotency lookups currently cover.
-- Apply sanitising to the Slack and report output.
+1. **First real fix PR** on the fork: `migrate --fresh` on the Linux laptop. Then review the diff, and
+   check that a second run neither pays again nor opens another PR.
+2. **`verify` and `guard`** on that PR. Show as well that a lazy pin to ubuntu-24.04 is blocked.
+3. **A short supervised night** with a small budget, then the **pull-the-plug test**: kill it in the
+   middle, start it again, and keep the ledger.
+4. **The overnight run** of 6 hours or more, with the laptop kept awake (`systemd-inhibit`).
+5. README, demo video, social post, feedback form, submission.

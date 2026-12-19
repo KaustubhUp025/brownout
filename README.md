@@ -16,22 +16,22 @@ npm run lint
 
 ### Commands
 
-#### Scout a Repository
-Scout parses GitHub Actions workflows for a target repository, compares detected steps against a runner image shift manifest, and ranks workflow jobs by risk.
+Build first, then run `node dist/cli.js <command>`. Run it without a command for all options.
 
-```bash
-npx tsx src/cli.ts scout --repo KaustubhUp025/keep-a-changelog [--ref main] [--manifest data/image-shifts/ubuntu-24.04_to_ubuntu-26.04.json]
-```
+| Command | What it does |
+|---|---|
+| `scout --repo <owner/name>` | Ranks workflow jobs by how likely the new image is to break them |
+| `canary --repo <owner/name> --to ubuntu-26.04` | Runs the unchanged code on both images and compares the jobs |
+| `diagnose --canary <file>` | Names the cause of each regression, with log lines as evidence |
+| `migrate --diagnosis <file>` | Has Tirion write a fix in a Docker sandbox and opens a draft pull request |
+| `verify --migration <file>` | Runs the fix on both images and reads the SonarQube gate |
+| `guard --verification <file> --migration <file> --canary <file>` | Decides pass, review or block by fixed rules; it never merges |
+| `night [--hours 7] [--max-usd 1.00]` | Runs all stages until a deadline and continues after a crash |
+| `report --night <id>` | Writes the Markdown and HTML report of a night |
+| `resume --run <runId>` | Resumes one interrupted workflow |
 
-Or using the built CLI:
+Targets are listed in `brownout.config.json`. The commands need a signed-in `gh`. In addition:
 
-```bash
-node dist/cli.js scout --repo KaustubhUp025/keep-a-changelog
-```
-
-#### Resume a Workflow
-Resume a checkpointed workflow run following a process crash or interruption:
-
-```bash
-npx tsx src/cli.ts resume --run <runId>
-```
+- `migrate` needs Docker and `BROWNOUT_ANTHROPIC_KEY`.
+- `verify` needs `SONAR_TOKEN`.
+- `night` needs all three, unless it runs with `--max-usd 0`, which skips the paid stages.
