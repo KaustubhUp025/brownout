@@ -17,6 +17,7 @@ export { slug };
 export type { BrownoutOutcome, TirionRunResult };
 
 export const SANDBOX_PROXY_URL = "http://brownout-proxy:8888";
+export const SANDBOX_MAX_MODEL_REQUESTS = 40;
 
 export interface SandboxRunnerOptions {
   workDir: string;
@@ -44,6 +45,7 @@ export interface BuildDockerArgsOptions {
   provider?: string;
   model?: string;
   timeoutSecs?: number;
+  maxModelRequests?: number;
   network?: string;
   imageName?: string;
   env?: Record<string, string>;
@@ -78,6 +80,7 @@ export class DockerSandboxRunner implements SandboxRunner {
       provider = "google",
       model = "gemini-3.5-flash",
       timeoutSecs = 1800,
+      maxModelRequests = SANDBOX_MAX_MODEL_REQUESTS,
       network = "brownout-egress",
       imageName = this.imageName,
       env = {},
@@ -173,6 +176,8 @@ export class DockerSandboxRunner implements SandboxRunner {
         model,
         "--timeout",
         String(timeoutSecs),
+        "--max-model-requests",
+        String(maxModelRequests),
         "-C",
         "/workspace"
       );

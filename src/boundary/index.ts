@@ -135,7 +135,7 @@ export async function checkBoundary(
   }
 
   // 6. Test rules
-  const testRes = checkTestRules(changeSet, snapshotDir, workDir);
+  const testRes = checkTestRules(changeSet, snapshotDir);
   violations.push(...testRes.violations);
   tierReasons.push(...testRes.tierReasons);
 

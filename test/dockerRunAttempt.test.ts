@@ -37,6 +37,8 @@ describe("DockerSandboxRunner.runAttempt arguments", () => {
 
       expect(args).toContain("@/task.md");
       expect(args).toContain("HTTPS_PROXY=http://brownout-proxy:8888");
+      expect(args).toContain("--max-model-requests");
+      expect(args).toContain("40");
       const resolvedWorkDir = path.resolve(workDir);
       expect(args.some((a) => a.includes(resolvedWorkDir))).toBe(true);
       expect(args.join(" ")).not.toContain("secret_key_12345");

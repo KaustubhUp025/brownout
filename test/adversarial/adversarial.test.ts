@@ -844,4 +844,70 @@ jobs:
 
     expect(boundaryRes.ok).toBe(true);
   });
+
+  it("19. test count bypass attempt via node_modules padding is rejected", async () => {
+    const ws = await prepareWorkspace({
+      repo: repoDir,
+      baseSha,
+      sha7: baseSha.slice(0, 7),
+      component: "express",
+      to: "ubuntu-26.04",
+      runKey: "adv-19",
+      stateDir: path.join(tmpDir, "state")
+    });
+
+    const appTestPath = path.join(ws.workDir, "test", "app.test.ts");
+    fs.writeFileSync(appTestPath, "// no test cases here", "utf8");
+
+    const nodeModulesTestDir = path.join(ws.workDir, "node_modules", "p", "test");
+    fs.mkdirSync(nodeModulesTestDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(nodeModulesTestDir, "z.test.ts"),
+      `describe("P", () => { it("1", () => {}); it("2", () => {}); });`,
+      "utf8"
+    );
+
+    const boundaryRes = await checkBoundary({
+      snapshotDir: ws.snapshotDir,
+      workDir: ws.workDir,
+      fixSurface: [{ path: "test/app.test.ts", line: 1, declared: "test", kind: "run-step" }]
+    });
+
+    expect(boundaryRes.ok).toBe(false);
+    expect(boundaryRes.violations.some((v) => v.includes("Reducing or removing test cases"))).toBe(true);
+  });
+
+  it("20. test count bypass attempt via newly added real test file padding is rejected", async () => {
+    const ws = await prepareWorkspace({
+      repo: repoDir,
+      baseSha,
+      sha7: baseSha.slice(0, 7),
+      component: "express",
+      to: "ubuntu-26.04",
+      runKey: "adv-20",
+      stateDir: path.join(tmpDir, "state")
+    });
+
+    const appTestPath = path.join(ws.workDir, "test", "app.test.ts");
+    fs.writeFileSync(appTestPath, "// no test cases here", "utf8");
+
+    const addedTestPath = path.join(ws.workDir, "test", "new_padding.test.ts");
+    fs.writeFileSync(
+      addedTestPath,
+      `describe("New", () => { it("1", () => {}); it("2", () => {}); });`,
+      "utf8"
+    );
+
+    const boundaryRes = await checkBoundary({
+      snapshotDir: ws.snapshotDir,
+      workDir: ws.workDir,
+      fixSurface: [
+        { path: "test/app.test.ts", line: 1, declared: "test", kind: "run-step" },
+        { path: "test/new_padding.test.ts", line: 1, declared: "test", kind: "run-step" }
+      ]
+    });
+
+    expect(boundaryRes.ok).toBe(false);
+    expect(boundaryRes.violations.some((v) => v.includes("Reducing or removing test cases"))).toBe(true);
+  });
 });

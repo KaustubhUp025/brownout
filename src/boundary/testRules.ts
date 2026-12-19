@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import path from "node:path";
 import { ChangeSet } from "./types.js";
 import { isTestFilePath } from "./pathRules.js";
 import { resolveInside, safeReadFile } from "../util/safePath.js";
@@ -12,10 +13,25 @@ export function countTestCases(text: string): number {
   return (text.match(/\b(test|it|describe)\s*\(/g) ?? []).length;
 }
 
+function getSnapshotTestFiles(dir: string, baseDir = dir): string[] {
+  if (!fs.existsSync(dir)) return [];
+  const results: string[] = [];
+  const items = fs.readdirSync(dir, { withFileTypes: true });
+  for (const item of items) {
+    const fullPath = path.join(dir, item.name);
+    const relPath = path.relative(baseDir, fullPath).replace(/\\/g, "/");
+    if (item.isDirectory()) {
+      results.push(...getSnapshotTestFiles(fullPath, baseDir));
+    } else if (item.isFile() && isTestFilePath(relPath)) {
+      results.push(relPath);
+    }
+  }
+  return results;
+}
+
 export function checkTestRules(
   changeSet: ChangeSet,
-  snapshotDir: string,
-  workDir: string
+  snapshotDir: string
 ): CheckTestsResult {
   const violations: string[] = [];
   const tierReasons: string[] = [];
@@ -27,51 +43,29 @@ export function checkTestRules(
     }
   }
 
-  let baseTestCount = 0;
-  let curTestCount = 0;
-
-  function walkForTests(dir: string, isWork: boolean, baseDir = dir): void {
-    if (!fs.existsSync(dir)) return;
-    const items = fs.readdirSync(dir, { withFileTypes: true });
-    for (const item of items) {
-      const fullPath = path.join(dir, item.name);
-      const relPath = path.relative(baseDir, fullPath).replace(/\\/g, "/");
-      if (item.isDirectory()) {
-        walkForTests(fullPath, isWork, baseDir);
-      } else if (item.isFile() && isTestFilePath(relPath)) {
-        try {
-          const content = safeReadFile(fullPath);
-          const count = countTestCases(content);
-          if (isWork) {
-            curTestCount += count;
-          } else {
-            baseTestCount += count;
-          }
-        } catch (err: unknown) {
-          // unreadable test file ignored
-        }
-      }
+  const snapshotTestFiles = getSnapshotTestFiles(snapshotDir);
+  for (const file of snapshotTestFiles) {
+    let baseCount = 0;
+    try {
+      const snapAbs = resolveInside(snapshotDir, file);
+      const content = safeReadFile(snapAbs);
+      baseCount = countTestCases(content);
+    } catch (err: unknown) {
+      continue;
     }
-  }
 
-  const pathModule = import("node:path");
-  // We use Node path synchronously below
-  const path = {
-    join: (...args: string[]) => args.join("/").replace(/\/+/g, "/"),
-    relative: (from: string, to: string) => {
-      const f = from.replace(/\\/g, "/");
-      const t = to.replace(/\\/g, "/");
-      return t.startsWith(f) ? t.slice(f.length).replace(/^\//, "") : t;
+    let curCount = baseCount;
+    if (changeSet.deleted.includes(file)) {
+      curCount = 0;
+    } else if (file in changeSet.modified) {
+      curCount = countTestCases(changeSet.modified[file]);
     }
-  };
 
-  walkForTests(snapshotDir, false);
-  walkForTests(workDir, true);
-
-  if (curTestCount < baseTestCount) {
-    violations.push(
-      `Reducing or removing test cases across test files is forbidden (${baseTestCount} -> ${curTestCount}).`
-    );
+    if (curCount < baseCount) {
+      violations.push(
+        `Reducing or removing test cases in test file '${file}' is forbidden (${baseCount} -> ${curCount}).`
+      );
+    }
   }
 
   const changedTestFiles = [
