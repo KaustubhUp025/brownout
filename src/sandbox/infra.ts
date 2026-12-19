@@ -1,5 +1,6 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+import { sandboxUser } from "./user.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -16,7 +17,8 @@ export async function ensureSandboxInfra(options: EnsureSandboxInfraOptions = {}
   const proxyImageName = "brownout-proxy:latest";
   const proxyContainerName = "brownout-proxy";
 
-  const buildArgs = ["build"];
+  const { uid, gid } = sandboxUser();
+  const buildArgs = ["build", "--build-arg", `SANDBOX_UID=${uid}`, "--build-arg", `SANDBOX_GID=${gid}`];
   if (skipTirion) {
     buildArgs.push("--build-arg", "SKIP_TIRION=1");
   }

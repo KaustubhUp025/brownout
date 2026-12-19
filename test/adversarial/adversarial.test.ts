@@ -583,6 +583,7 @@ jobs:
           "/etc/hostname",
           "/etc/hosts",
           "/tmp",
+          "/home/brownout",
           "/workspace"
         ]);
 

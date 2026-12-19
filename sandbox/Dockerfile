@@ -27,6 +27,25 @@ RUN set -e && \
     chmod +x /usr/local/bin/tirion && \
     rm -rf /tmp/*
 
+# Tirion reads the home folder from /etc/passwd, not from $HOME, so the uid the
+# container runs as needs an entry there.
+ARG SANDBOX_UID=65534
+ARG SANDBOX_GID=65534
+RUN set -e; \
+    for id in "$SANDBOX_UID" "$SANDBOX_GID"; do \
+      case "$id" in \
+        ''|*[!0-9]*) echo "SANDBOX_UID and SANDBOX_GID must be digits only" >&2; exit 1 ;; \
+      esac; \
+    done; \
+    if [ "$SANDBOX_UID" -eq 0 ]; then echo "SANDBOX_UID must not be 0" >&2; exit 1; fi; \
+    awk -F: -v uid="$SANDBOX_UID" '$3 != uid' /etc/passwd > /tmp/passwd; \
+    cat /tmp/passwd > /etc/passwd; \
+    rm /tmp/passwd; \
+    echo "brownout:x:${SANDBOX_UID}:${SANDBOX_GID}:brownout:/home/brownout:/bin/sh" >> /etc/passwd; \
+    mkdir -p /home/brownout; \
+    chown "${SANDBOX_UID}:${SANDBOX_GID}" /home/brownout; \
+    chmod 0700 /home/brownout
+
 COPY entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN chmod +x /usr/local/bin/entrypoint.sh
 

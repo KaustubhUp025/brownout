@@ -5,6 +5,7 @@ import { promisify } from "node:util";
 import { Ledger } from "../store/ledger.js";
 import { cleanWorkCopy } from "./workCopy.js";
 import { slug } from "../util/slug.js";
+import { NOBODY_USER, sandboxUser } from "./user.js";
 import { MODEL_KEY_ENV, MODEL_NAME, MODEL_PROVIDER, MODEL_REASONING_EFFORT } from "../config/model.js";
 import {
   BrownoutOutcome,
@@ -95,13 +96,7 @@ export class DockerSandboxRunner implements SandboxRunner {
 
     const runSlug = slug(runKey);
 
-    let userStr = "65534:65534";
-    if (workDir && typeof process.getuid === "function" && typeof process.getgid === "function") {
-      const uid = process.getuid();
-      if (uid !== 0) {
-        userStr = `${uid}:${process.getgid()}`;
-      }
-    }
+    const { uid, gid } = workDir ? sandboxUser() : NOBODY_USER;
 
     const dockerArgs: string[] = [
       "run",
@@ -109,12 +104,14 @@ export class DockerSandboxRunner implements SandboxRunner {
       "--read-only",
       "--tmpfs",
       "/tmp:rw,noexec,nosuid,size=512m",
+      "--tmpfs",
+      `/home/brownout:rw,noexec,nosuid,nodev,size=64m,uid=${uid},gid=${gid},mode=0700`,
       "-e",
       "HOME=/tmp",
       "-e",
       "npm_config_ignore_scripts=true",
       "--user",
-      userStr,
+      `${uid}:${gid}`,
       "--cap-drop=ALL",
       "--security-opt",
       "no-new-privileges",
