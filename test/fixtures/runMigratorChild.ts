@@ -2,6 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { runMigratorWorkflow } from "../../src/crew/migratorWorkflow.js";
+import { LocalProcessSandboxRunner } from "../fakes/LocalProcessSandboxRunner.js";
 import { FakeGitHubClient } from "../fakes/FakeGitHubClient.js";
 import { FakeLockfileRegenerator } from "../fakes/FakeLockfileRegenerator.js";
 import { CheckpointStore } from "../../src/store/checkpointStore.js";
@@ -70,10 +71,14 @@ const gh = new FakeGitHubClient(
 );
 
 async function main() {
+  const tirionBin = process.env.BROWNOUT_TIRION_BIN || path.resolve("test/fixtures/fakeTirion.js");
+  const sandboxRunner = new LocalProcessSandboxRunner({ tirionBin });
+
   await runMigratorWorkflow({
     diagnosisPath,
     gh,
     store,
+    sandboxRunner,
     runKey: `migrator:${runId}`,
     runsDir: path.join(dir, "runs"),
     lockfileRegenerator: new FakeLockfileRegenerator(),

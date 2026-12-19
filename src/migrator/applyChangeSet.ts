@@ -104,7 +104,18 @@ export async function applyChangeSet(
   try {
     await execFileAsync(
       "git",
-      ["-c", "core.hooksPath=", "commit", "--no-verify", "-m", commitMsg],
+      [
+        "-c",
+        "core.hooksPath=",
+        "-c",
+        "user.name=Brownout",
+        "-c",
+        "user.email=brownout@users.noreply.github.com",
+        "commit",
+        "--no-verify",
+        "-m",
+        commitMsg
+      ],
       { cwd: cleanDirGit }
     );
   } catch (err: any) {

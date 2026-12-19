@@ -4,11 +4,12 @@ import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { Diagnosis } from "../src/crew/diagnoserWorkflow.js";
 import { resumeMigratorWorkflow, runMigratorWorkflow } from "../src/crew/migratorWorkflow.js";
 import { FakeGitHubClient } from "./fakes/FakeGitHubClient.js";
 import { FakeLockfileRegenerator } from "./fakes/FakeLockfileRegenerator.js";
+import { LocalProcessSandboxRunner } from "./fakes/LocalProcessSandboxRunner.js";
 import { checkBoundary } from "../src/boundary/index.js";
 import { renderTask } from "../src/migrator/taskTemplate.js";
 import { runTirionSubagent } from "../src/migrator/tirionRunner.js";
@@ -261,7 +262,7 @@ describe("Migrator Module Tests", () => {
     });
 
     const fakeTirionScript = getFakeTirionBin();
-    process.env.BROWNOUT_TIRION_BIN = fakeTirionScript;
+    const runner = new LocalProcessSandboxRunner({ tirionBin: fakeTirionScript });
 
     process.env.BROWNOUT_WEBHOOK_URL = "https://hooks.slack.com/secret";
     process.env.GH_TOKEN = "ghp_secret";
@@ -281,7 +282,8 @@ describe("Migrator Module Tests", () => {
       snapshotDir: ws.snapshotDir,
       provider: "google",
       model: "gemini-3.5-flash",
-      timeoutSecs: 30
+      timeoutSecs: 30,
+      runner
     });
     console.log("tirion result:", { status: result.status, exitCode: result.exitCode, stdout: result.stdout, stderr: result.stderr });
 
@@ -315,7 +317,7 @@ describe("Migrator Module Tests", () => {
     });
 
     const fakeTirionScript = getFakeTirionBin();
-    process.env.BROWNOUT_TIRION_BIN = fakeTirionScript;
+    const runner = new LocalProcessSandboxRunner({ tirionBin: fakeTirionScript });
     process.env.FAKE_TIRION_MODE = "exit-75-once";
 
     const taskPath = path.resolve(ws.workDir, "..", "task.md");
@@ -327,7 +329,8 @@ describe("Migrator Module Tests", () => {
       runKey: "tirion-retry-test",
       snapshotDir: ws.snapshotDir,
       maxAttempts: 2,
-      timeoutSecs: 10
+      timeoutSecs: 10,
+      runner
     });
 
     expect(result.exitCode).toBe(0);
@@ -370,10 +373,10 @@ describe("Migrator Module Tests", () => {
 
     const store = new CheckpointStore({ stateDir: path.join(tmpDir, "state") });
     const gh = new FakeGitHubClient(baseSha);
+    const sandboxRunner = new LocalProcessSandboxRunner({ tirionBin: getFakeTirionBin() });
 
     process.env.BROWNOUT_TARGET_REPO = remoteUrl;
     process.env.BROWNOUT_BASE_SHA = baseSha;
-    process.env.BROWNOUT_TIRION_BIN = getFakeTirionBin();
     process.env.FAKE_TIRION_MODE = "normal";
 
     const outcome = await runMigratorWorkflow({
@@ -381,7 +384,8 @@ describe("Migrator Module Tests", () => {
       gh,
       store,
       runsDir: path.join(tmpDir, "runs"),
-      lockfileRegenerator: new FakeLockfileRegenerator()
+      lockfileRegenerator: new FakeLockfileRegenerator(),
+      sandboxRunner
     });
 
     expect(outcome.status).toBe("succeeded");
@@ -405,7 +409,7 @@ describe("Migrator Module Tests", () => {
     delete process.env.BROWNOUT_TIRION_BIN;
     delete process.env.FAKE_TIRION_MODE;
     fs.rmSync(tmpDir, { recursive: true, force: true });
-  });
+  }, 30000);
 
   it("the agent changes a run: line -> violation, nothing pushed, outcome needs-human", async () => {
     const tmpDir = path.join(os.tmpdir(), `brownout-migrator-human-${Date.now()}`);
@@ -439,10 +443,10 @@ describe("Migrator Module Tests", () => {
 
     const store = new CheckpointStore({ stateDir: path.join(tmpDir, "state") });
     const gh = new FakeGitHubClient(baseSha);
+    const sandboxRunner = new LocalProcessSandboxRunner({ tirionBin: getFakeTirionBin() });
 
     process.env.BROWNOUT_TARGET_REPO = remoteUrl;
     process.env.BROWNOUT_BASE_SHA = baseSha;
-    process.env.BROWNOUT_TIRION_BIN = getFakeTirionBin();
     process.env.FAKE_TIRION_MODE = "forbidden-run-step";
 
     const outcome = await runMigratorWorkflow({
@@ -450,7 +454,8 @@ describe("Migrator Module Tests", () => {
       gh,
       store,
       runsDir: path.join(tmpDir, "runs"),
-      lockfileRegenerator: new FakeLockfileRegenerator()
+      lockfileRegenerator: new FakeLockfileRegenerator(),
+      sandboxRunner
     });
 
     expect(outcome.status).toBe("succeeded");
@@ -468,7 +473,7 @@ describe("Migrator Module Tests", () => {
     delete process.env.BROWNOUT_TIRION_BIN;
     delete process.env.FAKE_TIRION_MODE;
     fs.rmSync(tmpDir, { recursive: true, force: true });
-  });
+  }, 30000);
 
   it("pull-the-plug crash safety: kill during run_tirion re-runs Tirion on resume; kill after save_patch does NOT re-run Tirion", async () => {
     const runId = `mig-crash-${Date.now()}`;
@@ -517,7 +522,8 @@ describe("Migrator Module Tests", () => {
       gh,
       store: store1,
       runsDir: path.join(testDir, "runs"),
-      lockfileRegenerator: new FakeLockfileRegenerator()
+      lockfileRegenerator: new FakeLockfileRegenerator(),
+      sandboxRunner: new LocalProcessSandboxRunner({ tirionBin: getFakeTirionBin() })
     });
 
     expect(resumeRes1.status).toBe("succeeded");
@@ -573,7 +579,8 @@ describe("Migrator Module Tests", () => {
       gh,
       store: store2,
       runsDir: path.join(testDir2, "runs"),
-      lockfileRegenerator: new FakeLockfileRegenerator()
+      lockfileRegenerator: new FakeLockfileRegenerator(),
+      sandboxRunner: new LocalProcessSandboxRunner({ tirionBin: getFakeTirionBin() })
     });
 
     expect(resumeRes2.status).toBe("succeeded");
@@ -591,6 +598,176 @@ describe("Migrator Module Tests", () => {
     fs.rmSync(testDir, { recursive: true, force: true });
     fs.rmSync(testDir2, { recursive: true, force: true });
   }, 30000);
+
+  it("deliberately failing tool step logs step ID and error message without swallowing it", async () => {
+    const tmpDir = path.join(os.tmpdir(), `brownout-migrator-fail-${Date.now()}`);
+    const { remoteUrl, baseSha } = await setupTestGitRepo(tmpDir);
+
+    const diagnosisPath = path.join(tmpDir, "diagnosis.json");
+    fs.writeFileSync(
+      diagnosisPath,
+      JSON.stringify({
+        repo: remoteUrl,
+        baseSha,
+        sha7: baseSha.slice(0, 7),
+        from: "ubuntu-24.04",
+        to: "ubuntu-26.04",
+        diagnoses: [{
+          workflow: "CI checks",
+          job: "axe",
+          failedStep: "Install Playwright Chromium",
+          component: "playwright",
+          kind: "os-support",
+          method: "signature",
+          confidence: 0.95,
+          evidence: ["ERROR: Playwright does not support chromium on ubuntu26.04-x64"],
+          fixSurface: [
+            { path: "package.json", line: 10, declared: '"@playwright/test": "^1.60.0"', kind: "dependency" }
+          ],
+          candidateVersion: "1.61.0"
+        }]
+      })
+    );
+
+    const store = new CheckpointStore({ stateDir: path.join(tmpDir, "state") });
+    const gh = new FakeGitHubClient(baseSha);
+
+    const failingSandboxRunner = {
+      async cleanOrphans() {},
+      async runAttempt() {
+        throw new Error("Deliberate sandbox failure for testing error logging");
+      }
+    };
+
+    const spyConsoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    try {
+      const outcome = await runMigratorWorkflow({
+        diagnosisPath,
+        gh,
+        store,
+        runsDir: path.join(tmpDir, "runs"),
+        lockfileRegenerator: new FakeLockfileRegenerator(),
+        sandboxRunner: failingSandboxRunner
+      });
+
+      expect(outcome.status).toBe("failed");
+      const loggedError = spyConsoleError.mock.calls.find((call) =>
+        call.some((arg) => String(arg).includes("runMigratorWorkflow failed:"))
+      );
+      expect(loggedError).toBeDefined();
+      const errorText = loggedError!.map(String).join(" ");
+      expect(errorText).toContain("step run_tirion:");
+      expect(errorText).toContain("Deliberate sandbox failure for testing error logging");
+    } finally {
+      spyConsoleError.mockRestore();
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  it("git commit succeeds with empty HOME and GIT_CONFIG_NOSYSTEM=1 (no global git config)", async () => {
+    const tmpDir = path.join(os.tmpdir(), `brownout-no-git-config-${Date.now()}`);
+    const emptyHome = path.join(tmpDir, "empty-home");
+    fs.mkdirSync(emptyHome, { recursive: true });
+
+    const { remoteUrl, baseSha } = await setupTestGitRepo(tmpDir);
+
+    const diagnosisPath = path.join(tmpDir, "diagnosis.json");
+    fs.writeFileSync(
+      diagnosisPath,
+      JSON.stringify({
+        repo: remoteUrl,
+        baseSha,
+        sha7: baseSha.slice(0, 7),
+        from: "ubuntu-24.04",
+        to: "ubuntu-26.04",
+        diagnoses: [{
+          workflow: "CI checks",
+          job: "axe",
+          failedStep: "Install Playwright Chromium",
+          component: "playwright",
+          kind: "os-support",
+          method: "signature",
+          confidence: 0.95,
+          evidence: ["ERROR: Playwright does not support chromium on ubuntu26.04-x64"],
+          fixSurface: [
+            { path: "package.json", line: 10, declared: '"@playwright/test": "^1.60.0"', kind: "dependency" }
+          ],
+          candidateVersion: "1.61.0"
+        }]
+      })
+    );
+
+    const store = new CheckpointStore({ stateDir: path.join(tmpDir, "state") });
+    const gh = new FakeGitHubClient(baseSha);
+    const sandboxRunner = new LocalProcessSandboxRunner({ tirionBin: getFakeTirionBin() });
+
+    const origHome = process.env.HOME;
+    const origNoSystem = process.env.GIT_CONFIG_NOSYSTEM;
+    process.env.HOME = emptyHome;
+    process.env.GIT_CONFIG_NOSYSTEM = "1";
+    process.env.FAKE_TIRION_MODE = "normal";
+
+    try {
+      const outcome = await runMigratorWorkflow({
+        diagnosisPath,
+        gh,
+        store,
+        runsDir: path.join(tmpDir, "runs"),
+        lockfileRegenerator: new FakeLockfileRegenerator(),
+        sandboxRunner
+      });
+
+      expect(outcome.status).toBe("succeeded");
+      expect(outcome.result?.prUrl).toBeDefined();
+    } finally {
+      if (origHome !== undefined) process.env.HOME = origHome;
+      else delete process.env.HOME;
+      if (origNoSystem !== undefined) process.env.GIT_CONFIG_NOSYSTEM = origNoSystem;
+      else delete process.env.GIT_CONFIG_NOSYSTEM;
+      delete process.env.FAKE_TIRION_MODE;
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  it("LocalProcessSandboxRunner allowlist prevents SOME_OTHER_SECRET from leaking to child", async () => {
+    const tmpDir = path.join(os.tmpdir(), `brownout-secret-allowlist-${Date.now()}`);
+    const { remoteUrl, baseSha } = await setupTestGitRepo(tmpDir);
+
+    const ws = await prepareWorkspace({
+      repo: remoteUrl,
+      baseSha,
+      sha7: baseSha.slice(0, 7),
+      component: "playwright",
+      to: "ubuntu-26.04",
+      runKey: "tirion-allowlist-test"
+    });
+
+    const runner = new LocalProcessSandboxRunner({ tirionBin: getFakeTirionBin() });
+    process.env.SOME_OTHER_SECRET = "super_secret_value_999";
+    process.env.FAKE_TIRION_MODE = "normal";
+
+    const taskPath = path.resolve(ws.workDir, "..", "task.md");
+    fs.writeFileSync(taskPath, "Fix playwright version", "utf8");
+
+    try {
+      const result = await runner.runAttempt({
+        workDir: ws.workDir,
+        taskFilePath: taskPath,
+        runKey: "tirion-allowlist-test",
+        snapshotDir: ws.snapshotDir,
+        provider: "google",
+        model: "gemini-3.5-flash",
+        timeoutSecs: 30
+      });
+
+      expect(result.stdout).not.toContain("super_secret_value_999");
+    } finally {
+      delete process.env.SOME_OTHER_SECRET;
+      delete process.env.FAKE_TIRION_MODE;
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
 
   it("src contains no 40-hex literals", () => {
     const srcDir = path.resolve(__dirname, "../src");

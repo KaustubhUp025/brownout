@@ -11,14 +11,16 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     tar \
     && rm -rf /var/lib/apt/lists/*
 
-RUN if [ "$SKIP_TIRION" = "1" ]; then exit 0; fi && \
-    if [ "$ARCH" = "amd64" ]; then TIRION_ARCH="x86_64"; \
-    elif [ "$ARCH" = "arm64" ]; then TIRION_ARCH="aarch64"; \
-    else TIRION_ARCH="$ARCH"; fi && \
+RUN set -e && \
+    if [ "$SKIP_TIRION" = "1" ]; then exit 0; fi && \
+    MYARCH="${TARGETARCH:-$(dpkg --print-architecture)}" && \
+    if [ "$MYARCH" = "amd64" ]; then TIRION_ARCH="x86_64"; \
+    elif [ "$MYARCH" = "arm64" ]; then TIRION_ARCH="aarch64"; \
+    else TIRION_ARCH="$MYARCH"; fi && \
     TAG="v${TIRION_VERSION}" && \
     URL="https://github.com/tirioncode/tirion/releases/download/${TAG}/tirion-${TIRION_ARCH}-unknown-linux-musl.tar.gz" && \
-    curl -sSL "${URL}" -o /tmp/tirion.tar.gz && \
-    curl -sSL "${URL}.sha256" -o /tmp/tirion.tar.gz.sha256 && \
+    curl -fsSL "${URL}" -o /tmp/tirion.tar.gz && \
+    curl -fsSL "${URL}.sha256" -o /tmp/tirion.tar.gz.sha256 && \
     cd /tmp && sha256sum -c tirion.tar.gz.sha256 && \
     tar -xzf /tmp/tirion.tar.gz -C /usr/local/bin && \
     chmod +x /usr/local/bin/tirion && \

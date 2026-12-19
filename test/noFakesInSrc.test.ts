@@ -17,11 +17,11 @@ function getAllTsFiles(dir: string): string[] {
 }
 
 describe("src/ no test environment variables check", () => {
-  it("src/ never inspects test environment variables (VITEST, NODE_ENV, BROWNOUT_DOCKER_TESTS, FAKE_*)", () => {
+  it("src/ never inspects test environment variables or test fakes (VITEST, NODE_ENV, BROWNOUT_DOCKER_TESTS, BROWNOUT_SANDBOX_RUNNER, BROWNOUT_TIRION_BIN, LocalProcessSandboxRunner, FAKE_*)", () => {
     const srcDir = path.resolve("src");
     const tsFiles = getAllTsFiles(srcDir);
 
-    const testEnvRegex = /process\.env\.(VITEST|NODE_ENV|BROWNOUT_DOCKER_TESTS|FAKE_\w+)|["'](VITEST|NODE_ENV|BROWNOUT_DOCKER_TESTS|FAKE_\w+)["']/g;
+    const testEnvRegex = /process\.env\.(VITEST|NODE_ENV|BROWNOUT_DOCKER_TESTS|BROWNOUT_SANDBOX_RUNNER|BROWNOUT_TIRION_BIN|FAKE_\w+)|["'](VITEST|NODE_ENV|BROWNOUT_DOCKER_TESTS|BROWNOUT_SANDBOX_RUNNER|BROWNOUT_TIRION_BIN|LocalProcessSandboxRunner|FAKE_\w+)["']|LocalProcessSandboxRunner/g;
     const matches: Array<{ file: string; line: number; match: string }> = [];
 
     for (const file of tsFiles) {

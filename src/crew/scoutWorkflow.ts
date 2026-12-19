@@ -15,6 +15,7 @@ import { parseWorkflows } from "../scout/parseWorkflows.js";
 import { ImageShiftManifest, ScoredJob, scoreJobRisk, sortScoredJobs } from "../scout/scoreRisk.js";
 import { CheckpointStore, OmegaEvent, omegaCheckpointSaver } from "../store/checkpointStore.js";
 import { Ledger } from "../store/ledger.js";
+import { createWorkflowRunner } from "./omegaRunner.js";
 
 export interface ScoutWorkflowInput {
   repo: string;
@@ -152,21 +153,7 @@ export async function runScoutWorkflow({
   ledger.append("workflow", "started", { repo, ref, manifestPath });
 
   const toolsList = createScoutTools({ gh, ledger, onToolStart });
-  const toolRegistry = new ToolRegistry();
-  for (const t of toolsList) {
-    toolRegistry.register(t);
-  }
-
-  const runtime = new OmegaRuntime({ tools: toolRegistry });
-  const saver = omegaCheckpointSaver(store, actualRunId);
-  const onEvent = (event: OmegaEvent) => {
-    if (event?.kind) {
-      ledger.append("omega", event.kind, { superstep: event.superstep, nodeId: event.nodeId });
-    }
-    saver(event);
-  };
-
-  const runner = new AgentWorkflowRunner({ runtime, onEvent });
+  const runner = createWorkflowRunner({ toolsList, store, runKey: actualRunId, ledger });
   const workflow = buildScoutWorkflow();
 
   const result = await runner.run(workflow, {
@@ -208,21 +195,7 @@ export async function resumeScoutWorkflow({
   ledger.append("workflow", "resumed", { superstep: savedData.checkpoint.superstep });
 
   const toolsList = createScoutTools({ gh, ledger, onToolStart });
-  const toolRegistry = new ToolRegistry();
-  for (const t of toolsList) {
-    toolRegistry.register(t);
-  }
-
-  const runtime = new OmegaRuntime({ tools: toolRegistry });
-  const saver = omegaCheckpointSaver(store, runId);
-  const onEvent = (event: OmegaEvent) => {
-    if (event?.kind) {
-      ledger.append("omega", event.kind, { superstep: event.superstep, nodeId: event.nodeId });
-    }
-    saver(event);
-  };
-
-  const runner = new AgentWorkflowRunner({ runtime, onEvent });
+  const runner = createWorkflowRunner({ toolsList, store, runKey: runId, ledger });
   const workflow = buildScoutWorkflow();
 
   const result = await runner.resume(

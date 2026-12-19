@@ -6,7 +6,6 @@ import { Ledger } from "../store/ledger.js";
 import {
   SandboxRunner,
   DockerSandboxRunner,
-  LocalProcessSandboxRunner,
   TirionRunResult,
   BrownoutOutcome
 } from "../sandbox/runner.js";
@@ -15,7 +14,7 @@ const execFileAsync = promisify(execFile);
 
 let tirionVersionCache: string | null = null;
 
-export async function getTirionVersion(tirionBin = process.env.BROWNOUT_TIRION_BIN || "tirion"): Promise<string> {
+export async function getTirionVersion(tirionBin = "tirion"): Promise<string> {
   if (tirionVersionCache) {
     return tirionVersionCache;
   }
@@ -69,11 +68,7 @@ export async function runTirionSubagent(options: RunTirionSubagentOptions): Prom
     runner
   } = options;
 
-  const actualRunner: SandboxRunner =
-    runner ??
-    (process.env.BROWNOUT_SANDBOX_RUNNER === "local" || process.env.BROWNOUT_TIRION_BIN
-      ? new LocalProcessSandboxRunner()
-      : new DockerSandboxRunner());
+  const actualRunner: SandboxRunner = runner ?? new DockerSandboxRunner();
 
   return actualRunner.runAttempt({
     workDir,

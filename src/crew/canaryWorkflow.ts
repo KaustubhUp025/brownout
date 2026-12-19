@@ -17,6 +17,7 @@ import { assertRepoAllowed } from "../config.js";
 import { GitHubClient, PullRequest, RunJob, WorkflowRun } from "../github/gh.js";
 import { CheckpointStore, OmegaEvent, omegaCheckpointSaver } from "../store/checkpointStore.js";
 import { Ledger } from "../store/ledger.js";
+import { createWorkflowRunner } from "./omegaRunner.js";
 
 export interface CanaryWorkflowInput {
   repo: string;
@@ -665,21 +666,7 @@ export async function runCanaryWorkflow({
   ledger.append("workflow", "started", { repo, baseRef, from, to, baseSha });
 
   const toolsList = createCanaryTools({ gh, ledger, store, onToolStart });
-  const toolRegistry = new ToolRegistry();
-  for (const t of toolsList) {
-    toolRegistry.register(t);
-  }
-
-  const runtime = new OmegaRuntime({ tools: toolRegistry });
-  const saver = omegaCheckpointSaver(store, actualRunKey);
-  const onEvent = (event: OmegaEvent) => {
-    if (event?.kind) {
-      ledger.append("omega", event.kind, { superstep: event.superstep, nodeId: event.nodeId });
-    }
-    saver(event);
-  };
-
-  const runner = new AgentWorkflowRunner({ runtime, onEvent });
+  const runner = createWorkflowRunner({ toolsList, store, runKey: actualRunKey, ledger });
   const workflow = buildCanaryWorkflow();
 
   const result = await runner.run(workflow, {
@@ -731,21 +718,7 @@ export async function resumeCanaryWorkflow({
   ledger.append("workflow", "resumed", { superstep: savedData.checkpoint.superstep });
 
   const toolsList = createCanaryTools({ gh, ledger, store, onToolStart });
-  const toolRegistry = new ToolRegistry();
-  for (const t of toolsList) {
-    toolRegistry.register(t);
-  }
-
-  const runtime = new OmegaRuntime({ tools: toolRegistry });
-  const saver = omegaCheckpointSaver(store, runKey);
-  const onEvent = (event: OmegaEvent) => {
-    if (event?.kind) {
-      ledger.append("omega", event.kind, { superstep: event.superstep, nodeId: event.nodeId });
-    }
-    saver(event);
-  };
-
-  const runner = new AgentWorkflowRunner({ runtime, onEvent });
+  const runner = createWorkflowRunner({ toolsList, store, runKey, ledger });
   const workflow = buildCanaryWorkflow();
 
   const result = await runner.resume(

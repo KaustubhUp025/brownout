@@ -23,11 +23,12 @@ import { runTirionSubagent, TirionRunResult, getTirionVersion } from "../migrato
 import { prepareWorkspace } from "../migrator/workspace.js";
 import { applyChangeSet, ApplyChangeSetResult } from "../migrator/applyChangeSet.js";
 import { cleanWorkCopy } from "../sandbox/workCopy.js";
-import { isDockerAvailable, SandboxRunner, DockerSandboxRunner, LocalProcessSandboxRunner } from "../sandbox/runner.js";
+import { isDockerAvailable, SandboxRunner, DockerSandboxRunner } from "../sandbox/runner.js";
 import { LockfileRegenerator, DockerLockfileRegenerator } from "../boundary/lockfileRules.js";
 import { ensureSandboxInfra } from "../sandbox/infra.js";
 import { CheckpointStore, OmegaEvent, omegaCheckpointSaver } from "../store/checkpointStore.js";
 import { Ledger } from "../store/ledger.js";
+import { createWorkflowRunner } from "./omegaRunner.js";
 import { resolveInside } from "../util/safePath.js";
 import { sanitizeTerminalOutput } from "../util/sanitize.js";
 
@@ -168,6 +169,17 @@ export interface MigrationResult {
   migratedAt: string;
   outcome?: "done" | "no-change" | "needs-human";
   proposedDiff?: string;
+}
+
+export async function setupSandboxRunner(sandboxRunner: SandboxRunner, ledger: Ledger): Promise<void> {
+  if (sandboxRunner instanceof DockerSandboxRunner) {
+    const dockerOk = await isDockerAvailable();
+    if (!dockerOk) {
+      ledger.append("sandbox.unavailable", "failed", { reason: "Docker is unavailable" });
+      throw new Error("sandbox.unavailable: Docker is required to run brownout migrate, but Docker daemon is unavailable.");
+    }
+    await ensureSandboxInfra();
+  }
 }
 
 export interface RunMigratorWorkflowOptions {
@@ -990,11 +1002,7 @@ export async function runMigratorWorkflow({
   const diagData = loadDiagnosisFile(resolvedDiagPath, ledger);
   ledger.append("workflow", "started", { diagnosisPath, repo, baseSha });
 
-  const actualSandboxRunner: SandboxRunner =
-    sandboxRunner ??
-    (process.env.BROWNOUT_SANDBOX_RUNNER === "local" || process.env.BROWNOUT_TIRION_BIN
-      ? new LocalProcessSandboxRunner()
-      : new DockerSandboxRunner());
+  const actualSandboxRunner: SandboxRunner = sandboxRunner ?? new DockerSandboxRunner();
 
   const actualLockfileRegenerator: LockfileRegenerator | undefined =
     lockfileRegenerator ??
@@ -1002,14 +1010,7 @@ export async function runMigratorWorkflow({
       ? new DockerLockfileRegenerator(actualSandboxRunner)
       : undefined);
 
-  if (actualSandboxRunner instanceof DockerSandboxRunner) {
-    const dockerOk = await isDockerAvailable();
-    if (!dockerOk) {
-      ledger.append("sandbox.unavailable", "failed", { reason: "Docker is unavailable" });
-      throw new Error("sandbox.unavailable: Docker is required to run brownout migrate, but Docker daemon is unavailable.");
-    }
-    await ensureSandboxInfra();
-  }
+  await setupSandboxRunner(actualSandboxRunner, ledger);
 
   const toolsList = createMigratorTools({
     gh,
@@ -1025,21 +1026,7 @@ export async function runMigratorWorkflow({
     allowTestRegistry
   });
 
-  const toolRegistry = new ToolRegistry();
-  for (const t of toolsList) {
-    toolRegistry.register(t);
-  }
-
-  const runtime = new OmegaRuntime({ tools: toolRegistry });
-  const saver = omegaCheckpointSaver(store, actualRunKey);
-  const onEvent = (event: OmegaEvent) => {
-    if (event?.kind) {
-      ledger.append("omega", event.kind, { superstep: event.superstep, nodeId: event.nodeId });
-    }
-    saver(event);
-  };
-
-  const runner = new AgentWorkflowRunner({ runtime, onEvent });
+  const runner = createWorkflowRunner({ toolsList, store, runKey: actualRunKey, ledger });
   const workflow = buildMigratorWorkflow();
 
   const result = await runner.run(workflow, {
@@ -1050,9 +1037,14 @@ export async function runMigratorWorkflow({
     }
   });
 
-  ledger.append("workflow", "completed", { status: result.status, error: (result as unknown as Record<string, unknown>).error });
+  const failedStep = result.steps?.find((s) => s.status === "failed");
+  const failureMessage = failedStep
+    ? `step ${failedStep.nodeId}: ${failedStep.error ?? "unknown error"}`
+    : (result.statusReason ?? String(result.refusal ?? "unknown failure"));
+
+  ledger.append("workflow", "completed", { status: result.status, error: result.status === "failed" ? failureMessage : undefined });
   if (result.status === "failed") {
-    console.error("runMigratorWorkflow failed:", sanitizeTerminalOutput(String((result as unknown as Record<string, unknown>).error)));
+    console.error("runMigratorWorkflow failed:", sanitizeTerminalOutput(failureMessage));
   }
 
   const outputObj = result.output as { result?: MigrationResult; outFile?: string } | undefined;
@@ -1098,17 +1090,15 @@ export async function resumeMigratorWorkflow({
   const ledger = new Ledger({ runId: runKey, runsDir });
   ledger.append("workflow", "resumed", { superstep: savedData.checkpoint.superstep });
 
-  const actualSandboxRunner: SandboxRunner =
-    sandboxRunner ??
-    (process.env.BROWNOUT_SANDBOX_RUNNER === "local" || process.env.BROWNOUT_TIRION_BIN
-      ? new LocalProcessSandboxRunner()
-      : new DockerSandboxRunner());
+  const actualSandboxRunner: SandboxRunner = sandboxRunner ?? new DockerSandboxRunner();
 
   const actualLockfileRegenerator: LockfileRegenerator | undefined =
     lockfileRegenerator ??
     (actualSandboxRunner instanceof DockerSandboxRunner
       ? new DockerLockfileRegenerator(actualSandboxRunner)
       : undefined);
+
+  await setupSandboxRunner(actualSandboxRunner, ledger);
 
   const toolsList = createMigratorTools({
     gh,
@@ -1122,21 +1112,7 @@ export async function resumeMigratorWorkflow({
     allowTestRegistry
   });
 
-  const toolRegistry = new ToolRegistry();
-  for (const t of toolsList) {
-    toolRegistry.register(t);
-  }
-
-  const runtime = new OmegaRuntime({ tools: toolRegistry });
-  const saver = omegaCheckpointSaver(store, runKey);
-  const onEvent = (event: OmegaEvent) => {
-    if (event?.kind) {
-      ledger.append("omega", event.kind, { superstep: event.superstep, nodeId: event.nodeId });
-    }
-    saver(event);
-  };
-
-  const runner = new AgentWorkflowRunner({ runtime, onEvent });
+  const runner = createWorkflowRunner({ toolsList, store, runKey, ledger });
   const workflow = buildMigratorWorkflow();
 
   const result = await runner.resume(
@@ -1145,7 +1121,15 @@ export async function resumeMigratorWorkflow({
     { checkpoint: savedData.checkpoint }
   );
 
-  ledger.append("workflow", "completed", { status: result.status });
+  const failedStep = result.steps?.find((s) => s.status === "failed");
+  const failureMessage = failedStep
+    ? `step ${failedStep.nodeId}: ${failedStep.error ?? "unknown error"}`
+    : (result.statusReason ?? String(result.refusal ?? "unknown failure"));
+
+  ledger.append("workflow", "completed", { status: result.status, error: result.status === "failed" ? failureMessage : undefined });
+  if (result.status === "failed") {
+    console.error("runMigratorWorkflow failed:", sanitizeTerminalOutput(failureMessage));
+  }
 
   const outputObj = result.output as { result?: MigrationResult; outFile?: string } | undefined;
 

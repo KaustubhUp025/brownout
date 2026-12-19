@@ -11,6 +11,7 @@ import { checkBoundary } from "../../src/boundary/index.js";
 import { FakeLockfileRegenerator } from "../fakes/FakeLockfileRegenerator.js";
 import { runTirionSubagent } from "../../src/migrator/tirionRunner.js";
 import { DockerSandboxRunner } from "../../src/sandbox/runner.js";
+import { DockerLockfileRegenerator } from "../../src/boundary/lockfileRules.js";
 import { ensureSandboxInfra, teardownSandboxInfra } from "../../src/sandbox/infra.js";
 import { applyChangeSet } from "../../src/migrator/applyChangeSet.js";
 
@@ -628,6 +629,68 @@ jobs:
         delete process.env.TIRION_GOOGLE_KEY;
       }
     }, 120000);
+
+    it("DockerSandboxRunner.buildDockerArgs includes --user matching host uid:gid on Linux, proxy env, tmpfs size 512m, and prompt @/task.md", () => {
+      const customRunner = new DockerSandboxRunner("brownout-sandbox:custom-test");
+      const args = customRunner.buildDockerArgs({
+        mode: "tirion",
+        workDir: os.tmpdir(),
+        taskFilePath: path.join(os.tmpdir(), "task.md"),
+        runKey: "test-run"
+      });
+      expect(args).toContain("--tmpfs");
+      expect(args).toContain("/tmp:rw,noexec,nosuid,size=512m");
+      expect(args).toContain("HTTPS_PROXY=http://brownout-proxy:8888");
+      expect(args).toContain("@/task.md");
+    });
+
+    it.skipIf(!dockerAvailable)("(i) real image check: tirion --version reports version from Dockerfile", async () => {
+      const realRunner = new DockerSandboxRunner("brownout-sandbox:real-test");
+      await ensureSandboxInfra({ imageTag: "real-test", skipTirion: false });
+      try {
+        const args = realRunner.buildDockerArgs({
+          command: ["tirion", "--version"]
+        });
+        const out = execFileSync("docker", args, { stdio: "pipe", encoding: "utf8" }).trim();
+        expect(out).toContain("0.5.0.983");
+      } finally {
+        await teardownSandboxInfra({ imageTag: "real-test" });
+      }
+    }, 300000);
+
+    it.skipIf(!dockerAvailable)("(j) real image check: file creation in mounted work folder using runner args", async () => {
+      const realRunner = new DockerSandboxRunner("brownout-sandbox:real-test");
+      await ensureSandboxInfra({ imageTag: "real-test", skipTirion: false });
+      const testWorkDir = fs.mkdtempSync(path.join(os.tmpdir(), "brownout-mount-test-"));
+      try {
+        const args = realRunner.buildDockerArgs({
+          workDir: testWorkDir,
+          command: ["touch", "/workspace/created-file.txt"]
+        });
+        execFileSync("docker", args, { stdio: "pipe" });
+        expect(fs.existsSync(path.join(testWorkDir, "created-file.txt"))).toBe(true);
+      } finally {
+        await teardownSandboxInfra({ imageTag: "real-test" });
+        fs.rmSync(testWorkDir, { recursive: true, force: true });
+      }
+    }, 300000);
+
+    it.skipIf(!dockerAvailable)("(k) real image check: npm install --package-lock-only works through proxy", async () => {
+      const realRunner = new DockerSandboxRunner("brownout-sandbox:real-test");
+      await ensureSandboxInfra({ imageTag: "real-test", skipTirion: false });
+      const testWorkDir = fs.mkdtempSync(path.join(os.tmpdir(), "brownout-npm-test-"));
+      const pkgJson = { name: "sample-proxy-test", version: "1.0.0", dependencies: { express: "^4.18.0" } };
+      fs.writeFileSync(path.join(testWorkDir, "package.json"), JSON.stringify(pkgJson, null, 2), "utf8");
+      try {
+        const lockfileRegenerator = new DockerLockfileRegenerator(realRunner);
+        const lockContent = await lockfileRegenerator.regenerate({ approvedPkgStr: JSON.stringify(pkgJson, null, 2) });
+        expect(lockContent).toContain('"name": "sample-proxy-test"');
+        expect(lockContent).toContain("express");
+      } finally {
+        await teardownSandboxInfra({ imageTag: "real-test" });
+        fs.rmSync(testWorkDir, { recursive: true, force: true });
+      }
+    }, 300000);
   });
 
   it("14. package.json in work/ replaced by a symlink — rejected before write", async () => {

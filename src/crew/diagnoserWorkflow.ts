@@ -23,6 +23,7 @@ import { GitHubClient, GhCliClient } from "../github/gh.js";
 import { ImageShiftManifest } from "../scout/scoreRisk.js";
 import { CheckpointStore, OmegaEvent, omegaCheckpointSaver } from "../store/checkpointStore.js";
 import { Ledger } from "../store/ledger.js";
+import { createWorkflowRunner } from "./omegaRunner.js";
 import { resolveInside } from "../util/safePath.js";
 import { sanitizeTerminalOutput, validateComponent } from "../util/sanitize.js";
 
@@ -624,21 +625,7 @@ export async function runDiagnoserWorkflow({
   ledger.append("workflow", "started", { canaryPath, method, manifestPath, repo: canaryResult.repo });
 
   const toolsList = createDiagnoserTools({ gh, ledger, store, provider, modelSpec, onToolStart });
-  const toolRegistry = new ToolRegistry();
-  for (const t of toolsList) {
-    toolRegistry.register(t);
-  }
-
-  const runtime = new OmegaRuntime({ tools: toolRegistry });
-  const saver = omegaCheckpointSaver(store, actualRunKey);
-  const onEvent = (event: OmegaEvent) => {
-    if (event?.kind) {
-      ledger.append("omega", event.kind, { superstep: event.superstep, nodeId: event.nodeId });
-    }
-    saver(event);
-  };
-
-  const runner = new AgentWorkflowRunner({ runtime, onEvent });
+  const runner = createWorkflowRunner({ toolsList, store, runKey: actualRunKey, ledger });
   const workflow = buildDiagnoserWorkflow();
 
   const result = await runner.run(workflow, {
@@ -694,21 +681,7 @@ export async function resumeDiagnoserWorkflow({
   ledger.append("workflow", "resumed", { superstep: savedData.checkpoint.superstep });
 
   const toolsList = createDiagnoserTools({ gh, ledger, store, provider, modelSpec, onToolStart });
-  const toolRegistry = new ToolRegistry();
-  for (const t of toolsList) {
-    toolRegistry.register(t);
-  }
-
-  const runtime = new OmegaRuntime({ tools: toolRegistry });
-  const saver = omegaCheckpointSaver(store, runKey);
-  const onEvent = (event: OmegaEvent) => {
-    if (event?.kind) {
-      ledger.append("omega", event.kind, { superstep: event.superstep, nodeId: event.nodeId });
-    }
-    saver(event);
-  };
-
-  const runner = new AgentWorkflowRunner({ runtime, onEvent });
+  const runner = createWorkflowRunner({ toolsList, store, runKey, ledger });
   const workflow = buildDiagnoserWorkflow();
 
   const result = await runner.resume(
