@@ -148,6 +148,10 @@ export class DockerSandboxRunner implements SandboxRunner {
       dockerArgs.push("-e", `HTTPS_PROXY=${env.HTTPS_PROXY}`);
     }
 
+    if (mode === "tirion") {
+      dockerArgs.push("-e", "TIRION_HOME=/tmp/.tirion");
+    }
+
     for (const [k, v] of Object.entries(env)) {
       if (k !== "HTTPS_PROXY" && k !== "HTTP_PROXY" && v !== undefined) {
         dockerArgs.push("-e", `${k}=${v}`);
@@ -161,8 +165,8 @@ export class DockerSandboxRunner implements SandboxRunner {
     } else if (mode === "lockfile") {
       dockerArgs.push("npm", "install", "--package-lock-only", "--ignore-scripts");
     } else {
-      // The --allow-network flag only answers Tirion's own prompt;
-      // the internal Docker network and the egress proxy are what limit the hosts.
+      // The settings rule limits which commands may use the network;
+      // the internal Docker network and the egress proxy limit the hosts.
       dockerArgs.push(
         "tirion",
         "--prompt",
@@ -175,7 +179,7 @@ export class DockerSandboxRunner implements SandboxRunner {
         "workspace",
         "--allow-network",
         "--prompt-permission-mode",
-        "allow-and-record",
+        "fail-on-ask",
         "--build-provider-profile",
         provider,
         "--build-base-model",

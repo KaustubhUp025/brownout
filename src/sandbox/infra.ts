@@ -31,6 +31,20 @@ export async function ensureSandboxInfra(options: EnsureSandboxInfraOptions = {}
     await execFileAsync("docker", ["network", "create", "--internal", networkName]);
   }
 
+  const { stdout: inspectStdout } = await execFileAsync("docker", [
+    "network",
+    "inspect",
+    "--format",
+    "{{.Internal}}",
+    networkName
+  ]);
+
+  if (inspectStdout.trim() !== "true") {
+    throw new Error(
+      `Docker network ${networkName} is not internal. Please remove it with 'docker network rm ${networkName}'.`
+    );
+  }
+
   try {
     await execFileAsync("docker", ["rm", "-f", proxyContainerName]);
   } catch {}

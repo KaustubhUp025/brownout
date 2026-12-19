@@ -45,10 +45,11 @@ describe("DockerSandboxRunner.runAttempt arguments", () => {
       expect(args).toContain("HTTPS_PROXY=http://brownout-proxy:8888");
       expect(args).toContain("--allow-network");
       expect(args).not.toContain("--allow-network=registry.npmjs.org");
+      expect(args).toContain("TIRION_HOME=/tmp/.tirion");
 
       const permIndex = args.indexOf("--prompt-permission-mode");
       expect(permIndex).toBeGreaterThan(-1);
-      expect(args[permIndex + 1]).toBe("allow-and-record");
+      expect(args[permIndex + 1]).toBe("fail-on-ask");
 
       const netIndex = args.indexOf("--network");
       expect(netIndex).toBeGreaterThan(-1);

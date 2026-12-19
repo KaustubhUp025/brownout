@@ -93,7 +93,7 @@ export class LocalProcessSandboxRunner implements SandboxRunner {
       "workspace",
       "--allow-network",
       "--prompt-permission-mode",
-      "allow-and-record",
+      "fail-on-ask",
       "--build-provider-profile",
       provider,
       "--build-base-model",

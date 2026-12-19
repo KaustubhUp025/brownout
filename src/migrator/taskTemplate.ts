@@ -43,6 +43,7 @@ ${declaredStr.length > 0 ? declaredStr : "- None found"}
 
 ## Instructions
 CI on both runner images is the real verification. You cannot run those images locally. You may run \`npm install\` and fast local checks in the workspace.
+The only network commands allowed are \`npm install ...\` and \`npm view ...\`, each run on its own (not chained or piped, no \`--registry\`, and \`npx\` must not be used). Any other network command ends the run.
 ${violationsBlock}
 End your final message with a JSON object on its own line:
 \`{"brownout":"done","changed":[...files],"summary":"..."}\` or

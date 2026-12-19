@@ -30,3 +30,35 @@ jobs:
         env:
           BROWNOUT_DOCKER_TESTS: "1"
         run: npm test
+
+      - name: Verify Tirion permissions check in sandbox image
+        run: |
+          docker build -t brownout-sandbox:latest sandbox
+
+          check_cmd() {
+            cmd="$1"
+            expected_allow="$2"
+            out=$(docker run --rm --read-only --tmpfs /tmp:rw,noexec,nosuid,size=512m -e HOME=/tmp -e TIRION_HOME=/tmp/.tirion -e TIRION_GOOGLE_KEY=dummy-key --network none brownout-sandbox:latest tirion permissions check shell --args "{\"command\":\"$cmd\"}")
+            echo "$out"
+            dec_val=$(echo "$out" | awk '$1 == "decision" && NF == 2 { print $2 }')
+            if [ "$dec_val" != "allow" ] && [ "$dec_val" != "ask" ] && [ "$dec_val" != "deny" ]; then
+              echo "Error: Invalid or empty decision '$dec_val' for command: $cmd" >&2
+              exit 1
+            fi
+            if [ "$expected_allow" = "true" ]; then
+              if [ "$dec_val" != "allow" ]; then
+                echo "Error: Expected allow for '$cmd', got '$dec_val'" >&2
+                exit 1
+              fi
+            else
+              if [ "$dec_val" != "ask" ] && [ "$dec_val" != "deny" ]; then
+                echo "Error: Expected ask or deny for '$cmd', got '$dec_val'" >&2
+                exit 1
+              fi
+            fi
+          }
+
+          check_cmd "npm install --ignore-scripts" "true"
+          check_cmd "npm view playwright version" "true"
+          check_cmd "curl https://example.com" "false"
+          check_cmd "npm install && curl https://example.com" "false"
