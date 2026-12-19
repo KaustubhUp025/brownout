@@ -1073,6 +1073,7 @@ export async function runMigratorWorkflow({
         status: "succeeded" as const,
         result: finished.result,
         outFile: finished.outFile,
+        error: undefined,
         reused: true
       };
     }
@@ -1143,6 +1144,7 @@ export async function runMigratorWorkflow({
     status: result.status,
     result: outputObj?.result,
     outFile: outputObj?.outFile,
+    error: result.status === "succeeded" ? undefined : failureMessage,
     reused: false
   };
 }
@@ -1230,6 +1232,7 @@ export async function resumeMigratorWorkflow({
     runKey,
     status: result.status,
     result: outputObj?.result,
-    outFile: outputObj?.outFile
+    outFile: outputObj?.outFile,
+    error: result.status === "succeeded" ? undefined : failureMessage
   };
 }

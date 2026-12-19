@@ -160,6 +160,23 @@ function printMigratorTable(result: MigrationResult | undefined) {
   console.log("===================================\n");
 }
 
+export function migratorExitCode(status: string, result: MigrationResult | undefined): number {
+  // Every outcome of a succeeded run is a valid answer, including no-change and needs-human.
+  return status === "succeeded" && result ? 0 : 1;
+}
+
+function reportMigratorExit(
+  label: string,
+  run: { status: string; result?: MigrationResult; error?: string }
+) {
+  const code = migratorExitCode(run.status, run.result);
+  if (code !== 0) {
+    const reason = run.error ?? `workflow ${run.status} with no result`;
+    console.error(`${label} failed: ${sanitizeTerminalOutput(reason)}`);
+    process.exitCode = code;
+  }
+}
+
 export async function main() {
   const args = process.argv.slice(2);
   const { command, options } = parseArgs(args);
@@ -318,6 +335,7 @@ export async function main() {
         });
         printMigratorTable(result.result);
         console.log(`Resumed migrator run ${sanitizeTerminalOutput(runId)} completed with status: ${result.status}`);
+        reportMigratorExit("Resume", result);
       } else {
         const result = await resumeScoutWorkflow({
           runId,
@@ -390,6 +408,7 @@ export async function main() {
         console.log("Reusing the saved result for this run. Pass --fresh to run again.");
       }
       printMigratorTable(outcome.result);
+      reportMigratorExit("Migrate", outcome);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
       console.error(`Migrate failed: ${sanitizeTerminalOutput(msg)}`);

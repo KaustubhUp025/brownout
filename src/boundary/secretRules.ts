@@ -18,6 +18,10 @@ const SECRET_PATTERNS = [
   /-----BEGIN [A-Z ]*PRIVATE KEY-----/
 ];
 
+// npm's own checksums are high-entropy but not secrets. The agent's lockfile is discarded and
+// regenerated from the approved package.json, so text hidden here never reaches the pull request.
+const NPM_INTEGRITY_LINE = /^\s*"integrity": "sha512-[A-Za-z0-9+/]{86}==",?$/;
+
 export function calculateEntropy(str: string): number {
   if (!str) return 0;
   const len = str.length;
@@ -73,6 +77,9 @@ export function checkSecretRules(
           break;
         }
       }
+
+      // Only the entropy check is skipped, and only for the root lockfile's checksum lines.
+      if (file === "package-lock.json" && NPM_INTEGRITY_LINE.test(line)) continue;
 
       // Check high entropy tokens (base64 or hex tokens > 35 chars with entropy > 4.5)
       const tokens = line.split(/[\s"',;=]+/);
