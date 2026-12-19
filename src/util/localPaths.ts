@@ -3,6 +3,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
+type Folder = [dir: string, name: string];
+
 interface Rule {
   pattern: RegExp;
   name: string;
@@ -26,26 +28,30 @@ function rule(dir: string, name: string): Rule[] {
   // Replacing a file system root would rewrite every path.
   if (path.parse(dir).root === dir) return [];
   const [first, ...rest] = dir.split(/[\\/]+/).map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
-  // A leading slash is matched once, so that `file:///home/...` keeps the slashes of the URL.
-  const body = first === "" ? `[\\\\/]${rest.join("[\\\\/]+")}` : [first, ...rest].join("[\\\\/]+");
+  // A leading separator is one slash, so that `file:///home/...` keeps the slashes of the URL, or a whole run of
+  // backslashes, as JSON escaping doubles them. A match may not start partway through such a run.
+  const body = first === "" ? `(?:/|(?<!\\\\)\\\\+)${rest.join("[\\\\/]+")}` : [first, ...rest].join("[\\\\/]+");
   const flags = process.platform === "win32" ? "giu" : "gu";
   return [{ pattern: new RegExp(`(?<![\\p{L}\\p{N}_.~-])${body}${SEGMENT_END}`, flags), name }];
 }
 
 /** The working directory first, then the temp directory, then the home directory, which usually holds both. */
-function rules(): Rule[] {
-  const folders: Array<[string, string]> = [
+function localFolders(): Folder[] {
+  const folders: Folder[] = [
     [process.cwd(), "."],
     [os.tmpdir(), "<tmp>"],
     [os.homedir(), "~"]
   ];
-  return folders.flatMap(([dir, name]) => spellings(dir).flatMap((spelling) => rule(spelling, name)));
+  return folders.flatMap(([dir, name]) => spellings(dir).map((spelling): Folder => [spelling, name]));
 }
+
+const rules = (folders = localFolders()) => folders.flatMap(([dir, name]) => rule(dir, name));
 
 const apply = (text: string, list: Rule[]) => list.reduce((out, { pattern, name }) => out.replace(pattern, () => name), text);
 
-export function hideLocalPaths(text: string): string {
-  return apply(text, rules());
+/** `folders` stands in for this machine's own, so that the tests can check a POSIX folder on every system. */
+export function hideLocalPaths(text: string, folders?: Folder[]): string {
+  return apply(text, rules(folders));
 }
 
 /** A copy of `data` as JSON would hold it, with the local folders replaced in every string. */

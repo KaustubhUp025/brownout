@@ -126,6 +126,18 @@ describe("local paths in ledgers", () => {
     }
   });
 
+  it("takes a POSIX folder's leading separator as one slash or a run of backslashes", () => {
+    const hide = (text: string) => hideLocalPaths(text, [["/home/user", "~"]]);
+
+    expect(hide("/home/user/a")).toBe("~/a");
+    expect(hide(String.raw`\home\user\a`)).toBe(String.raw`~\a`);
+    expect(hide(JSON.stringify(String.raw`\home\user`))).toBe('"~"');
+    expect(hide("file:///home/user/a")).toBe("file://~/a");
+    for (const longer of ["/srv/home/user", String.raw`srv\home\user`, String.raw`srv\\home\\user`]) {
+      expect(hide(longer)).toBe(longer);
+    }
+  });
+
   it("matches whole path segments only", () => {
     for (const sibling of [`${cwd}-old`, `${cwd}2`, `${cwd}.bak`]) {
       const hidden = hideLocalPaths(path.join(sibling, "a"));

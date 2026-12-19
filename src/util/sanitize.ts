@@ -1,8 +1,18 @@
 import { Ledger } from "../store/ledger.js";
 
+const ESC = String.fromCharCode(27);
+const BEL = String.fromCharCode(7);
+const CSI = String.fromCharCode(155);
+
 // OSC sequences (titles, links), CSI sequences (colours, cursor) and the other escape sequences.
-const TERMINAL_SEQUENCES =
-  /\u001b\][^\u0007\u001b\n]*(?:\u0007|\u001b\\)|(?:\u001b\[|\u009b)[0-?]*[ -/]*[@-~]|\u001b[ -/]*[0-~]/g;
+const TERMINAL_SEQUENCES = new RegExp(
+  [
+    String.raw`${ESC}\][^${BEL}${ESC}\n]*(?:${BEL}|${ESC}\\)`,
+    String.raw`(?:${ESC}\[|${CSI})[0-?]*[ -/]*[@-~]`,
+    `${ESC}[ -/]*[0-~]`
+  ].join("|"),
+  "g"
+);
 
 /** Removes colour codes and other terminal sequences, so that the text around them reads as written. */
 export function stripTerminalSequences(str: string): string {
