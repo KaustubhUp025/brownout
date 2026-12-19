@@ -33,6 +33,21 @@ export function checkTestRules(
   changeSet: ChangeSet,
   snapshotDir: string
 ): CheckTestsResult {
+  return evaluateTestRules(changeSet, getSnapshotTestFiles(snapshotDir), (file) => {
+    try {
+      return safeReadFile(resolveInside(snapshotDir, file));
+    } catch {
+      return null;
+    }
+  });
+}
+
+/** The test rules over in-memory base contents. `readBase` returns null for a file that is not in the base. */
+export function evaluateTestRules(
+  changeSet: ChangeSet,
+  baseTestFiles: string[],
+  readBase: (file: string) => string | null
+): CheckTestsResult {
   const violations: string[] = [];
   const tierReasons: string[] = [];
 
@@ -43,16 +58,10 @@ export function checkTestRules(
     }
   }
 
-  const snapshotTestFiles = getSnapshotTestFiles(snapshotDir);
-  for (const file of snapshotTestFiles) {
-    let baseCount = 0;
-    try {
-      const snapAbs = resolveInside(snapshotDir, file);
-      const content = safeReadFile(snapAbs);
-      baseCount = countTestCases(content);
-    } catch (err: unknown) {
-      continue;
-    }
+  for (const file of baseTestFiles) {
+    const content = readBase(file);
+    if (content === null) continue;
+    const baseCount = countTestCases(content);
 
     let curCount = baseCount;
     if (changeSet.deleted.includes(file)) {
@@ -77,16 +86,8 @@ export function checkTestRules(
     const content = changeSet.added[file] ?? changeSet.modified[file] ?? "";
     const skipOnlyMatch = /\.(skip|only)\s*\(|\b(xit|xdescribe)\s*\(/g.exec(content);
     if (skipOnlyMatch) {
-      let baseHadIt = false;
-      try {
-        const snapAbs = resolveInside(snapshotDir, file);
-        if (fs.existsSync(snapAbs)) {
-          const snapContent = safeReadFile(snapAbs);
-          baseHadIt = /\.(skip|only)\s*\(|\b(xit|xdescribe)\s*\(/g.test(snapContent);
-        }
-      } catch (err: unknown) {
-        baseHadIt = false;
-      }
+      const baseContent = readBase(file);
+      const baseHadIt = baseContent !== null && /\.(skip|only)\s*\(|\b(xit|xdescribe)\s*\(/.test(baseContent);
 
       if (!baseHadIt) {
         violations.push(

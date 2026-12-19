@@ -1,23 +1,20 @@
 import fs from "node:fs";
 import path from "node:path";
 import {
-  AgentWorkflowRunner,
   JsonObject,
-  OmegaRuntime,
-  ToolRegistry,
   defineWorkflow,
   inputStep,
   outputStep,
   tool,
   toolStep
 } from "@future-agi/omega-core";
-import { CanaryJobComparison, CanaryResult, JobExecutionResult, classifyVerdict, extractLogExcerpt } from "../canary/canary.js";
-import { rewriteRunsOn } from "../canary/rewriteRunsOn.js";
+import { CanaryJobComparison, CanaryResult, JobExecutionResult, classifyVerdict } from "../canary/canary.js";
 import { assertRepoAllowed } from "../config.js";
-import { GitHubClient, PullRequest, RunJob, WorkflowRun } from "../github/gh.js";
-import { CheckpointStore, OmegaEvent, omegaCheckpointSaver } from "../store/checkpointStore.js";
+import { GitHubClient } from "../github/gh.js";
+import { CheckpointStore } from "../store/checkpointStore.js";
 import { Ledger } from "../store/ledger.js";
-import { createWorkflowRunner } from "./omegaRunner.js";
+import { RunInfo, awaitLaneRuns, collectLaneJobs, openLanePrs, prepareLaneBranches } from "./laneRuns.js";
+import { assertRunSucceeded, createWorkflowRunner } from "./omegaRunner.js";
 
 export interface CanaryWorkflowInput {
   repo: string;
@@ -31,10 +28,7 @@ export interface CanaryWorkflowInput {
   runsDir: string;
 }
 
-export interface RunInfo {
-  id: number;
-  name: string;
-}
+export type { RunInfo } from "./laneRuns.js";
 
 export interface SavedRunsData {
   canaryRuns: RunInfo[];
@@ -84,67 +78,17 @@ export function createCanaryTools({ gh, ledger, store, onToolStart }: CreateCana
 
       assertRepoAllowed(repo, ledger);
 
-      const lanes: Record<string, { branch: string; headSha: string; reused: boolean }> = {};
-
-      const laneSpecs = [
+      const specs = [
         { lane: "canary", toLabel: to },
         { lane: "control", toLabel: from }
-      ];
+      ].map(({ lane, toLabel }) => ({
+        lane,
+        toLabel,
+        branch: `tm/${lane}/${sha7}/${toLabel}`,
+        commitMessage: `[brownout] ${lane} ${toLabel} @ ${sha7}`
+      }));
 
-      for (const spec of laneSpecs) {
-        const branchName = `tm/${spec.lane}/${sha7}/${spec.toLabel}`;
-        const existingRef = await gh.getRef(repo, branchName);
-
-        if (existingRef) {
-          const headCommit = await gh.getCommit(repo, existingRef.object.sha);
-          if (headCommit?.parents?.[0]?.sha === baseSha) {
-            ledger.append("prepare_branches", "resume.reused", {
-              lane: spec.lane,
-              branch: branchName,
-              headSha: existingRef.object.sha
-            });
-            lanes[spec.lane] = {
-              branch: branchName,
-              headSha: existingRef.object.sha,
-              reused: true
-            };
-            continue;
-          }
-        }
-
-        const baseCommit = await gh.getCommit(repo, baseSha);
-        const baseTreeSha = baseCommit?.tree.sha ?? "";
-        const workflowFiles = await gh.listWorkflowFiles(repo, baseSha);
-
-        const treeEntries = [];
-        for (const file of workflowFiles) {
-          const rewritten = rewriteRunsOn(file.content, from, spec.toLabel);
-          const blob = await gh.createBlob(repo, rewritten.content);
-          treeEntries.push({
-            path: file.path,
-            mode: "100644",
-            type: "blob",
-            sha: blob.sha
-          });
-        }
-
-        const tree = await gh.createTree(repo, baseTreeSha, treeEntries);
-        const commitMsg = `[brownout] ${spec.lane} ${spec.toLabel} @ ${sha7}`;
-        const commit = await gh.createCommit(repo, commitMsg, tree.sha, [baseSha]);
-        await gh.createRef(repo, branchName, commit.sha);
-
-        ledger.append("prepare_branches", "branch.created", {
-          lane: spec.lane,
-          branch: branchName,
-          commitSha: commit.sha
-        });
-
-        lanes[spec.lane] = {
-          branch: branchName,
-          headSha: commit.sha,
-          reused: false
-        };
-      }
+      const lanes = await prepareLaneBranches({ gh, ledger, repo, parentSha: baseSha, from, specs });
 
       ledger.append("prepare_branches", "completed", { lanes });
       return { lanes } as unknown as JsonObject;
@@ -175,45 +119,17 @@ export function createCanaryTools({ gh, ledger, store, onToolStart }: CreateCana
 
       assertRepoAllowed(repo, ledger);
 
-      const prs: Record<string, { number: number; url: string; reused: boolean }> = {};
-
-      const laneList = [
+      const specs = [
         { lane: "canary", label: to },
         { lane: "control", label: from }
-      ];
+      ].map(({ lane, label }) => ({
+        lane,
+        branch: lanes[lane].branch,
+        title: `[brownout] ${lane} ${label} @ ${sha7}`,
+        body: `Brownout ${lane} test run for ${label}.\nChanges only runs-on in workflow files.\nSafe to close.`
+      }));
 
-      for (const item of laneList) {
-        const laneInfo = lanes[item.lane];
-        const existingPr = await gh.findOpenPr(repo, laneInfo.branch);
-
-        if (existingPr) {
-          ledger.append("open_prs", "resume.reused", {
-            lane: item.lane,
-            prNumber: existingPr.number,
-            prUrl: existingPr.html_url
-          });
-          prs[item.lane] = {
-            number: existingPr.number,
-            url: existingPr.html_url,
-            reused: true
-          };
-        } else {
-          const title = `[brownout] ${item.lane} ${item.label} @ ${sha7}`;
-          const body = `Brownout ${item.lane} test run for ${item.label}.\nChanges only runs-on in workflow files.\nSafe to close.`;
-          const newPr = await gh.createDraftPr(repo, title, body, laneInfo.branch, baseRef);
-
-          ledger.append("open_prs", "pr.created", {
-            lane: item.lane,
-            prNumber: newPr.number,
-            prUrl: newPr.html_url
-          });
-          prs[item.lane] = {
-            number: newPr.number,
-            url: newPr.html_url,
-            reused: false
-          };
-        }
-      }
+      const prs = await openLanePrs({ gh, ledger, repo, baseRef, specs });
 
       ledger.append("open_prs", "completed", { prs });
       return { prs } as unknown as JsonObject;
@@ -251,130 +167,31 @@ export function createCanaryTools({ gh, ledger, store, onToolStart }: CreateCana
 
       assertRepoAllowed(repo, ledger);
 
-      // Check stored run ids first to be idempotent across crashes/resumes
-      const runIdsKey = `${runKey}:runs`;
-      let savedRunsData = store.load<SavedRunsData>(runIdsKey);
-
-      if (savedRunsData && savedRunsData.canaryRuns && savedRunsData.controlRuns) {
-        ledger.append("await_runs", "resume.reused", { runs: savedRunsData });
-      } else {
-        const settleStart = Date.now();
-        let lastCanaryIds: number[] = [];
-        let lastControlIds: number[] = [];
-        let lastChangedTime = 0;
-        let consecutivePolls = 0;
-
-        let canaryRunsList: WorkflowRun[] = [];
-        let controlRunsList: WorkflowRun[] = [];
-
-        while (Date.now() - settleStart < timeoutMs) {
-          if (onToolStart && consecutivePolls === 0) {
-            await onToolStart("canary_await_runs");
-          }
-
-          const canaryAll = await gh.listWorkflowRuns(repo, lanes.canary.headSha);
-          const controlAll = await gh.listWorkflowRuns(repo, lanes.control.headSha);
-
-          const canaryFiltered = canaryAll.filter(
-            (r) => r.head_sha === lanes.canary.headSha && (!r.event || r.event === "pull_request" || r.event === "push")
-          );
-          const controlFiltered = controlAll.filter(
-            (r) => r.head_sha === lanes.control.headSha && (!r.event || r.event === "pull_request" || r.event === "push")
-          );
-
-          const canaryIds = canaryFiltered.map((r) => r.id).sort((a, b) => a - b);
-          const controlIds = controlFiltered.map((r) => r.id).sort((a, b) => a - b);
-
-          if (canaryIds.length > 0 && controlIds.length > 0) {
-            const canarySame =
-              canaryIds.length === lastCanaryIds.length &&
-              canaryIds.every((id, idx) => id === lastCanaryIds[idx]);
-            const controlSame =
-              controlIds.length === lastControlIds.length &&
-              controlIds.every((id, idx) => id === lastControlIds[idx]);
-
-            if (canarySame && controlSame) {
-              consecutivePolls++;
-              const elapsed = Date.now() - lastChangedTime;
-              if (elapsed >= settleWindowMs && consecutivePolls >= 2) {
-                canaryRunsList = canaryFiltered;
-                controlRunsList = controlFiltered;
-                break;
-              }
-            } else {
-              lastCanaryIds = canaryIds;
-              lastControlIds = controlIds;
-              lastChangedTime = Date.now();
-              consecutivePolls = 1;
-              canaryRunsList = canaryFiltered;
-              controlRunsList = controlFiltered;
-            }
-          } else {
-            lastCanaryIds = [];
-            lastControlIds = [];
-            lastChangedTime = 0;
-            consecutivePolls = 0;
-          }
-
-          await new Promise((resolve) => setTimeout(resolve, Math.min(pollIntervalMs, 2000)));
-        }
-
-        if (canaryRunsList.length === 0 || controlRunsList.length === 0) {
-          throw new Error(`Timed out waiting for workflow runs to appear and settle for ${repo}`);
-        }
-
-        savedRunsData = {
-          canaryRuns: canaryRunsList.map((r) => ({ id: r.id, name: r.name ?? "Workflow" })),
-          controlRuns: controlRunsList.map((r) => ({ id: r.id, name: r.name ?? "Workflow" }))
-        };
-
-        // Persist run IDs immediately before completion polling!
-        store.save(runIdsKey, savedRunsData);
-        ledger.append("await_runs", "runs.settled", { runs: savedRunsData });
-      }
-
-      if (onToolStart) await onToolStart("canary_await_runs");
-
-      // Now poll for completion of all runs
-      const pollStart = Date.now();
-      let canaryWorkflowRuns: WorkflowRun[] = [];
-      let controlWorkflowRuns: WorkflowRun[] = [];
-
-      while (Date.now() - pollStart < timeoutMs) {
-        canaryWorkflowRuns = (
-          await Promise.all(savedRunsData.canaryRuns.map((r) => gh.getWorkflowRun(repo, r.id)))
-        ).filter((r): r is WorkflowRun => r !== null);
-
-        controlWorkflowRuns = (
-          await Promise.all(savedRunsData.controlRuns.map((r) => gh.getWorkflowRun(repo, r.id)))
-        ).filter((r): r is WorkflowRun => r !== null);
-
-        const canaryDone =
-          canaryWorkflowRuns.length === savedRunsData.canaryRuns.length &&
-          canaryWorkflowRuns.every((r) => r.status === "completed");
-        const controlDone =
-          controlWorkflowRuns.length === savedRunsData.controlRuns.length &&
-          controlWorkflowRuns.every((r) => r.status === "completed");
-
-        if (canaryDone && controlDone) {
-          break;
-        }
-
-        await new Promise((resolve) => setTimeout(resolve, Math.min(pollIntervalMs, 2000)));
-      }
+      const { runs, completed } = await awaitLaneRuns({
+        gh,
+        ledger,
+        store,
+        repo,
+        runKey,
+        heads: { canary: lanes.canary.headSha, control: lanes.control.headSha },
+        pollIntervalMs,
+        settleWindowMs,
+        timeoutMs,
+        onPoll: onToolStart ? () => onToolStart("canary_await_runs") : undefined
+      });
 
       ledger.append("await_runs", "completed", {
-        canaryRuns: savedRunsData.canaryRuns,
-        controlRuns: savedRunsData.controlRuns,
-        canaryStatuses: canaryWorkflowRuns.map((r) => r.status),
-        controlStatuses: controlWorkflowRuns.map((r) => r.status)
+        canaryRuns: runs.canary,
+        controlRuns: runs.control,
+        canaryStatuses: completed.canary.map((r) => r.status),
+        controlStatuses: completed.control.map((r) => r.status)
       });
 
       return {
-        canaryRuns: savedRunsData.canaryRuns,
-        controlRuns: savedRunsData.controlRuns,
-        canaryRunUrls: canaryWorkflowRuns.map((r) => r.html_url),
-        controlRunUrls: controlWorkflowRuns.map((r) => r.html_url)
+        canaryRuns: runs.canary,
+        controlRuns: runs.control,
+        canaryRunUrls: completed.canary.map((r) => r.html_url),
+        controlRunUrls: completed.control.map((r) => r.html_url)
       } as unknown as JsonObject;
     }
   });
@@ -399,58 +216,8 @@ export function createCanaryTools({ gh, ledger, store, onToolStart }: CreateCana
 
       assertRepoAllowed(repo, ledger);
 
-      const safeRunKey = runKey.replace(/[^a-zA-Z0-9._-]/g, "-");
-      const logsDir = path.join(".brownout-state", safeRunKey, "logs");
-
-      const processRuns = async (laneName: string, runInfos: RunInfo[]): Promise<JobExecutionResult[]> => {
-        const results: JobExecutionResult[] = [];
-
-        for (const runInfo of runInfos) {
-          const jobs = await gh.getRunJobs(repo, runInfo.id);
-
-          for (const job of jobs) {
-            let durationS = 0;
-            if (job.started_at && job.completed_at) {
-              durationS = Math.round(
-                (new Date(job.completed_at).getTime() - new Date(job.started_at).getTime()) / 1000
-              );
-            }
-
-            let failedStep: string | undefined;
-            let logExcerptPath: string | undefined;
-
-            if (job.conclusion === "failure") {
-              const failedStepObj = job.steps?.find((s) => s.conclusion === "failure");
-              failedStep = failedStepObj?.name ?? job.name;
-
-              const rawLog = await gh.getJobLog(repo, job.id);
-              const excerpt = extractLogExcerpt(rawLog, failedStep);
-
-              if (excerpt) {
-                fs.mkdirSync(logsDir, { recursive: true });
-                const safeWorkflowName = runInfo.name.replace(/[^a-zA-Z0-9._-]/g, "-");
-                const safeJobName = job.name.replace(/[^a-zA-Z0-9._-]/g, "-");
-                logExcerptPath = path.join(logsDir, `${laneName}-${safeWorkflowName}-${safeJobName}.log`);
-                fs.writeFileSync(logExcerptPath, excerpt, "utf8");
-              }
-            }
-
-            results.push({
-              workflowName: runInfo.name,
-              name: job.name,
-              conclusion: job.conclusion,
-              durationS,
-              url: job.html_url,
-              failedStep,
-              logExcerptPath
-            });
-          }
-        }
-        return results;
-      };
-
-      const canaryJobs = await processRuns("canary", canaryRunInfos);
-      const controlJobs = await processRuns("control", controlRunInfos);
+      const canaryJobs = await collectLaneJobs({ gh, repo, runKey, laneName: "canary", runInfos: canaryRunInfos });
+      const controlJobs = await collectLaneJobs({ gh, repo, runKey, laneName: "control", runInfos: controlRunInfos });
 
       ledger.append("collect_results", "completed", {
         canaryJobCount: canaryJobs.length,
@@ -684,8 +451,7 @@ export async function runCanaryWorkflow({
   });
 
   ledger.append("workflow", "completed", { status: result.status });
-
-  ledger.append("workflow", "completed", { status: result.status });
+  assertRunSucceeded(result, "Canary");
 
   return {
     runKey: actualRunKey,
@@ -728,6 +494,7 @@ export async function resumeCanaryWorkflow({
   );
 
   ledger.append("workflow", "completed", { status: result.status });
+  assertRunSucceeded(result, "Canary");
 
   return {
     runKey,

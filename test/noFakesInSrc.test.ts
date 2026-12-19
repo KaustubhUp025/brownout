@@ -44,6 +44,36 @@ describe("src/ no test environment variables check", () => {
     expect(matches).toEqual([]);
   });
 
+  it("src/ never refers to test/ or its fixtures and fakes", () => {
+    // `test/` on its own is a path rule about target repositories; these are references to this repo's tests.
+    const testReference = /\bfixtures\b|\bfakes\b|\bFake[A-Z]\w*|\.\.[\\/]test[\\/]/;
+    const matches = getAllFiles(path.resolve("src"), "")
+      .filter((file) => testReference.test(fs.readFileSync(file, "utf8")))
+      .map((file) => path.relative(process.cwd(), file));
+
+    expect(matches).toEqual([]);
+  });
+
+  it("no verifier or guard code can merge, approve or ready a PR, or calls a model", () => {
+    const files = [
+      ...getAllFiles(path.resolve("src/guard")),
+      ...getAllFiles(path.resolve("src/verifier")),
+      path.resolve("src/crew/verifierWorkflow.ts"),
+      path.resolve("src/crew/laneRuns.ts")
+    ];
+    const merging = /\/merges?\b|\/reviews\b|mergePullRequest|AutoMerge|ReadyForReview|ready_for_review|APPROVE|\.api\(/;
+    const model = /llmFallback|config\/model|anthropic|gemini|ModelProvider|\.generate\(/i;
+    const matches = files
+      .filter((file) => {
+        const content = fs.readFileSync(file, "utf8");
+        return merging.test(content) || model.test(content);
+      })
+      .map((file) => path.relative(process.cwd(), file));
+
+    expect(matches).toEqual([]);
+    expect(fs.readFileSync(path.resolve("src/github/gh.ts"), "utf8")).not.toMatch(/\/merges?\b|\/reviews\b|ready_for_review/);
+  });
+
   it("src/ never writes to git internals (writeFileSync or cpSync lines mentioning refs or objects)", () => {
     const srcDir = path.resolve("src");
     const tsFiles = getAllFiles(srcDir);

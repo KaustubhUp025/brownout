@@ -144,10 +144,6 @@ export function createDiagnoserTools({
             excerpt = findLog(".brownout-state") || "";
           }
 
-          if (!excerpt && fs.existsSync("test/fixtures/canary-CI-checks-axe.log")) {
-            excerpt = fs.readFileSync("test/fixtures/canary-CI-checks-axe.log", "utf8");
-          }
-
           regressionJobsData.push({
             workflowName: jobComp.workflowName,
             jobName: jobComp.name,

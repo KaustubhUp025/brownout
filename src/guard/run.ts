@@ -1,0 +1,115 @@
+// `brownout guard`: read the evidence, decide, record the decision and optionally post a receipt.
+// It only reads the fix PR and writes one comment on it.
+import fs from "node:fs";
+import path from "node:path";
+import type { CanaryResult } from "../canary/canary.js";
+import { assertRepoAllowed } from "../config.js";
+import type { GitHubClient } from "../github/gh.js";
+import { Ledger } from "../store/ledger.js";
+import { sanitizeTerminalOutput } from "../util/sanitize.js";
+import { SHA_PATTERN, loadMigrationResult, readJsonFile } from "../verifier/inputs.js";
+import type { VerificationResult } from "../verifier/types.js";
+import { decide } from "./decide.js";
+import { readGuardEvidence } from "./evidence.js";
+import { CheckStatus, GuardDecision } from "./types.js";
+
+export const EXIT_CODES: Record<CheckStatus, number> = { pass: 0, review: 2, block: 3 };
+export const RECEIPT_MARKER = "<!-- brownout-guard-receipt -->";
+
+export interface GuardRecord extends GuardDecision {
+  repo: string;
+  prNumber: number;
+  baseSha: string;
+  fixSha: string;
+  decidedAt: string;
+}
+
+export interface RunGuardOptions {
+  gh: GitHubClient;
+  verificationPath: string;
+  migrationPath: string;
+  canaryPath: string;
+  runsDir?: string;
+}
+
+export async function runGuard(options: RunGuardOptions): Promise<{ record: GuardRecord; outFile: string }> {
+  const { gh, verificationPath, migrationPath, canaryPath, runsDir = "runs" } = options;
+  const migration = loadMigrationResult(migrationPath);
+  assertRepoAllowed(migration.repo);
+
+  const verification = readJsonFile(verificationPath) as VerificationResult;
+  if (typeof verification.fixSha !== "string" || !SHA_PATTERN.test(verification.fixSha)) {
+    throw new Error(`Verification result has no 40-hex fixSha: ${verificationPath}`);
+  }
+  const canary = readJsonFile(canaryPath) as CanaryResult;
+
+  const sha7 = verification.fixSha.slice(0, 7);
+  const ledger = new Ledger({ runId: `guard:${migration.repo}:${sha7}`, runsDir });
+  ledger.append("guard", "started", { verificationPath, migrationPath, canaryPath });
+
+  const decision = decide(await readGuardEvidence({ gh, migration, verification, canary }));
+  const record: GuardRecord = {
+    repo: migration.repo,
+    prNumber: migration.prNumber,
+    baseSha: migration.baseSha,
+    fixSha: verification.fixSha,
+    decidedAt: new Date().toISOString(),
+    ...decision
+  };
+
+  const outDir = path.join(runsDir, record.decidedAt.slice(0, 10));
+  fs.mkdirSync(outDir, { recursive: true });
+  const outFile = path.join(outDir, `guard-${migration.repo.replace(/[^a-zA-Z0-9._-]/g, "-")}-${sha7}.json`);
+  fs.writeFileSync(outFile, JSON.stringify(record, null, 2), "utf8");
+  ledger.append("guard", "decided", { verdict: record.verdict, outFile });
+
+  return { record, outFile };
+}
+
+/** One line per check. */
+export function renderTable(record: GuardRecord): string {
+  const rows = record.checks.map(
+    (c) => `${c.id.padEnd(18)} | ${c.status.toUpperCase().padEnd(6)} | ${sanitizeTerminalOutput(c.detail)}`
+  );
+  return [
+    `${"CHECK".padEnd(18)} | ${"STATUS".padEnd(6)} | DETAIL`,
+    "-".repeat(90),
+    ...rows,
+    `Verdict: ${record.verdict.toUpperCase()}`
+  ].join("\n");
+}
+
+/** Details quote file and job names from the target repository, so neutralise markdown and mentions. */
+function markdownCell(text: string): string {
+  return sanitizeTerminalOutput(text)
+    .slice(0, 500)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/[\\`*_[\]|]/g, "\\$&")
+    .replace(/@/g, "@\u200b");
+}
+
+export function renderReceipt(record: GuardRecord): string {
+  return [
+    RECEIPT_MARKER,
+    `### Brownout Merge Guard: ${record.verdict.toUpperCase()}`,
+    `Fix SHA \`${record.fixSha}\`, decided ${record.decidedAt}. This comment does not approve or merge anything.`,
+    "",
+    "| Check | Status | Detail |",
+    "| --- | --- | --- |",
+    ...record.checks.map((c) => `| ${markdownCell(c.id)} | ${c.status} | ${markdownCell(c.detail)} |`)
+  ].join("\n");
+}
+
+/** Posts the receipt on the fix PR, or updates the one this account posted before. */
+export async function postReceipt(gh: GitHubClient, record: GuardRecord): Promise<void> {
+  const viewer = await gh.getViewerLogin();
+  const comments = await gh.listIssueComments(record.repo, record.prNumber);
+  const existing = comments.find((c) => c.author === viewer && c.body.startsWith(RECEIPT_MARKER));
+
+  if (existing) {
+    await gh.updateIssueComment(record.repo, existing.id, renderReceipt(record));
+  } else {
+    await gh.createIssueComment(record.repo, record.prNumber, renderReceipt(record));
+  }
+}

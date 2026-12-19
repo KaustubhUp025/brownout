@@ -5,6 +5,9 @@ import path from "node:path";
 import { CanaryResult } from "./canary/canary.js";
 import { resumeCanaryWorkflow, runCanaryWorkflow } from "./crew/canaryWorkflow.js";
 import { Diagnosis, resumeDiagnoserWorkflow, runDiagnoserWorkflow } from "./crew/diagnoserWorkflow.js";
+import { VerifierOutcome, resumeVerifierWorkflow, runVerifierWorkflow } from "./crew/verifierWorkflow.js";
+import { EXIT_CODES, postReceipt, renderTable, runGuard } from "./guard/run.js";
+import { SonarCloudClient } from "./verifier/sonar.js";
 import { MigrationResult, resumeMigratorWorkflow, runMigratorWorkflow } from "./crew/migratorWorkflow.js";
 import { DockerSandboxRunner } from "./sandbox/runner.js";
 import { DockerLockfileRegenerator } from "./boundary/lockfileRules.js";
@@ -177,6 +180,19 @@ function reportMigratorExit(
   }
 }
 
+function printVerification({ result, outFile }: VerifierOutcome) {
+  console.log("\n=== Verification Results ===");
+  console.log(`Repo: ${sanitizeTerminalOutput(result.repo)} (fix: ${sanitizeTerminalOutput(result.fixSha)})`);
+  for (const [lane, label] of [["old", result.from], ["new", result.to]] as const) {
+    for (const job of result.jobs[lane]) {
+      const name = `${job.workflowName} / ${job.name}`;
+      console.log(sanitizeTerminalOutput(`${label.padEnd(15)} | ${name.padEnd(40)} | ${job.conclusion ?? "none"}`));
+    }
+  }
+  console.log(`SonarQube gate: ${sanitizeTerminalOutput(result.gate.status)}`);
+  console.log(`Verification written to ${sanitizeTerminalOutput(outFile)}`);
+}
+
 export async function main() {
   const args = process.argv.slice(2);
   const { command, options } = parseArgs(args);
@@ -304,7 +320,10 @@ export async function main() {
 
       const inputState = savedData.checkpoint?.state?.input as Record<string, unknown> | undefined;
 
-      if (runId.startsWith("canary:") || (inputState && typeof inputState.to === "string")) {
+      if (runId.startsWith("verify:")) {
+        const sonar = new SonarCloudClient(process.env.SONAR_TOKEN);
+        printVerification(await resumeVerifierWorkflow({ runKey: runId, gh, sonar, store, runsDir }));
+      } else if (runId.startsWith("canary:") || (inputState && typeof inputState.to === "string")) {
         const result = await resumeCanaryWorkflow({
           runKey: runId,
           gh,
@@ -414,12 +433,67 @@ export async function main() {
       console.error(`Migrate failed: ${sanitizeTerminalOutput(msg)}`);
       process.exit(1);
     }
+  } else if (command === "verify") {
+    const migrationPath = options.migration;
+    if (!migrationPath) {
+      console.error("Error: --migration <file> is required for verify command.");
+      process.exit(1);
+    }
+
+    console.log(`Running verifier workflow for ${sanitizeTerminalOutput(migrationPath)}...`);
+
+    try {
+      const outcome = await runVerifierWorkflow({
+        migrationPath,
+        from: options.from || "ubuntu-24.04",
+        pollIntervalMs: parseInt(options["poll-seconds"] || "30", 10) * 1000,
+        timeoutMs: parseInt(options["timeout-minutes"] || "90", 10) * 60 * 1000,
+        gateTimeoutMs: parseInt(options["gate-timeout-minutes"] || "20", 10) * 60 * 1000,
+        gh,
+        sonar: new SonarCloudClient(process.env.SONAR_TOKEN),
+        store,
+        runsDir
+      });
+      printVerification(outcome);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.error(`Verify failed: ${sanitizeTerminalOutput(msg)}`);
+      process.exit(1);
+    }
+  } else if (command === "guard") {
+    const { verification, migration, canary } = options;
+    if (!verification || !migration || !canary) {
+      console.error("Error: --verification <file>, --migration <file> and --canary <file> are required for guard command.");
+      process.exit(1);
+    }
+
+    try {
+      const { record, outFile } = await runGuard({
+        gh,
+        verificationPath: verification,
+        migrationPath: migration,
+        canaryPath: canary,
+        runsDir
+      });
+      console.log(renderTable(record));
+      console.log(`Guard decision written to ${sanitizeTerminalOutput(outFile)}`);
+      if ("comment" in options) {
+        await postReceipt(gh, record);
+      }
+      process.exitCode = EXIT_CODES[record.verdict];
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.error(`Guard failed: ${sanitizeTerminalOutput(msg)}`);
+      process.exit(1);
+    }
   } else {
     console.log("Usage:");
     console.log("  brownout scout --repo <owner/name> [--ref main] [--manifest <file>]");
     console.log("  brownout canary --repo <owner/name> --to <label> [--from <label>] [--poll-seconds 30] [--timeout-minutes 90]");
     console.log("  brownout diagnose --canary <path-to-canary-result.json> [--method auto|llm]");
     console.log("  brownout migrate --diagnosis <file> [--tirion-timeout 1800] [--max-attempts 2] [--fresh]");
+    console.log("  brownout verify --migration <file> [--from <label>] [--poll-seconds 30] [--timeout-minutes 90] [--gate-timeout-minutes 20]");
+    console.log("  brownout guard --verification <file> --migration <file> --canary <file> [--comment]");
     console.log("  brownout resume --run <runId>");
     process.exit(command ? 1 : 0);
   }

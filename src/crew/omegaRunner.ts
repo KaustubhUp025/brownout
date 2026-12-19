@@ -13,6 +13,19 @@ export interface CreateWorkflowRunnerOptions {
   ledger: Ledger;
 }
 
+/** Throws the failed step's error unless the workflow run succeeded. */
+export function assertRunSucceeded(
+  result: { status: string; statusReason?: string; steps?: ReadonlyArray<{ status: string; nodeId: string; error?: string }> },
+  label: string
+): void {
+  if (result.status === "succeeded") return;
+  const failed = result.steps?.find((s) => s.status === "failed");
+  const reason = failed
+    ? `step ${failed.nodeId}: ${failed.error ?? "unknown error"}`
+    : (result.statusReason ?? "unknown failure");
+  throw new Error(`${label} workflow ${result.status}: ${reason}`);
+}
+
 export function createWorkflowRunner(options: CreateWorkflowRunnerOptions): AgentWorkflowRunner {
   const { toolsList, store, runKey, ledger } = options;
   const toolRegistry = new ToolRegistry();

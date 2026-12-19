@@ -61,11 +61,8 @@ export interface CheckPathsResult {
   approvedFiles: string[];
 }
 
-export function checkPathRules(
-  changeSet: ChangeSet,
-  snapshotDir: string,
-  fixSurface: FixSurfaceItem[] = []
-): CheckPathsResult {
+/** Which changed paths are allowed. Pure: looks at names only. */
+export function classifyChangedPaths(files: string[], fixSurface: FixSurfaceItem[] = []): CheckPathsResult {
   const violations: string[] = [];
   const tierReasons: string[] = [];
   const approvedFiles: string[] = [];
@@ -77,13 +74,7 @@ export function checkPathRules(
   allowedPaths.add("package.json");
   allowedPaths.add("package-lock.json");
 
-  const allChangedFiles = [
-    ...Object.keys(changeSet.added),
-    ...Object.keys(changeSet.modified),
-    ...changeSet.deleted
-  ];
-
-  for (const file of allChangedFiles) {
+  for (const file of files) {
     const normFile = file.replace(/\\/g, "/");
 
     if (normFile.startsWith(".github/") || normFile.includes("/.github/")) {
@@ -105,6 +96,21 @@ export function checkPathRules(
       violations.push(`File '${file}' is not in the allowed fix surface.`);
     }
   }
+
+  return { violations, tierReasons, approvedFiles: Array.from(new Set(approvedFiles)) };
+}
+
+export function checkPathRules(
+  changeSet: ChangeSet,
+  snapshotDir: string,
+  fixSurface: FixSurfaceItem[] = []
+): CheckPathsResult {
+  const allChangedFiles = [
+    ...Object.keys(changeSet.added),
+    ...Object.keys(changeSet.modified),
+    ...changeSet.deleted
+  ];
+  const { violations, tierReasons, approvedFiles } = classifyChangedPaths(allChangedFiles, fixSurface);
 
   const nonLockFiles = allChangedFiles.filter(
     (f) => f.replace(/\\/g, "/") !== "package-lock.json"
@@ -159,9 +165,5 @@ export function checkPathRules(
     violations.push(`Too many changed lines: ${totalLines} (max 2,000 allowed).`);
   }
 
-  return {
-    violations,
-    tierReasons,
-    approvedFiles: Array.from(new Set(approvedFiles))
-  };
+  return { violations, tierReasons, approvedFiles };
 }

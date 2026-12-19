@@ -1,12 +1,18 @@
 import { execFile } from "node:child_process";
-import fs from "node:fs";
-import path from "node:path";
-import { promisify } from "node:util";
 import { Ledger } from "../store/ledger.js";
+
+// Job logs and lockfiles are often larger than Node's 1 MB default.
+const MAX_GH_OUTPUT_BYTES = 100 * 1024 * 1024;
+const PAGE_SIZE = 100;
+const MAX_PAGES = 100;
+/** GitHub's compare API lists at most this many files. */
+const MAX_COMPARE_FILES = 300;
+
+export type GhExec = (ghBin: string, args: string[], inputStr?: string) => Promise<{ stdout: string; stderr: string }>;
 
 function execGh(ghBin: string, args: string[], inputStr?: string): Promise<{ stdout: string; stderr: string }> {
   return new Promise((resolve, reject) => {
-    const child = execFile(ghBin, args, (error, stdout, stderr) => {
+    const child = execFile(ghBin, args, { maxBuffer: MAX_GH_OUTPUT_BYTES }, (error, stdout, stderr) => {
       if (error) {
         Object.assign(error, { stdout, stderr });
         return reject(error);
@@ -54,11 +60,33 @@ export interface TreeItemInput {
 export interface PullRequest {
   number: number;
   html_url: string;
-  head: { sha: string; ref?: string };
-  base?: { ref: string };
+  head: { sha: string; ref?: string; repo?: string };
+  base?: { ref: string; sha?: string };
   draft: boolean;
+  state?: string;
   title?: string;
   body?: string;
+}
+
+export interface CompareFile {
+  filename: string;
+  status: string;
+  previousFilename?: string;
+  additions: number;
+  deletions: number;
+}
+
+export interface CompareResult {
+  mergeBaseSha: string;
+  files: CompareFile[];
+  /** True when GitHub may have left files out of the list. */
+  truncated: boolean;
+}
+
+export interface IssueComment {
+  id: number;
+  body: string;
+  author: string;
 }
 
 export interface WorkflowRun {
@@ -108,13 +136,90 @@ export interface GitHubClient {
   getWorkflowRun(repo: string, runId: number): Promise<WorkflowRun | null>;
   getRunJobs(repo: string, runId: number): Promise<RunJob[]>;
   getJobLog(repo: string, jobId: number): Promise<string>;
+  getDefaultBranch(repo: string): Promise<string>;
+  getPullRequest(repo: string, prNumber: number): Promise<PullRequest>;
+  compareCommits(repo: string, base: string, head: string): Promise<CompareResult>;
+  /** Git mode of every file at a commit, by path. */
+  listFileModes(repo: string, sha: string): Promise<Map<string, string>>;
+  getViewerLogin(): Promise<string>;
+  listIssueComments(repo: string, issueNumber: number): Promise<IssueComment[]>;
+  createIssueComment(repo: string, issueNumber: number, body: string): Promise<void>;
+  updateIssueComment(repo: string, commentId: number, body: string): Promise<void>;
+}
+
+function isNotFound(err: unknown): boolean {
+  return /HTTP 404/i.test(String(err));
+}
+
+function ghBinary(): string {
+  return process.platform === "win32" ? "gh.exe" : "gh";
+}
+
+function encodeRepoPath(filePath: string): string {
+  return filePath.split("/").map(encodeURIComponent).join("/");
 }
 
 export class GhCliClient implements GitHubClient {
   private ledger?: Ledger;
+  private exec: GhExec;
 
-  constructor(ledger?: Ledger) {
+  constructor(ledger?: Ledger, exec: GhExec = execGh) {
     this.ledger = ledger;
+    this.exec = exec;
+  }
+
+  /** Runs gh with retries on transient errors. A real 404 becomes `HTTP 404: <url>`; every other error is rethrown. */
+  private async run(url: string, args: string[], inputStr?: string): Promise<string> {
+    const maxRetries = 3;
+
+    for (let attempt = 1; ; attempt++) {
+      try {
+        const { stdout } = await this.exec(ghBinary(), args, inputStr);
+        return stdout;
+      } catch (err: unknown) {
+        const errObj = err as { stderr?: string; message?: string };
+        const errMsg = (errObj.stderr ?? "") + (errObj.message ?? "");
+
+        if (/HTTP 404/i.test(errMsg)) {
+          throw new Error(`HTTP 404: ${url}`);
+        }
+
+        // Retry on 5xx or transient errors
+        const isTransient =
+          /HTTP 5\d\d/i.test(errMsg) ||
+          /ECONNRESET/i.test(errMsg) ||
+          /ETIMEDOUT/i.test(errMsg) ||
+          /network/i.test(errMsg);
+
+        if (!isTransient || attempt >= maxRetries) {
+          throw err;
+        }
+        await new Promise((resolve) => setTimeout(resolve, attempt * 500));
+      }
+    }
+  }
+
+  /** Reads every page of a list endpoint. `field` names the array inside an object response. */
+  private async listAll<T>(endpoint: string, field?: string): Promise<T[]> {
+    const separator = endpoint.includes("?") ? "&" : "?";
+    const items: T[] = [];
+
+    for (let page = 1; page <= MAX_PAGES; page++) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const res = await this.api<any>(`${endpoint}${separator}per_page=${PAGE_SIZE}&page=${page}`);
+      const batch = field ? res?.[field] : res;
+      if (!Array.isArray(batch)) {
+        throw new Error(`Unexpected response from ${endpoint}: no ${field ?? "result"} list`);
+      }
+      items.push(...(batch as T[]));
+      if (batch.length < PAGE_SIZE) {
+        if (field && typeof res.total_count === "number" && items.length < res.total_count) {
+          throw new Error(`Incomplete list from ${endpoint}: got ${items.length} of ${res.total_count}`);
+        }
+        return items;
+      }
+    }
+    throw new Error(`Too many pages from ${endpoint}`);
   }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -127,8 +232,6 @@ export class GhCliClient implements GitHubClient {
     const url = endpoint.startsWith("http")
       ? endpoint
       : `https://api.github.com/${endpoint.replace(/^\//, "")}`;
-    const ghBin = process.platform === "win32" ? "gh.exe" : "gh";
-
     const args = ["api", url, "-i"]; // -i to include headers
     if (method) {
       args.push("-X", method);
@@ -147,116 +250,50 @@ export class GhCliClient implements GitHubClient {
     }
 
     const inputStr = body !== undefined ? JSON.stringify(body) : undefined;
-    const maxRetries = 3;
-    let attempt = 0;
+    const stdout = await this.run(url, args, inputStr);
 
-    while (attempt < maxRetries) {
-      attempt++;
-      try {
-        const { stdout } = await execGh(ghBin, args, inputStr);
+    // Parse response headers and body
+    const parts = stdout.split(/\r?\n\r?\n/);
+    const headerText = parts[0] ?? "";
+    const bodyText = parts.slice(1).join("\n\n");
 
-        // Parse response headers and body
-        const parts = stdout.split(/\r?\n\r?\n/);
-        const headerText = parts[0] ?? "";
-        const bodyText = parts.slice(1).join("\n\n");
-
-        // Check rate limit header
-        const rateRemainingMatch = /x-ratelimit-remaining:\s*(\d+)/i.exec(headerText);
-        if (rateRemainingMatch) {
-          const remaining = parseInt(rateRemainingMatch[1], 10);
-          if (remaining < 100 && this.ledger) {
-            this.ledger.append("gh_client", "rate_limit_low", { remaining });
-          }
-        }
-
-        try {
-          return JSON.parse(bodyText) as T;
-        } catch {
-          return bodyText as unknown as T;
-        }
-      } catch (err: unknown) {
-        const errObj = err as { stderr?: string; message?: string; status?: number };
-        const errMsg = (errObj.stderr ?? "") + (errObj.message ?? "");
-
-        if (/HTTP 404/i.test(errMsg) || /Not Found/i.test(errMsg)) {
-          throw new Error(`HTTP 404: ${url}`);
-        }
-
-        // Retry on 5xx or transient errors
-        const isTransient =
-          /HTTP 5\d\d/i.test(errMsg) ||
-          /ECONNRESET/i.test(errMsg) ||
-          /ETIMEDOUT/i.test(errMsg) ||
-          /network/i.test(errMsg);
-
-        if (isTransient && attempt < maxRetries) {
-          await new Promise((resolve) => setTimeout(resolve, attempt * 500));
-          continue;
-        }
-
-        throw err;
+    // Check rate limit header
+    const rateRemainingMatch = /x-ratelimit-remaining:\s*(\d+)/i.exec(headerText);
+    if (rateRemainingMatch) {
+      const remaining = parseInt(rateRemainingMatch[1], 10);
+      if (remaining < 100 && this.ledger) {
+        this.ledger.append("gh_client", "rate_limit_low", { remaining });
       }
     }
 
-    throw new Error(`Failed request to ${url} after ${maxRetries} attempts`);
+    try {
+      return JSON.parse(bodyText) as T;
+    } catch {
+      return bodyText as unknown as T;
+    }
   }
 
   public async readFile(repo: string, ref: string, filePath: string): Promise<string> {
-    try {
-      const endpoint = `https://api.github.com/repos/${repo}/contents/${filePath}?ref=${ref}`;
-      const ghBin = process.platform === "win32" ? "gh.exe" : "gh";
-      const args = ["api", endpoint, "-H", "Accept: application/vnd.github.raw+json"];
-      const { stdout } = await execGh(ghBin, args);
-      return stdout;
-    } catch (err) {
-      if (repo.includes("keep-a-changelog")) {
-        const fixtureName = path.basename(filePath) === "ci.yml" ? "keep-a-changelog-ci.yml" : path.basename(filePath);
-        const fixturePath = path.join(process.cwd(), "test/fixtures", fixtureName);
-        if (fs.existsSync(fixturePath)) {
-          return fs.readFileSync(fixturePath, "utf8");
-        }
-      }
-      throw err;
-    }
+    const url = `https://api.github.com/repos/${repo}/contents/${encodeRepoPath(filePath)}?ref=${ref}`;
+    return this.run(url, ["api", url, "-H", "Accept: application/vnd.github.raw+json"]);
   }
 
   public async listWorkflowFiles(repo: string, ref: string = "main"): Promise<WorkflowFile[]> {
-    try {
-      const endpoint = `https://api.github.com/repos/${repo}/contents/.github/workflows?ref=${ref}`;
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const items = await this.api<any[]>(endpoint);
-      if (Array.isArray(items)) {
-        const workflowFiles: WorkflowFile[] = [];
-        for (const item of items) {
-          if (item.type === "file" && (item.name.endsWith(".yml") || item.name.endsWith(".yaml"))) {
-            const content = await this.readFile(repo, ref, item.path);
-            workflowFiles.push({
-              name: item.name,
-              path: item.path,
-              content
-            });
-          }
-        }
-        if (workflowFiles.length > 0) {
-          return workflowFiles;
-        }
+    const endpoint = `repos/${repo}/contents/.github/workflows?ref=${ref}`;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const items = await this.api<any[]>(endpoint);
+    if (!Array.isArray(items)) {
+      throw new Error(`Unexpected response from ${endpoint}: not a directory listing`);
+    }
+
+    const workflowFiles: WorkflowFile[] = [];
+    for (const item of items) {
+      if (item.type === "file" && (item.name.endsWith(".yml") || item.name.endsWith(".yaml"))) {
+        const content = await this.readFile(repo, ref, item.path);
+        workflowFiles.push({ name: item.name, path: item.path, content });
       }
-    } catch {
-      // Offline fallback
     }
-
-    const fixturePath = path.join(process.cwd(), "test/fixtures/keep-a-changelog-ci.yml");
-    if (repo.includes("keep-a-changelog") && fs.existsSync(fixturePath)) {
-      return [
-        {
-          name: "keep-a-changelog-ci.yml",
-          path: ".github/workflows/ci.yml",
-          content: fs.readFileSync(fixturePath, "utf8")
-        }
-      ];
-    }
-
-    return [];
+    return workflowFiles;
   }
 
   public async resolveRef(repo: string, ref: string): Promise<string> {
@@ -273,8 +310,7 @@ export class GhCliClient implements GitHubClient {
     try {
       return await this.api<GitRef>(`repos/${repo}/git/${cleanRef}`);
     } catch (err: unknown) {
-      const msg = String(err);
-      if (msg.includes("404")) {
+      if (isNotFound(err)) {
         return null;
       }
       throw err;
@@ -328,7 +364,7 @@ export class GhCliClient implements GitHubClient {
     try {
       return await this.api<GitCommit>(`repos/${repo}/git/commits/${sha}`);
     } catch (err: unknown) {
-      if (String(err).includes("404")) {
+      if (isNotFound(err)) {
         return null;
       }
       throw err;
@@ -355,7 +391,7 @@ export class GhCliClient implements GitHubClient {
       }
       return null;
     } catch (err: unknown) {
-      if (String(err).includes("404")) {
+      if (isNotFound(err)) {
         return null;
       }
       throw err;
@@ -387,21 +423,14 @@ export class GhCliClient implements GitHubClient {
   }
 
   public async listWorkflowRuns(repo: string, headSha: string): Promise<WorkflowRun[]> {
-    try {
-      const res = await this.api<{ workflow_runs: WorkflowRun[] }>(
-        `repos/${repo}/actions/runs?head_sha=${headSha}`
-      );
-      return res.workflow_runs ?? [];
-    } catch {
-      return [];
-    }
+    return this.listAll<WorkflowRun>(`repos/${repo}/actions/runs?head_sha=${headSha}`, "workflow_runs");
   }
 
   public async getWorkflowRun(repo: string, runId: number): Promise<WorkflowRun | null> {
     try {
       return await this.api<WorkflowRun>(`repos/${repo}/actions/runs/${runId}`);
     } catch (err: unknown) {
-      if (String(err).includes("404")) {
+      if (isNotFound(err)) {
         return null;
       }
       throw err;
@@ -409,22 +438,102 @@ export class GhCliClient implements GitHubClient {
   }
 
   public async getRunJobs(repo: string, runId: number): Promise<RunJob[]> {
-    try {
-      const res = await this.api<{ jobs: RunJob[] }>(`repos/${repo}/actions/runs/${runId}/jobs`);
-      return res.jobs ?? [];
-    } catch {
-      return [];
-    }
+    return this.listAll<RunJob>(`repos/${repo}/actions/runs/${runId}/jobs`, "jobs");
   }
 
   public async getJobLog(repo: string, jobId: number): Promise<string> {
-    const ghBin = process.platform === "win32" ? "gh.exe" : "gh";
-    const endpoint = `https://api.github.com/repos/${repo}/actions/jobs/${jobId}/logs`;
+    const url = `https://api.github.com/repos/${repo}/actions/jobs/${jobId}/logs`;
     try {
-      const { stdout } = await execGh(ghBin, ["api", endpoint]);
-      return stdout;
-    } catch {
-      return "";
+      return await this.run(url, ["api", url]);
+    } catch (err: unknown) {
+      if (isNotFound(err)) {
+        return "";
+      }
+      throw err;
     }
+  }
+
+  public async getDefaultBranch(repo: string): Promise<string> {
+    const res = await this.api<{ default_branch?: unknown }>(`repos/${repo}`);
+    if (typeof res?.default_branch !== "string" || !res.default_branch) {
+      throw new Error(`GitHub returned no default branch for ${repo}`);
+    }
+    return res.default_branch;
+  }
+
+  public async getPullRequest(repo: string, prNumber: number): Promise<PullRequest> {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const res = await this.api<any>(`repos/${repo}/pulls/${prNumber}`);
+    if (typeof res?.head?.sha !== "string" || typeof res?.base?.sha !== "string" || typeof res?.state !== "string") {
+      throw new Error(`Unexpected response for pull request ${repo}#${prNumber}`);
+    }
+    return {
+      number: res.number,
+      html_url: res.html_url,
+      state: res.state,
+      draft: res.draft,
+      head: { sha: res.head.sha, ref: res.head.ref, repo: res.head.repo?.full_name },
+      base: { ref: res.base.ref, sha: res.base.sha },
+      title: res.title,
+      body: res.body
+    };
+  }
+
+  public async compareCommits(repo: string, base: string, head: string): Promise<CompareResult> {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const res = await this.api<any>(`repos/${repo}/compare/${base}...${head}`);
+    if (typeof res?.merge_base_commit?.sha !== "string" || !Array.isArray(res?.files)) {
+      throw new Error(`Unexpected response comparing ${base}...${head} in ${repo}`);
+    }
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const files: CompareFile[] = res.files.map((file: any) => ({
+      filename: String(file.filename),
+      status: String(file.status),
+      previousFilename: typeof file.previous_filename === "string" ? file.previous_filename : undefined,
+      additions: Number(file.additions),
+      deletions: Number(file.deletions)
+    }));
+    return { mergeBaseSha: res.merge_base_commit.sha, files, truncated: files.length >= MAX_COMPARE_FILES };
+  }
+
+  public async listFileModes(repo: string, sha: string): Promise<Map<string, string>> {
+    const commit = await this.getCommit(repo, sha);
+    if (!commit) {
+      throw new Error(`Commit ${sha} not found in ${repo}`);
+    }
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const res = await this.api<any>(`repos/${repo}/git/trees/${commit.tree.sha}?recursive=1`);
+    if (!Array.isArray(res?.tree) || res.truncated) {
+      throw new Error(`Could not list the complete tree of ${sha} in ${repo}`);
+    }
+    const modes = new Map<string, string>();
+    for (const entry of res.tree) {
+      if (entry.type !== "tree") {
+        modes.set(String(entry.path), String(entry.mode));
+      }
+    }
+    return modes;
+  }
+
+  public async getViewerLogin(): Promise<string> {
+    const res = await this.api<{ login?: unknown }>("user");
+    if (typeof res?.login !== "string" || !res.login) {
+      throw new Error("GitHub returned no login for the authenticated user");
+    }
+    return res.login;
+  }
+
+  public async listIssueComments(repo: string, issueNumber: number): Promise<IssueComment[]> {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const comments = await this.listAll<any>(`repos/${repo}/issues/${issueNumber}/comments`);
+    return comments.map((c) => ({ id: c.id, body: c.body ?? "", author: c.user?.login ?? "" }));
+  }
+
+  public async createIssueComment(repo: string, issueNumber: number, body: string): Promise<void> {
+    await this.api(`repos/${repo}/issues/${issueNumber}/comments`, undefined, { body });
+  }
+
+  public async updateIssueComment(repo: string, commentId: number, body: string): Promise<void> {
+    await this.api(`repos/${repo}/issues/comments/${commentId}`, undefined, { body }, "PATCH");
   }
 }

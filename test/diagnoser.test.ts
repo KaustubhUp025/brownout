@@ -302,7 +302,8 @@ describe("Diagnoser Module Tests", () => {
               conclusion: "failure",
               durationS: 10,
               url: "https://example.com",
-              failedStep: "Install Playwright Chromium"
+              failedStep: "Install Playwright Chromium",
+              logExcerptPath: path.resolve("test/fixtures/canary-CI-checks-axe.log")
             }
           }
         ]

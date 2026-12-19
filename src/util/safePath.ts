@@ -1,5 +1,6 @@
 import path from "node:path";
 import fs from "node:fs";
+import os from "node:os";
 
 /**
  * Resolves `candidate` relative to `baseDir` and asserts that the resulting
@@ -27,6 +28,15 @@ export function resolveInside(baseDir: string, candidate: string): string {
   }
 
   return absCandidate;
+}
+
+/** Resolves an input file path that must lie inside the working directory or the temp directory. */
+export function resolveInputFile(filePath: string): string {
+  try {
+    return resolveInside(process.cwd(), filePath);
+  } catch {
+    return resolveInside(os.tmpdir(), filePath);
+  }
 }
 
 /**

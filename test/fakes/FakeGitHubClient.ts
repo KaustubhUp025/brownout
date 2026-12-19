@@ -11,7 +11,10 @@ import {
   WorkflowRun,
   RunJob,
   JobStep,
-  WorkflowFile
+  WorkflowFile,
+  CompareFile,
+  CompareResult,
+  IssueComment
 } from "../../src/github/gh.js";
 
 const execFileAsync = promisify(execFile);
@@ -26,6 +29,13 @@ export class FakeGitHubClient implements GitHubClient {
   public runs: Map<number, WorkflowRun> = new Map();
   public jobs: Map<number, RunJob[]> = new Map();
   public logs: Map<number, string> = new Map();
+  /** Files of commits that differ from `files`. Any other ref reads `files`. */
+  public commitFiles: Map<string, Map<string, string>> = new Map();
+  /** Non-default git file modes, by commit then path. */
+  public fileModes: Map<string, Map<string, string>> = new Map();
+  public comments: Map<number, IssueComment[]> = new Map();
+  public viewerLogin = "brownout-bot";
+  private commentCounter = 0;
 
   private prCounter = 100;
   private runCounter = 500;
@@ -72,21 +82,30 @@ export class FakeGitHubClient implements GitHubClient {
     this.files.set(path, content);
   }
 
+  public setCommit(sha: string, parentSha: string, files: Record<string, string>): void {
+    this.commits.set(sha, { sha, tree: { sha: `tree-of-${sha}` }, parents: [{ sha: parentSha }] });
+    this.commitFiles.set(sha, new Map(Object.entries(files)));
+  }
+
+  private filesAt(ref: string): Map<string, string> {
+    return this.commitFiles.get(ref) ?? this.files;
+  }
+
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   public async api<T = any>(): Promise<T> {
     return {} as T;
   }
 
   public async readFile(repo: string, ref: string, filePath: string): Promise<string> {
-    if (this.files.has(filePath)) {
-      return this.files.get(filePath)!;
+    if (this.filesAt(ref).has(filePath)) {
+      return this.filesAt(ref).get(filePath)!;
     }
     throw new Error(`File not found in FakeGitHubClient: ${filePath}`);
   }
 
   public async listWorkflowFiles(repo: string, ref: string = "main"): Promise<WorkflowFile[]> {
     const result: WorkflowFile[] = [];
-    for (const [path, content] of this.files.entries()) {
+    for (const [path, content] of this.filesAt(ref).entries()) {
       if (path.startsWith(".github/workflows/") && (path.endsWith(".yml") || path.endsWith(".yaml"))) {
         const parts = path.split("/");
         const name = parts[parts.length - 1];
@@ -165,6 +184,14 @@ export class FakeGitHubClient implements GitHubClient {
       message
     };
     this.commits.set(sha, gitCommit);
+    const entries = this.trees.get(treeSha);
+    if (entries) {
+      const files = new Map(this.filesAt(parents[0]));
+      for (const entry of entries) {
+        files.set(entry.path, this.blobs.get(entry.sha)!);
+      }
+      this.commitFiles.set(sha, files);
+    }
     return { sha };
   }
 
@@ -192,8 +219,9 @@ export class FakeGitHubClient implements GitHubClient {
     const pr: PullRequest = {
       number,
       html_url: `https://github.com/${repo}/pull/${number}`,
-      head: { sha: `head-sha-${number}`, ref: head },
-      base: { ref: base },
+      head: { sha: this.refs.get(`refs/heads/${head}`)?.object.sha ?? `head-sha-${number}`, ref: head, repo },
+      base: { ref: base, sha: this.refs.get(`refs/heads/${base}`)?.object.sha },
+      state: "open",
       draft: true,
       title,
       body
@@ -222,6 +250,69 @@ export class FakeGitHubClient implements GitHubClient {
 
   public async getJobLog(repo: string, jobId: number): Promise<string> {
     return this.logs.get(jobId) ?? "";
+  }
+
+  public async getDefaultBranch(): Promise<string> {
+    return "main";
+  }
+
+  public async getPullRequest(repo: string, prNumber: number): Promise<PullRequest> {
+    const pr = this.prs.get(prNumber);
+    if (!pr) throw new Error(`HTTP 404: ${repo}#${prNumber}`);
+    return structuredClone(pr);
+  }
+
+  public async compareCommits(repo: string, base: string, head: string): Promise<CompareResult> {
+    let ancestor: string | undefined = head;
+    while (ancestor && ancestor !== base) {
+      ancestor = this.commits.get(ancestor)?.parents[0]?.sha;
+    }
+
+    const before = this.filesAt(base);
+    const after = this.filesAt(head);
+    const lines = (text: string | undefined) => (text === undefined ? [] : text.split("\n"));
+    const files: CompareFile[] = [];
+
+    for (const filename of new Set([...before.keys(), ...after.keys()])) {
+      const oldText = before.get(filename);
+      const newText = after.get(filename);
+      if (oldText === newText) continue;
+      files.push({
+        filename,
+        status: oldText === undefined ? "added" : newText === undefined ? "removed" : "modified",
+        additions: lines(newText).filter((l) => !lines(oldText).includes(l)).length,
+        deletions: lines(oldText).filter((l) => !lines(newText).includes(l)).length
+      });
+    }
+    return { mergeBaseSha: ancestor ?? "0".repeat(40), files, truncated: false };
+  }
+
+  public async listFileModes(repo: string, sha: string): Promise<Map<string, string>> {
+    const modes = new Map(Array.from(this.filesAt(sha).keys(), (file) => [file, "100644"]));
+    for (const [file, mode] of this.fileModes.get(sha) ?? []) {
+      modes.set(file, mode);
+    }
+    return modes;
+  }
+
+  public async getViewerLogin(): Promise<string> {
+    return this.viewerLogin;
+  }
+
+  public async listIssueComments(repo: string, issueNumber: number): Promise<IssueComment[]> {
+    return this.comments.get(issueNumber) ?? [];
+  }
+
+  public async createIssueComment(repo: string, issueNumber: number, body: string): Promise<void> {
+    const list = this.comments.get(issueNumber) ?? [];
+    list.push({ id: ++this.commentCounter, body, author: this.viewerLogin });
+    this.comments.set(issueNumber, list);
+  }
+
+  public async updateIssueComment(repo: string, commentId: number, body: string): Promise<void> {
+    const comment = Array.from(this.comments.values()).flat().find((c) => c.id === commentId);
+    if (!comment) throw new Error(`HTTP 404: comment ${commentId}`);
+    comment.body = body;
   }
 
   // Helpers for testing

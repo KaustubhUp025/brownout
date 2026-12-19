@@ -49,7 +49,8 @@ fs.writeFileSync(
             conclusion: "failure",
             durationS: 74,
             url: "https://github.com/KaustubhUp025/keep-a-changelog/actions/runs/1/job/1",
-            failedStep: "Install Playwright Chromium"
+            failedStep: "Install Playwright Chromium",
+            logExcerptPath: path.resolve("test/fixtures/canary-CI-checks-axe.log")
           },
           control: {
             workflowName: "CI checks",

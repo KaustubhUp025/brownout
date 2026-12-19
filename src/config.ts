@@ -5,6 +5,8 @@ import { Ledger } from "./store/ledger.js";
 export interface TargetConfig {
   repo: string;
   baseRef: string;
+  /** SonarQube project key; `<owner>_<repo>` when not set. */
+  sonarProjectKey?: string;
 }
 
 export interface BrownoutConfig {
@@ -38,6 +40,11 @@ export function isRepoAllowed(repo: string, configPath = "brownout.config.json")
 
   const config = loadConfig(configPath);
   return config.targets.some((target) => target.repo === repo);
+}
+
+export function sonarProjectKeyFor(repo: string, configPath = "brownout.config.json"): string {
+  const target = loadConfig(configPath).targets.find((t) => t.repo === repo);
+  return target?.sonarProjectKey ?? repo.replace("/", "_");
 }
 
 export function assertRepoAllowed(
