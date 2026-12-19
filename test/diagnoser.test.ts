@@ -192,6 +192,94 @@ describe("Diagnoser Module Tests", () => {
     }
   });
 
+  describe("a saved canary without a log excerpt", () => {
+    const REPO = "KaustubhUp025/keep-a-changelog";
+    const JOB_URL = `https://github.com/${REPO}/actions/runs/11/job/22`;
+    const LOG = "##[group]Run Install\nERROR: Playwright does not support chromium on ubuntu26.04-x64";
+
+    async function diagnose(url: string, gh: FakeGitHubClient, logExcerptPath?: string) {
+      const testDir = fs.mkdtempSync(path.join(os.tmpdir(), "brownout-recover-"));
+      vi.stubEnv("BROWNOUT_TARGETS", REPO);
+      try {
+        const canary = { url, failedStep: "Install", logExcerptPath };
+        const job = { workflowName: "CI checks", name: "axe", verdict: "environment-regression", canary };
+        const canaryPath = path.join(testDir, "canary.json");
+        const manifestPath = path.join(testDir, "manifest.json");
+        fs.writeFileSync(canaryPath, JSON.stringify({ repo: REPO, baseSha: "a".repeat(40), sha7: "aaaaaaa", jobs: [job] }));
+        fs.writeFileSync(manifestPath, JSON.stringify(sampleManifest));
+        const runsDir = path.join(testDir, "runs");
+        const store = new CheckpointStore({ stateDir: path.join(testDir, "state") });
+        const result = await runDiagnoserWorkflow({ canaryPath, manifestPath, gh, store, runsDir });
+        const records = new Ledger({ runId: result.runKey, runsDir }).read();
+        return { result, logRecords: records.filter((r) => r.step.startsWith("log.")) };
+      } finally {
+        vi.unstubAllEnvs();
+        fs.rmSync(testDir, { recursive: true, force: true });
+      }
+    }
+
+    function github(logs: Array<[number, string]> = []) {
+      const gh = new FakeGitHubClient({}, "a".repeat(40));
+      gh.logs = new Map(logs);
+      return { gh, getJobLog: vi.spyOn(gh, "getJobLog") };
+    }
+
+    it.each([
+      ["no excerpt path", undefined],
+      ["an excerpt file that is gone", path.join(os.tmpdir(), "brownout-gone", "axe.log")]
+    ])("reads the log of the same job when there is %s", async (_name, logExcerptPath) => {
+      const { gh, getJobLog } = github([[22, LOG], [11, "conda: command not found"]]);
+
+      const { result, logRecords } = await diagnose(JOB_URL, gh, logExcerptPath);
+
+      expect(getJobLog.mock.calls).toEqual([[REPO, 22]]);
+      expect(result.diagnoses[0]).toMatchObject({ component: "playwright", signatureId: "playwright-unsupported-os" });
+      expect(result.diagnoses[0].needsHuman).toBeUndefined();
+      expect(logRecords.map((r) => [r.step, r.data])).toEqual([
+        ["log.recovered", { workflow: "CI checks", job: "axe", jobId: 22 }]
+      ]);
+    });
+
+    it.each([
+      "https://github.com/other/repo/actions/runs/11/job/22",
+      `http://github.com/${REPO}/actions/runs/11/job/22`,
+      `https://github.com.evil.example/${REPO}/actions/runs/11/job/22`,
+      `https://github.com/${REPO}/actions/runs/11`,
+      `${JOB_URL}/`,
+      `${JOB_URL}?pr=1`,
+      `${JOB_URL}\n`
+    ])("reads no log for the URL %j", async (url) => {
+      const { gh, getJobLog } = github([[22, LOG]]);
+
+      const { result, logRecords } = await diagnose(url, gh);
+
+      expect(getJobLog).not.toHaveBeenCalled();
+      expect(result.diagnoses[0]).toMatchObject({ component: "unknown", needsHuman: true });
+      expect(logRecords.map((r) => r.step)).toEqual(["log.missing"]);
+    });
+
+    it("stays log.missing when GitHub has no log for the job (404)", async () => {
+      const { gh, getJobLog } = github();
+
+      const { result, logRecords } = await diagnose(JOB_URL, gh);
+
+      expect(getJobLog).toHaveBeenCalledTimes(1);
+      expect(result.diagnoses[0]).toMatchObject({ component: "unknown", needsHuman: true });
+      expect(logRecords.map((r) => r.step)).toEqual(["log.missing"]);
+    });
+
+    it("fails on another error instead of calling the log missing", async () => {
+      const { gh, getJobLog } = github();
+      getJobLog.mockRejectedValue(new Error("HTTP 502: Bad Gateway"));
+
+      const { result, logRecords } = await diagnose(JOB_URL, gh);
+
+      expect(result.status).toBe("failed");
+      expect(result.diagnoses).toEqual([]);
+      expect(logRecords).toEqual([]);
+    });
+  });
+
   it("keeps the summary's line breaks and lets no value add one", async () => {
     const testDir = fs.mkdtempSync(path.join(os.tmpdir(), "brownout-summary-"));
     const originalCwd = process.cwd();

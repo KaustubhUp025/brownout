@@ -1,5 +1,14 @@
 import { Ledger } from "../store/ledger.js";
 
+// OSC sequences (titles, links), CSI sequences (colours, cursor) and the other escape sequences.
+const TERMINAL_SEQUENCES =
+  /\u001b\][^\u0007\u001b\n]*(?:\u0007|\u001b\\)|(?:\u001b\[|\u009b)[0-?]*[ -/]*[@-~]|\u001b[ -/]*[0-~]/g;
+
+/** Removes colour codes and other terminal sequences, so that the text around them reads as written. */
+export function stripTerminalSequences(str: string): string {
+  return str.replace(TERMINAL_SEQUENCES, "");
+}
+
 export function sanitizeTerminalOutput(str: string): string {
   if (typeof str !== "string") {
     return "";

@@ -5,6 +5,7 @@ import { loadConfig } from "../config.js";
 import type { GitHubClient } from "../github/gh.js";
 import { createReport } from "../report/report.js";
 import type { CheckpointStore } from "../store/checkpointStore.js";
+import { hideLocalPaths } from "../util/localPaths.js";
 import { safeText } from "../util/redact.js";
 import { resolveInside } from "../util/safePath.js";
 import { assertImageLabel } from "../verifier/inputs.js";
@@ -38,12 +39,12 @@ export function nightSettings(options: Record<string, string>): NightSettings {
 
 async function publish(runsDir: string, nightId: string, slack: boolean): Promise<void> {
   const report = await createReport({ nightId, runsDir, slack });
-  console.log(`Report written to ${report.markdownFile} and ${report.htmlFile}`);
+  console.log(hideLocalPaths(`Report written to ${report.markdownFile} and ${report.htmlFile}`));
   if (report.posted === false) console.error("The Slack post failed; the report says why.");
 }
 
 function reportError(label: string, err: unknown): void {
-  console.error(`${label} failed: ${safeText(err instanceof Error ? err.message : err)}`);
+  console.error(`${label} failed: ${safeText(hideLocalPaths(String(err instanceof Error ? err.message : err)))}`);
   process.exitCode = 1;
 }
 
@@ -69,7 +70,7 @@ export async function runNightCommand(
       forceNew: "new" in options,
       signal: controller.signal
     });
-    console.log(`Night ${result.nightId} ${result.status}. Ledger: ${result.ledgerFile}`);
+    console.log(`Night ${result.nightId} ${result.status}. Ledger: ${hideLocalPaths(result.ledgerFile)}`);
     if (result.status === "interrupted") {
       // A stage may still be waiting, so end the process here.
       process.exit(130);

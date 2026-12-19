@@ -1,6 +1,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import fs from "node:fs";
 import path from "node:path";
+import { hideLocalPathsInData } from "../util/localPaths.js";
 
 const ledgerFileOverride = new AsyncLocalStorage<string>();
 
@@ -45,7 +46,7 @@ export class Ledger {
       runId: this.runId,
       step,
       event,
-      data
+      data: hideLocalPathsInData(data)
     };
 
     const dir = path.dirname(this.getFilePath());

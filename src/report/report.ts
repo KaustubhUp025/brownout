@@ -26,7 +26,7 @@ export interface Report {
 }
 
 function writeReport(ledgerFile: string, nightId: string): Report {
-  const facts = collectFacts(nightId, readLedgerFile(ledgerFile));
+  const facts = collectFacts(nightId, readLedgerFile(ledgerFile), path.dirname(ledgerFile));
   const blocks = buildDocument(facts);
   const base = path.join(path.dirname(ledgerFile), `report-${nightId}`);
   fs.writeFileSync(`${base}.md`, renderMarkdown(blocks), "utf8");

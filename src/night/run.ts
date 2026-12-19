@@ -332,7 +332,9 @@ class Night {
         file: result.file && displayPath(result.file)
       };
       const reused = Boolean(output.producedAt && output.producedAt < this.state.startedAt);
-      this.journal.append("stage.completed", { repo, stage, cycle, baseSha, reused, ...output });
+      // The ledger hides local folders, so the report opens the result file from the ledger's own folder instead.
+      const resultFile = output.file && path.relative(path.dirname(this.journal.file), output.file).split(path.sep).join("/");
+      this.journal.append("stage.completed", { repo, stage, cycle, baseSha, reused, ...output, resultFile });
       return output;
     } catch (err: unknown) {
       if (err instanceof Interrupted) throw err;

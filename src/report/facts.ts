@@ -1,6 +1,7 @@
 // Everything a report may say, collected from a night's ledger and the result files it names.
 // A value that is not there stays absent; nothing is filled in.
 import fs from "node:fs";
+import path from "node:path";
 import { NightCost, nightCost } from "../night/cost.js";
 import { LedgerContents, NightRecord } from "../night/journal.js";
 import { STAGES, StageName } from "../night/types.js";
@@ -74,18 +75,20 @@ function lifeSigns(records: NightRecord[]) {
   return { aliveMs, gaps, heartbeats: beats.length };
 }
 
-function stageEntry(data: Record<string, any>): StageEntry {
+function stageEntry(data: Record<string, any>, ledgerDir: string): StageEntry {
+  // `file` may have its local folder hidden; older ledgers have only `file`.
+  const source = data.resultFile ? path.resolve(ledgerDir, String(data.resultFile)) : data.file;
   return {
     detail: String(data.detail ?? ""),
     reused: data.reused === true,
     producedAt: data.producedAt,
     file: data.file,
-    data: data.file ? readResult(String(data.file)) : undefined
+    data: source ? readResult(String(source)) : undefined
   };
 }
 
 /** Latest result per target and base SHA. A stage that starts again drops its result and the later ones. */
-function stageResults(records: NightRecord[]) {
+function stageResults(records: NightRecord[], ledgerDir: string) {
   const results = new Map<string, TargetResult>();
   const open = new Map<string, string>();
   for (const { step, event, data } of records) {
@@ -101,7 +104,7 @@ function stageResults(records: NightRecord[]) {
       for (const later of STAGES.slice(STAGES.indexOf(data.stage))) delete result.stages[later];
       open.set(stageKey, `The ${data.stage} stage of ${data.repo} started and has no recorded end.`);
     } else {
-      result.stages[data.stage as StageName] = stageEntry(data);
+      result.stages[data.stage as StageName] = stageEntry(data, ledgerDir);
       open.delete(stageKey);
     }
   }
@@ -205,11 +208,11 @@ function cycles(records: NightRecord[], outcome: string): number {
   return records.filter((r) => r.event === "cycle.finished" && r.data.outcome === outcome).length;
 }
 
-export function collectFacts(nightId: string, contents: LedgerContents): ReportFacts {
+export function collectFacts(nightId: string, contents: LedgerContents, ledgerDir: string): ReportFacts {
   const { records } = contents;
   const night = (event: string) => records.filter((r) => r.step === "night" && r.event === event);
   const started = night("night.started")[0];
-  const { results, unended } = stageResults(records);
+  const { results, unended } = stageResults(records, ledgerDir);
   const problems = [...ledgerProblems(contents, unended), ...missingFiles(results)];
   const guardBlocks = results
     .filter((r) => r.stages.guard?.data?.verdict === "block")

@@ -3,7 +3,9 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { extractLogExcerpt } from "../src/canary/canary.js";
 import { runCanaryWorkflow } from "../src/crew/canaryWorkflow.js";
+import { matchSignatures } from "../src/diagnoser/signatures.js";
 import { GhCliClient, GhExec } from "../src/github/gh.js";
 import { CheckpointStore } from "../src/store/checkpointStore.js";
 import { Ledger } from "../src/store/ledger.js";
@@ -65,6 +67,57 @@ describe("GhCliClient errors", () => {
 
     const absent = new GhCliClient(undefined, async () => reply({ message: "odd" }));
     await expect(absent.getRunJobs(REPO, 1)).rejects.toThrow("no jobs list");
+  });
+});
+
+describe("GhCliClient job logs with terminal sequences", () => {
+  const REFUSAL = "the response contains terminal escape sequences; pass --allow-escape-sequences to output it anyway";
+  const FLAG = "--allow-escape-sequences";
+
+  /** Answers each call with the next reply; an Error is what gh wrote to stderr before it failed. */
+  function scripted(...replies: Array<string | Error>): { client: GhCliClient; calls: string[][] } {
+    const calls: string[][] = [];
+    const exec: GhExec = async (_bin, args) => {
+      calls.push(args);
+      const next = replies[calls.length - 1];
+      if (typeof next !== "string") {
+        throw Object.assign(new Error("Command failed: gh api"), { stderr: next.message, stdout: "" });
+      }
+      return { stdout: next, stderr: "" };
+    };
+    return { client: new GhCliClient(undefined, exec), calls };
+  }
+
+  it("calls once more with the flag after the refusal", async () => {
+    const { client, calls } = scripted(new Error(REFUSAL), "Error");
+    await expect(client.getJobLog(REPO, 1)).resolves.toBe("Error");
+    expect(calls).toHaveLength(2);
+    expect(calls[0]).not.toContain(FLAG);
+    expect(calls[1]).toEqual([...calls[0], FLAG]);
+  });
+
+  it("gives an older gh no new flag", async () => {
+    const { client, calls } = scripted("Error");
+    await expect(client.getJobLog(REPO, 1)).resolves.toBe("Error");
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).not.toContain(FLAG);
+  });
+
+  it("does not retry another error", async () => {
+    const { client, calls } = scripted(new Error("gh: Forbidden (HTTP 403)"), "Error");
+    await expect(client.getJobLog(REPO, 1)).rejects.toThrow("Command failed");
+    expect(calls).toHaveLength(1);
+  });
+
+  it("removes colour codes, so that a coloured log gives the signature match", async () => {
+    const coloured =
+      "\u001b[31mError\u001b[0m: \u001b[1;36mPlaywright\u001b[0m does not support \u001b[33mchromium\u001b[0m on ubuntu26.04-x64";
+    const { client } = scripted(new Error(REFUSAL), coloured);
+
+    const excerpt = extractLogExcerpt(await client.getJobLog(REPO, 1));
+
+    expect(excerpt).toBe("Error: Playwright does not support chromium on ubuntu26.04-x64");
+    expect(matchSignatures(excerpt)?.signatureId).toBe("playwright-unsupported-os");
   });
 });
 

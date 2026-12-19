@@ -13,7 +13,7 @@ import {
   tool,
   toolStep
 } from "@future-agi/omega-core";
-import { CanaryJobComparison, CanaryResult } from "../canary/canary.js";
+import { CanaryJobComparison, CanaryResult, extractLogExcerpt } from "../canary/canary.js";
 import { assertRepoAllowed } from "../config.js";
 import { matchManifest, ManifestMatch } from "../diagnoser/matchManifest.js";
 import { findFixSurface, FixSurfaceItem, normalizeComponent } from "../diagnoser/fixSurface.js";
@@ -33,6 +33,14 @@ function safeResolvePath(filepath: string): string {
   } catch {
     return resolveInside(os.tmpdir(), filepath);
   }
+}
+
+/** The job id in a job's own URL, accepted only for a job of `repo` in the exact form GitHub gives. */
+function jobIdFromUrl(url: unknown, repo: string): number | undefined {
+  const prefix = `https://github.com/${repo}/actions/runs/`;
+  if (typeof url !== "string" || !url.startsWith(prefix)) return undefined;
+  const id = Number(/^[0-9]+\/job\/([0-9]+)$/.exec(url.slice(prefix.length))?.[1]);
+  return Number.isSafeInteger(id) ? id : undefined;
 }
 
 export interface DiagnosisFile {
@@ -131,10 +139,20 @@ export function createDiagnoserTools({
             excerpt = fs.readFileSync(logExcerptPath, "utf8");
           }
 
-          // Only this run's own log is evidence; never substitute another one.
+          // Only this job's own log is evidence; never substitute another one.
           if (!excerpt.trim()) {
-            excerpt = "";
-            ledger.append("log.missing", "detected", { workflow: jobComp.workflowName, job: jobComp.name });
+            const where = { workflow: jobComp.workflowName, job: jobComp.name };
+            const jobId = jobIdFromUrl(jobComp.canary?.url, canaryResult.repo);
+            excerpt =
+              jobId === undefined
+                ? ""
+                : extractLogExcerpt(await gh.getJobLog(canaryResult.repo, jobId), jobComp.canary?.failedStep);
+            if (excerpt.trim()) {
+              ledger.append("log.recovered", "completed", { ...where, jobId });
+            } else {
+              excerpt = "";
+              ledger.append("log.missing", "detected", where);
+            }
           }
 
           regressionJobsData.push({

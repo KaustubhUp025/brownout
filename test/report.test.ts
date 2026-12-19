@@ -77,6 +77,17 @@ describe("report", () => {
     expect(markdown).toContain("Merge Guard: no verdict recorded");
   });
 
+  it("reads the result files of a night although its ledger hides their folder", async () => {
+    const night = await startNight(dir, newWorld());
+    const made = await createReport({ nightId: night.nightId, runsDir: path.join(dir, "runs") });
+
+    const ledger = fs.readFileSync(night.ledgerFile, "utf8");
+    expect(ledger).toContain("<tmp>");
+    expect(ledger).not.toContain(JSON.stringify(dir).slice(1, -1));
+    expect(made.facts.problems).toEqual([]);
+    expect(made.facts.results[0].stages.guard?.data?.verdict).toBe("pass");
+  });
+
   it("keeps hostile job names from adding links, mentions or formatting", async () => {
     const night = await startNight(dir, { ...newWorld(), regressedJob: HOSTILE });
     const made = await createReport({ nightId: night.nightId, runsDir: path.join(dir, "runs") });

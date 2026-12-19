@@ -1,5 +1,6 @@
 import { execFile } from "node:child_process";
 import { Ledger } from "../store/ledger.js";
+import { stripTerminalSequences } from "../util/sanitize.js";
 
 // Job logs and lockfiles are often larger than Node's 1 MB default.
 const MAX_GH_OUTPUT_BYTES = 100 * 1024 * 1024;
@@ -7,6 +8,8 @@ const PAGE_SIZE = 100;
 const MAX_PAGES = 100;
 /** GitHub's compare API lists at most this many files. */
 const MAX_COMPARE_FILES = 300;
+/** A newer gh refuses such a response without a flag that an older gh does not know. */
+const ESCAPE_REFUSAL = "the response contains terminal escape sequences; pass --allow-escape-sequences";
 
 export type GhExec = (ghBin: string, args: string[], inputStr?: string) => Promise<{ stdout: string; stderr: string }>;
 
@@ -441,10 +444,19 @@ export class GhCliClient implements GitHubClient {
     return this.listAll<RunJob>(`repos/${repo}/actions/runs/${runId}/jobs`, "jobs");
   }
 
+  /** The log of a job without terminal sequences; empty when GitHub has none. */
   public async getJobLog(repo: string, jobId: number): Promise<string> {
     const url = `https://api.github.com/repos/${repo}/actions/jobs/${jobId}/logs`;
     try {
-      return await this.run(url, ["api", url]);
+      let log: string;
+      try {
+        log = await this.run(url, ["api", url]);
+      } catch (err: unknown) {
+        const { stderr, message } = err as { stderr?: string; message?: string };
+        if (!`${stderr ?? ""}${message ?? ""}`.includes(ESCAPE_REFUSAL)) throw err;
+        log = await this.run(url, ["api", url, "--allow-escape-sequences"]);
+      }
+      return stripTerminalSequences(log);
     } catch (err: unknown) {
       if (isNotFound(err)) {
         return "";

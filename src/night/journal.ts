@@ -2,6 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { Ledger, LedgerRecord, withLedgerFile } from "../store/ledger.js";
+import { hideLocalPathsInData } from "../util/localPaths.js";
 
 export const NIGHT_ID_PATTERN = /^[0-9]{8}T[0-9]{6}Z-[0-9a-f]{4}$/;
 
@@ -75,7 +76,8 @@ export class NightJournal {
 
   append(event: string, data: Record<string, unknown> = {}): void {
     // The night's own entries carry the night's clock.
-    const record = { ts: new Date(this.now()).toISOString(), runId: this.ledger.runId, step: "night", event, data };
+    const ts = new Date(this.now()).toISOString();
+    const record = { ts, runId: this.ledger.runId, step: "night", event, data: hideLocalPathsInData(data) };
     fs.mkdirSync(path.dirname(this.file), { recursive: true });
     fs.appendFileSync(this.file, JSON.stringify(record) + "\n", "utf8");
   }

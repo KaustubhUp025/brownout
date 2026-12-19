@@ -2,8 +2,10 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { NightJournal } from "../src/night/journal.js";
 import { CheckpointStore, omegaCheckpointSaver } from "../src/store/checkpointStore.js";
 import { Ledger } from "../src/store/ledger.js";
+import { hideLocalPaths } from "../src/util/localPaths.js";
 
 describe("CheckpointStore and Ledger", () => {
   it("atomically writes checkpoints and list/loads saved keys", () => {
@@ -74,5 +76,63 @@ describe("CheckpointStore and Ledger", () => {
     expect(records[2].step).toBe("step-2");
 
     fs.rmSync(tmpDir, { recursive: true, force: true });
+  });
+});
+
+describe("local paths in ledgers", () => {
+  const forward = (p: string) => p.replace(/\\/g, "/");
+  const backward = (p: string) => p.replace(/\//g, "\\");
+  const cwd = process.cwd();
+
+  it("replaces the working, temp and home directories at any depth, without touching the caller's object", () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "brownout-paths-"));
+    const data = {
+      file: path.join(cwd, "runs", "a.json"),
+      nested: [{ temp: path.join(os.tmpdir(), "x"), home: path.join(os.homedir(), "y") }],
+      text: `open '${cwd}', then ${os.homedir()}.`,
+      count: 2,
+      none: null
+    };
+    const original = structuredClone(data);
+    const expected = {
+      file: [".", "runs", "a.json"].join(path.sep),
+      nested: [{ temp: `<tmp>${path.sep}x`, home: `~${path.sep}y` }],
+      text: "open '.', then ~.",
+      count: 2,
+      none: null
+    };
+    const ledgerFile = path.join(tmpDir, "night.jsonl");
+    const journal = new NightJournal(ledgerFile, "20261220T200000Z-abcd", () => 0);
+
+    const record = new Ledger({ runId: "paths", runsDir: tmpDir }).append("step", "started", data);
+    journal.append("stage.completed", data);
+
+    expect(record.data).toEqual(expected);
+    expect(new Ledger({ runId: "paths", runsDir: tmpDir }).read()[0].data).toEqual(expected);
+    expect(journal.read().records[0].data).toEqual(expected);
+    expect(data).toEqual(original);
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  });
+
+  it("handles both slash styles, and either case on Windows", () => {
+    expect(hideLocalPaths(`${forward(cwd)}/a`)).toBe("./a");
+    expect(hideLocalPaths(`${backward(cwd)}\\a`)).toBe(".\\a");
+    expect(hideLocalPaths(JSON.stringify(backward(cwd)))).toBe('"."');
+    const url = `file:///${forward(cwd).replace(/^\//, "")}/a`;
+    expect(hideLocalPaths(url)).toBe(process.platform === "win32" ? "file:///./a" : "file://./a");
+    if (process.platform === "win32") {
+      expect(hideLocalPaths(cwd.toUpperCase())).toBe(".");
+      expect(hideLocalPaths(cwd.toLowerCase())).toBe(".");
+    }
+  });
+
+  it("matches whole path segments only", () => {
+    for (const sibling of [`${cwd}-old`, `${cwd}2`, `${cwd}.bak`]) {
+      const hidden = hideLocalPaths(path.join(sibling, "a"));
+      expect(hidden.startsWith(`.${path.sep}`)).toBe(false);
+      expect(hidden.endsWith(path.join(path.basename(sibling), "a"))).toBe(true);
+    }
+    const other = path.join(`${os.homedir()}2`, "a");
+    expect(hideLocalPaths(other)).toBe(other);
   });
 });
