@@ -4,7 +4,7 @@
   "sha7": "08d0df5",
   "from": "ubuntu-24.04",
   "to": "ubuntu-26.04",
-  "canaryResultPath": "C:\\Users\\hp\\Calibre Library\\Contacts\\Desktop\\claude_work\\nightshift\\runs\\2026-12-18\\canary-KaustubhUp025-keep-a-changelog-08d0df5.json",
+  "canaryResultPath": "<cwd>\\runs\\2026-12-18\\canary-KaustubhUp025-keep-a-changelog-08d0df5.json",
   "diagnoses": [
     {
       "workflow": "CI checks",
