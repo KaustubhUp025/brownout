@@ -1,61 +1,60 @@
 // What a night has spent, read from its ledger only.
 import type { NightRecord } from "./journal.js";
 
-/** Counted against the budget for a run that recorded no cost. */
+/** Counted against the budget for a run that recorded neither a cost nor an assumed one. */
 export const UNKNOWN_COST_USD = 0.05;
 
 export interface NightCost {
+  /** Reported money only. */
   recordedUsd: number;
-  /** Migrations and model calls for which some cost is missing. */
+  /** Agent runs and model calls without a reported cost. */
   unknownRuns: number;
   /** `recordedUsd` plus an assumed amount for each unknown run; compared with the budget. */
   countedUsd: number;
 }
 
-interface Tally {
-  started: number;
-  priced: number;
+/** One agent run or model call: its reported cost, 0 when there is none, and what counts then. */
+interface Paid {
   usd: number;
+  assumedUsd: number;
 }
 
-/** A migration is one run, however many agent attempts it took. */
-function migrations(records: NightRecord[]): Tally[] {
-  const runs = new Map<string, Tally>();
-  for (const record of records.filter((r) => r.step === "tirion.started" || r.step === "tirion.finished")) {
-    const run = runs.get(record.runId) ?? { started: 0, priced: 0, usd: 0 };
-    const usd = Number(record.data.costMicros) / 1e6;
-    if (record.step === "tirion.started") {
-      run.started++;
-    } else if (usd > 0) {
-      // Zero is what gets written when no cost was reported, so it does not count as a price.
-      run.priced++;
-      run.usd += usd;
-    }
-    runs.set(record.runId, run);
-  }
-  return Array.from(runs.values());
+/** A start and its end share this; an agent run is told from the others of its migration by `attempt`. */
+function keyOf({ step, runId, data }: NightRecord): string {
+  return step === "llm.call" ? `call ${runId}` : `run ${runId} ${data.attempt}`;
 }
 
-function modelCalls(records: NightRecord[]): Tally[] {
-  const calls: Tally[] = [];
-  const open = new Map<string, Tally>();
-  for (const record of records.filter((r) => r.step === "llm.call")) {
-    if (record.event === "started") {
-      const call = { started: 1, priced: 0, usd: 0 };
-      calls.push(call);
-      open.set(record.runId, call);
-      continue;
+const isStart = ({ step, event }: NightRecord) => step === "tirion.started" || (step === "llm.call" && event === "started");
+const isEnd = ({ step }: NightRecord) => step === "tirion.finished" || step === "llm.call";
+
+/** Zero is what gets written when no cost was reported, so it does not count as a price. */
+function price(paid: Paid, { data }: NightRecord): void {
+  const usd = data.costUsd === undefined ? Number(data.costMicros) / 1e6 : Number(data.costUsd);
+  if (usd > 0) paid.usd = usd;
+  const assumedUsd = Number(data.assumedCostMicros) / 1e6;
+  if (assumedUsd > 0) paid.assumedUsd = assumedUsd;
+}
+
+function paidRuns(records: NightRecord[]): Paid[] {
+  const runs: Paid[] = [];
+  const open = new Map<string, Paid>();
+  for (const record of records) {
+    if (isStart(record)) {
+      const paid = { usd: 0, assumedUsd: UNKNOWN_COST_USD };
+      runs.push(paid);
+      open.set(keyOf(record), paid);
+    } else if (isEnd(record)) {
+      const paid = open.get(keyOf(record));
+      if (paid) price(paid, record);
     }
-    const call = open.get(record.runId);
-    const usd = Number(record.data.costUsd);
-    if (call && usd > 0) Object.assign(call, { priced: 1, usd });
   }
-  return calls;
+  return runs;
 }
 
 export function nightCost(records: NightRecord[]): NightCost {
-  const runs = [...migrations(records), ...modelCalls(records)];
+  const runs = paidRuns(records);
   const recordedUsd = runs.reduce((sum, run) => sum + run.usd, 0);
-  const unknownRuns = runs.filter((run) => run.priced < run.started).length;
-  return { recordedUsd, unknownRuns, countedUsd: recordedUsd + unknownRuns * UNKNOWN_COST_USD };
+  const unknown = runs.filter((run) => run.usd === 0);
+  const assumedUsd = unknown.reduce((sum, run) => sum + run.assumedUsd, 0);
+  return { recordedUsd, unknownRuns: unknown.length, countedUsd: recordedUsd + assumedUsd };
 }

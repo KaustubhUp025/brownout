@@ -111,7 +111,7 @@ async function runMigration(deps: WorkflowDeps, context: StageContext) {
   const { gh, store, sandboxRunner, lockfileRegenerator } = deps;
   const { runsDir, baseRef } = context;
   // Left undefined, the migrator uses the Docker sandbox and its lockfile regenerator.
-  const options = { gh, store, runsDir, baseRef, sandboxRunner, lockfileRegenerator };
+  const options = { gh, store, runsDir, baseRef, sandboxRunner, lockfileRegenerator, mayPay: context.allowModelCall };
   // Once the agent has finished, only the remaining steps run: running it again would cost money again.
   if (!hasResult(store, context) && agentFinished(store, context)) {
     return resumeMigratorWorkflow({ ...options, runKey: migrationRunKey(context) });

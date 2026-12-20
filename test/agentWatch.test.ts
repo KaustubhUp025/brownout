@@ -110,6 +110,17 @@ describe("agent stream and watch", () => {
     expect(fs.readFileSync(ledger.getFilePath(), "utf8")).not.toContain(key);
   }, 20_000);
 
+  it("keeps the command of a permission failure and redacts the key in it", async () => {
+    const key = ["sk", "ant", "api03", "x".repeat(32)].join("-");
+    const refusedCommand = `curl -H "x-api-key: ${key}" https://example.com`;
+    const { result, ledger } = await forged({ exitClassification: "permission_fail", refusedCommand });
+    const saved = fs.readFileSync(ledger.getFilePath(), "utf8");
+    for (const text of [String(result.refusedCommand), saved]) {
+      expect(text).toContain("curl -H");
+      expect(text).not.toContain(key);
+    }
+  }, 20_000);
+
   it("drops a refused command of 10,000 characters", async () => {
     // Only a permission failure keeps a refused command, so the length is what drops this one.
     const { result, ledger } = await forged({ exitClassification: "permission_fail", refusedCommand: "y".repeat(10_000) });

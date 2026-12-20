@@ -1,7 +1,7 @@
 #!/usr/local/bin/node
-// The `npm` command inside the sandbox. Tirion's rule `NetCommand(npm *)` accepts any
-// command, flag and spec, so this decides what really reaches npm. It refuses everything it does not
-// know. The image keeps the real npm at REAL_NPM.
+// The `npm` command inside the sandbox. Tirion's rules give the network to `npm install`, `ci`, `view`,
+// `update` and their aliases with any flag and spec, and other npm commands need no rule, so this decides
+// what really reaches npm. It refuses everything it does not know. The image keeps the real npm at REAL_NPM.
 "use strict";
 
 const { spawnSync } = require("node:child_process");

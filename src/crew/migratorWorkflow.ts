@@ -20,7 +20,7 @@ import { checkBoundary, BoundaryResult, ChangeSet } from "../boundary/index.js";
 import { renderTask } from "../migrator/taskTemplate.js";
 import { runTirionSubagent, TirionRunResult, getTirionVersion } from "../migrator/tirionRunner.js";
 import { RUN_LIMIT_SECS } from "../sandbox/agentWatch.js";
-import { stderrTail } from "../sandbox/tirionResult.js";
+import { SupervisorHooks, supervise } from "../migrator/supervise.js";
 import { AgentRuns, agentRunsKey } from "../migrator/agentRuns.js";
 import { prepareWorkspace, archiveWorkspace, resetFixBranch } from "../migrator/workspace.js";
 import { applyChangeSet, ApplyChangeSetResult } from "../migrator/applyChangeSet.js";
@@ -205,7 +205,7 @@ export async function setupSandboxRunner(sandboxRunner: SandboxRunner, ledger: L
   }
 }
 
-export interface RunMigratorWorkflowOptions {
+export interface RunMigratorWorkflowOptions extends SupervisorHooks {
   diagnosisPath: string;
   tirionTimeoutSecs?: number;
   maxAttempts?: number;
@@ -225,7 +225,7 @@ export interface RunMigratorWorkflowOptions {
   baseRef?: string;
 }
 
-export interface CreateMigratorToolsOptions {
+export interface CreateMigratorToolsOptions extends SupervisorHooks {
   gh: GitHubClient;
   ledger: Ledger;
   store: CheckpointStore;
@@ -343,6 +343,9 @@ export function createMigratorTools({
   store,
   tirionTimeoutSecs = RUN_LIMIT_SECS,
   maxAttempts,
+  mayPay,
+  wait,
+  hintModel,
   provider,
   model,
   onToolStart,
@@ -498,58 +501,22 @@ export function createMigratorTools({
             runner: sandboxRunner
           });
 
-        let tirionRes = await runAgent();
-
-        const assertTirionSuccess = (res: TirionRunResult) => {
-          if (res.exitCode !== 0) {
-            const sanitizedStderr = stderrTail(res.stderr);
-            ledger.append("run_tirion", "failed", {
-              exitCode: res.exitCode,
-              classification: res.exitClassification,
-              stderr: sanitizedStderr
-            });
-            throw new Error(`Tirion subagent failed with exit code ${res.exitCode}: ${sanitizedStderr}`);
-          }
-        };
-
-        assertTirionSuccess(tirionRes);
-
-        let boundaryRes = await checkBoundary({
-          snapshotDir,
-          workDir,
-          fixSurface: diagnosis.fixSurface,
-          allowTestRegistry,
-          lockfileRegenerator
+        const { result: tirionRes, boundary: boundaryRes } = await supervise({
+          runs: agentRuns,
+          ledger,
+          writeTask: (correction) =>
+            fs.writeFileSync(taskPath, correction ? `${taskContent}\n${correction}` : taskContent, "utf8"),
+          run: runAgent,
+          cleanUp: () => cleanWorkCopy(snapshotDir, workDir, ledger),
+          checkWork: () =>
+            checkBoundary({ snapshotDir, workDir, fixSurface: diagnosis.fixSurface, allowTestRegistry, lockfileRegenerator }),
+          needsPerson: (boundary) => needsHumanReason(diagnosis, boundary) !== undefined,
+          mayPay,
+          wait,
+          hintModel
         });
 
-        while (!boundaryRes.ok && agentRuns.left > 0) {
-          ledger.append("migrator.retry_boundary_violations", "attempt_failed", {
-            attempt: agentRuns.used,
-            violations: boundaryRes.violations
-          });
-
-          cleanWorkCopy(snapshotDir, workDir, ledger);
-
-          fs.writeFileSync(taskPath, renderTask(diagnosis, boundaryRes.violations), "utf8");
-
-          tirionRes = await runAgent();
-          assertTirionSuccess(tirionRes);
-
-          boundaryRes = await checkBoundary({
-            snapshotDir,
-            workDir,
-            fixSurface: diagnosis.fixSurface,
-            allowTestRegistry,
-            lockfileRegenerator
-          });
-        }
-
         const humanReason = needsHumanReason(diagnosis, boundaryRes);
-        if (!boundaryRes.ok && !humanReason) {
-          ledger.append("migrator.rejected", "boundary_failed", { violations: boundaryRes.violations });
-          throw new Error(`Migrator boundary check rejected diff after retries: ${boundaryRes.violations.join("; ")}`);
-        }
-
         const changedFiles = listChangedFiles(boundaryRes.changeSet).map(sanitizeTerminalOutput);
         const violations = boundaryRes.violations.map(sanitizeTerminalOutput);
         if (humanReason) {
@@ -1043,6 +1010,9 @@ export async function runMigratorWorkflow({
   diagnosisPath,
   tirionTimeoutSecs = RUN_LIMIT_SECS,
   maxAttempts,
+  mayPay,
+  wait,
+  hintModel,
   provider,
   model,
   gh = new GhCliClient(),
@@ -1123,6 +1093,9 @@ export async function runMigratorWorkflow({
     store,
     tirionTimeoutSecs,
     maxAttempts,
+    mayPay,
+    wait,
+    hintModel,
     provider,
     model,
     onToolStart,
@@ -1168,7 +1141,7 @@ export async function runMigratorWorkflow({
   };
 }
 
-export interface ResumeMigratorWorkflowOptions {
+export interface ResumeMigratorWorkflowOptions extends SupervisorHooks {
   runKey: string;
   gh?: GitHubClient;
   store: CheckpointStore;
@@ -1188,6 +1161,9 @@ export async function resumeMigratorWorkflow({
   store,
   tirionTimeoutSecs,
   maxAttempts,
+  mayPay,
+  wait,
+  hintModel,
   runsDir = "runs",
   onToolStart,
   sandboxRunner,
@@ -1219,6 +1195,9 @@ export async function resumeMigratorWorkflow({
     store,
     tirionTimeoutSecs,
     maxAttempts,
+    mayPay,
+    wait,
+    hintModel,
     onToolStart,
     sandboxRunner: actualSandboxRunner,
     lockfileRegenerator: actualLockfileRegenerator,

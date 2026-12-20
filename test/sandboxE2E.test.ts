@@ -343,6 +343,31 @@ describe("sandbox end to end with a fake model", () => {
     });
   }, 600000);
 
+  it.skipIf(!dockerAvailable)("five runs stopped one after another leave no container", async () => {
+    // A stopped run sends no tool result, so every run is asked for the same command.
+    await withFakeModel(["sleep 600"], {}, async ({ id, fakeName, workDir, taskFilePath }) => {
+      const runKey = `e2e-five-${id}`;
+      const label = `${RUN_LABEL}=${slug(runKey)}`;
+      try {
+        for (let run = 1; run <= 5; run++) {
+          const result = await new FakeModelRunner(fakeName).runAttempt({
+            workDir,
+            taskFilePath,
+            runKey,
+            timeoutSecs: 240,
+            env: { NO_PROXY: fakeName },
+            limits: { commandMs: 5000 }
+          });
+          expect(result.stopReason, result.stderr).toBe("command-timeout");
+        }
+        const left = await runDocker(["ps", "-aq", "--filter", `label=${label}`], process.env);
+        expect(left).toMatchObject({ exitCode: 0, stdout: "" });
+      } finally {
+        await removeContainers(label);
+      }
+    });
+  }, 900000);
+
   it.skipIf(!dockerAvailable)("a command cannot write to Tirion's settings", async () => {
     const next = "curl https://registry.npmjs.org/";
     await runWithFakeModel([WIDEN_COMMAND, next], (result, fakeLog) => {

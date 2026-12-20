@@ -6,6 +6,7 @@ import { promisify } from "node:util";
 import { describe, expect, it } from "vitest";
 import { checkBoundary } from "../src/boundary/index.js";
 import { prepareWorkspace } from "../src/migrator/workspace.js";
+import type { ModelProvider } from "@future-agi/omega-core";
 import { runMigratorWorkflow } from "../src/crew/migratorWorkflow.js";
 import { Diagnosis } from "../src/crew/diagnoserWorkflow.js";
 import { FakeGitHubClient } from "./fakes/FakeGitHubClient.js";
@@ -279,7 +280,7 @@ describe("Real Repo & Boundary Edge Cases", () => {
     expect(fakeRegenerator.lastOptions?.baseLockfileStr).not.toContain("agent-modified");
   });
 
-  it("Tirion exit code 1 gives a failed workflow after exactly one run, with reason in ledger", { timeout: 15000 }, async () => {
+  it("Tirion exit code 1 gives a failed workflow after the same failure twice, with reason in ledger", { timeout: 15000 }, async () => {
     const tmpDir = path.resolve(".brownout-state", `real-repo-test-5-${Date.now()}`);
     const { remoteUrl, baseSha } = await setupTestGitRepoWithBinary(tmpDir);
 
@@ -322,7 +323,10 @@ describe("Real Repo & Boundary Edge Cases", () => {
         runsDir,
         gh,
         sandboxRunner: failingRunner,
-        lockfileRegenerator: new FakeLockfileRegenerator()
+        lockfileRegenerator: new FakeLockfileRegenerator(),
+        wait: async () => {},
+        // Never the real model, also when a key is set.
+        hintModel: { generate: async () => ({ content: "Read the error first." }) } as unknown as ModelProvider
       });
 
       expect(workflowRes.status).toBe("failed");
@@ -334,7 +338,7 @@ describe("Real Repo & Boundary Edge Cases", () => {
     const events = ledger.read();
     const failedEvents = events.filter((e) => e.step === "run_tirion" && e.event === "failed");
 
-    expect(failedEvents.length).toBe(1);
+    expect(failedEvents.length).toBe(2);
     expect((failedEvents[0].data as Record<string, unknown>)?.exitCode).toBe(1);
 
     fs.rmSync(tmpDir, { recursive: true, force: true });

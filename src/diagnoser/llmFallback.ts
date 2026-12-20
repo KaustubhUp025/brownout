@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
-import { createProviderFromModel, ModelProvider } from "@future-agi/omega-core";
+import { ModelProvider } from "@future-agi/omega-core";
+import { askModel, createBareProvider } from "../util/modelCall.js";
 import { ImageShiftManifest } from "../scout/scoreRisk.js";
 import { CheckpointStore } from "../store/checkpointStore.js";
 import { Ledger } from "../store/ledger.js";
@@ -59,14 +60,7 @@ export async function runLlmFallback({
   const apiKey = process.env[MODEL_KEY_ENV]?.trim();
   let modelProvider = provider;
   if (!modelProvider && apiKey) {
-    // This reads untrusted CI logs: no server tools and no gateway. The empty env stops
-    // Omega from reading ANTHROPIC_* variables, such as a base URL that would get the key.
-    modelProvider = createProviderFromModel(modelSpec, {
-      apiKey,
-      env: {},
-      providerDefaults: false,
-      oneKey: false
-    });
+    modelProvider = createBareProvider(modelSpec, apiKey);
   }
 
   const systemPrompt = `You are an expert CI/CD environment engineer. Analyze the provided GitHub Actions failing log excerpt and runner image manifest.
@@ -101,28 +95,17 @@ ${JSON.stringify(manifest.changes, null, 2)}`;
       break;
     }
     try {
-      ledger?.append("llm.call", "started", { attempt });
-      response = await modelProvider.generate({
-        agent: {
-          id: "diagnoser_llm_agent",
-          name: "Diagnoser LLM Agent",
-          instructions: systemPrompt,
-          model: modelSpec
-        },
-        messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: userPrompt }
-        ],
-        tools: [],
-        modalities: ["text"]
+      response = await askModel({
+        provider: modelProvider,
+        modelSpec,
+        agentId: "diagnoser_llm_agent",
+        agentName: "Diagnoser LLM Agent",
+        system: systemPrompt,
+        user: userPrompt,
+        attempt,
+        ledger
       });
       lastError = undefined;
-      ledger?.append("llm.call", "finished", {
-        attempt,
-        costUsd: response.usage?.costUsd,
-        inputTokens: response.usage?.inputTokens,
-        outputTokens: response.usage?.outputTokens
-      });
       break;
     } catch (err: unknown) {
       lastError = err;

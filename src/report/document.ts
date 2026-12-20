@@ -166,7 +166,7 @@ function costSection({ cost, maxUsd }: ReportFacts): Block[] {
     heading("Cost"),
     item(`Recorded cost: ${dollars(cost.recordedUsd)}`),
     item(`Runs with unknown cost: ${cost.unknownRuns}`),
-    item(`Counted against the budget: ${dollars(cost.countedUsd)} (each unknown run as ${dollars(UNKNOWN_COST_USD)})`),
+    item(`Counted against the budget: ${dollars(cost.countedUsd)} (a run with unknown cost counts as its assumed cost, at least ${dollars(UNKNOWN_COST_USD)})`),
     item(`Budget: ${maxUsd === undefined ? "not recorded" : dollars(maxUsd)}`),
     text("The budget is checked before a run starts, so a single attempt can go over the limit.")
   ];

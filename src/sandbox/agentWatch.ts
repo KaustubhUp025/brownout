@@ -34,10 +34,12 @@ export class AgentWatch {
   readonly limits: WatchLimits;
   private lastEventAt: number;
   private retryUntil = 0;
-  /** When each open shell call started, by call id. */
-  private readonly openCommands = new Map<string, number>();
+  /** When each open shell call started and what it runs, by call id. */
+  private readonly openCommands = new Map<string, { startedAt: number; command?: string }>();
   private series?: { command: string; hash: string; count: number };
   private reason?: StopReason;
+  /** The command that hung or was repeated, when that is why the run must stop. */
+  stoppedCommand?: string;
 
   constructor(
     private readonly workHash: () => string,
@@ -54,16 +56,23 @@ export class AgentWatch {
     if (event.type === "provider_retry") this.expectRetry(Number(data.delay_ms));
     if (event.type === "tool_call_completed") this.openCommands.delete(String(data.call_id));
     if (event.type === "tool_call_started" && data.name === "shell") {
-      this.openCommands.set(String(data.call_id), this.lastEventAt);
       const { command } = dataOf(data.arguments);
-      if (typeof command === "string") this.countRepeat(command);
+      const text = typeof command === "string" ? command : undefined;
+      this.openCommands.set(String(data.call_id), { startedAt: this.lastEventAt, command: text });
+      if (text !== undefined) this.countRepeat(text);
     }
   }
 
   /** Why the run must stop, or nothing. The first reason stays. */
   check(): StopReason | undefined {
-    this.reason ??= this.overdue();
+    if (!this.reason) this.checkClock();
     return this.reason;
+  }
+
+  private stop(reason: StopReason, command?: string): void {
+    if (this.reason) return;
+    this.reason = reason;
+    this.stoppedCommand = command;
   }
 
   private expectRetry(delayMs: number): void {
@@ -75,14 +84,14 @@ export class AgentWatch {
     const hash = this.workHash();
     if (this.series?.command === command && this.series.hash === hash) this.series.count++;
     else this.series = { command, hash, count: 1 };
-    if (this.series.count >= this.limits.repeats) this.reason ??= "repeated-command";
+    if (this.series.count >= this.limits.repeats) this.stop("repeated-command", command);
   }
 
-  private overdue(): StopReason | undefined {
+  private checkClock(): void {
     const now = this.now();
-    for (const startedAt of this.openCommands.values()) {
-      if (now - startedAt >= this.limits.commandMs) return "command-timeout";
+    for (const { startedAt, command } of this.openCommands.values()) {
+      if (now - startedAt >= this.limits.commandMs) return this.stop("command-timeout", command);
     }
-    return now - Math.max(this.lastEventAt, this.retryUntil) >= this.limits.silenceMs ? "silent" : undefined;
+    if (now - Math.max(this.lastEventAt, this.retryUntil) >= this.limits.silenceMs) this.stop("silent");
   }
 }

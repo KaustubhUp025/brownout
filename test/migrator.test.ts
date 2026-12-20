@@ -110,7 +110,8 @@ async function setupMigration(name: string, fixSurface: NonNullable<Diagnosis["f
     store: new CheckpointStore({ stateDir }),
     runsDir,
     lockfileRegenerator: new FakeLockfileRegenerator(),
-    sandboxRunner
+    sandboxRunner,
+    wait: async () => {}
   };
   const branchName = `tm/fix/${baseSha.slice(0, 7)}/playwright-ubuntu-26.04`;
   const readLedger = (): Array<{ step: string; event: string; data: any }> =>
@@ -663,7 +664,7 @@ describe("Migrator Module Tests", () => {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   });
 
-  it("Tirion runner retries exit-75 provider errors up to maxAttempts", async () => {
+  it("Tirion runner makes exactly one run, also after an exit 75", async () => {
     const tmpDir = path.join(os.tmpdir(), `brownout-tirion-retry-${Date.now()}`);
     const { remoteUrl, baseSha } = await setupTestGitRepo(tmpDir);
 
@@ -678,7 +679,8 @@ describe("Migrator Module Tests", () => {
 
     const fakeTirionScript = getFakeTirionBin();
     const runner = new LocalProcessSandboxRunner({ tirionBin: fakeTirionScript });
-    process.env.FAKE_TIRION_MODE = "exit-75-once";
+    process.env.FAKE_TIRION_MODE = "exit-75";
+    const runAttempt = vi.spyOn(runner, "runAttempt");
 
     const taskPath = path.resolve(ws.workDir, "..", "task.md");
     fs.writeFileSync(taskPath, "Fix playwright version", "utf8");
@@ -688,13 +690,12 @@ describe("Migrator Module Tests", () => {
       taskFilePath: taskPath,
       runKey: "tirion-retry-test",
       snapshotDir: ws.snapshotDir,
-      maxAttempts: 2,
       timeoutSecs: 10,
       runner
     });
 
-    expect(result.exitCode).toBe(0);
-    expect(result.attempts).toBe(2);
+    expect(result.exitCode).toBe(75);
+    expect(runAttempt).toHaveBeenCalledTimes(1);
 
     delete process.env.BROWNOUT_TIRION_BIN;
     delete process.env.FAKE_TIRION_MODE;

@@ -35,10 +35,14 @@ jobs:
         run: |
           docker build -t brownout-sandbox:latest sandbox
 
+          decision_of() {
+            docker run --rm --read-only --tmpfs /tmp:rw,noexec,nosuid,size=512m -e HOME=/tmp -e TIRION_HOME=/tmp/.tirion -e BROWNOUT_ANTHROPIC_KEY=dummy-key --network none brownout-sandbox:latest tirion permissions check shell --args "{\"command\":\"$1\"}"
+          }
+
           check_cmd() {
             cmd="$1"
             expected_allow="$2"
-            out=$(docker run --rm --read-only --tmpfs /tmp:rw,noexec,nosuid,size=512m -e HOME=/tmp -e TIRION_HOME=/tmp/.tirion -e BROWNOUT_ANTHROPIC_KEY=dummy-key --network none brownout-sandbox:latest tirion permissions check shell --args "{\"command\":\"$cmd\"}")
+            out=$(decision_of "$cmd")
             echo "$out"
             dec_val=$(echo "$out" | awk '$1 == "decision" && NF == 2 { print $2 }')
             if [ "$dec_val" != "allow" ] && [ "$dec_val" != "ask" ] && [ "$dec_val" != "deny" ]; then
@@ -64,7 +68,7 @@ jobs:
           check_cmd "npm info playwright version" "true"
           check_cmd "npm install -D '@playwright/test@^1.66.1'" "true"
           check_cmd "npm install -D @playwright/test@1.66.1" "true"
-          check_cmd "npm install -D @playwright/test@^1.66.1" "false"
+          check_cmd "npm install -D @playwright/test@^1.66.1" "true"
           check_cmd "npm install; curl https://example.com" "false"
           check_cmd 'npm install $(curl https://example.com)' "false"
           check_cmd "npm install | sh" "false"
@@ -72,3 +76,11 @@ jobs:
           check_cmd "git clone https://example.com/x.git" "false"
           check_cmd "curl https://example.com" "false"
           check_cmd "npm install && curl https://example.com" "false"
+
+          # Printed for reading only: none of these decisions fails the step.
+          for cmd in "cd /workspace && npm install" "CI=1 npm install" "npm install 2>&1 | tail -5" \
+            "npm publish" "npm x cowsay" "npx playwright --version" "npx playwright install" "node -e 1" \
+            "cat package.json | head -5" "rm -rf node_modules"; do
+            echo "== $cmd"
+            decision_of "$cmd" || echo "(no decision)"
+          done

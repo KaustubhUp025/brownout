@@ -48,8 +48,6 @@ export interface RunTirionSubagentOptions {
   provider?: string;
   model?: string;
   timeoutSecs?: number;
-  /** Extra runs after an exit 75; unused when `runs` carries the limit. */
-  maxAttempts?: number;
   /** The run limit and cost this call shares with the rest of the migration. */
   runs?: AgentRuns;
   ledger?: Ledger;
@@ -57,6 +55,7 @@ export interface RunTirionSubagentOptions {
   env?: Record<string, string>;
 }
 
+/** Exactly one paid run, counted before it starts. Whether another follows is the supervisor's decision. */
 export async function runTirionSubagent(options: RunTirionSubagentOptions): Promise<TirionRunResult> {
   const {
     workDir,
@@ -66,8 +65,7 @@ export async function runTirionSubagent(options: RunTirionSubagentOptions): Prom
     provider = MODEL_PROVIDER,
     model = MODEL_NAME,
     timeoutSecs = RUN_LIMIT_SECS,
-    maxAttempts,
-    runs = AgentRuns.inMemory(maxAttempts),
+    runs = AgentRuns.inMemory(),
     ledger,
     runner
   } = options;
@@ -75,12 +73,8 @@ export async function runTirionSubagent(options: RunTirionSubagentOptions): Prom
   const actualRunner: SandboxRunner = runner ?? new DockerSandboxRunner();
   const attemptOptions = { workDir, taskFilePath, runKey, snapshotDir, provider, model, timeoutSecs, ledger, env: options.env };
 
-  // The only retry loop for exit 75 (a passing provider error): each turn is one paid run.
-  for (let attempt = 1; ; attempt++) {
-    runs.start();
-    const result = await actualRunner.runAttempt({ ...attemptOptions, attempt: runs.used });
-    runs.finish(result.costMicros ?? 0);
-    if (result.exitCode !== 75 || runs.left === 0) return { ...result, attempts: attempt };
-    await new Promise((resolve) => setTimeout(resolve, attempt * 1000));
-  }
+  runs.start();
+  const result = await actualRunner.runAttempt({ ...attemptOptions, attempt: runs.used });
+  runs.finish(result.costMicros ?? 0);
+  return result;
 }

@@ -1,6 +1,20 @@
 import { Diagnosis } from "../crew/diagnoserWorkflow.js";
+import { validateComponent } from "../util/sanitize.js";
 
-export function renderTask(diagnosis: Diagnosis, violations?: string[]): string {
+const PLAIN_VERSION = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/;
+const FIXED_EXAMPLES =
+  'Copy commands like `npm view "@playwright/test" version` and `npm install --save-dev "@playwright/test@^1.66.1"`';
+
+/** Commands for the package this fix is about, when its name and candidate version are plain enough to copy. */
+function commandExamples({ fixSurface, candidateVersion = "" }: Diagnosis): string {
+  const item = (fixSurface ?? []).find((i) => i.kind === "dependency" && i.path === "package.json");
+  const name = /^\s*"([^"]+)"\s*:/.exec(item?.declared ?? "")?.[1];
+  if (!name || validateComponent(name) !== name || !PLAIN_VERSION.test(candidateVersion)) return FIXED_EXAMPLES;
+  // Without a `--save` flag, npm keeps the package in the section it is in.
+  return `Copy commands like \`npm view "${name}" version\` and \`npm install "${name}@^${candidateVersion}"\``;
+}
+
+export function renderTask(diagnosis: Diagnosis): string {
   const evidenceStr = (diagnosis.evidence ?? [])
     .map((e) => `- ${e}`)
     .join("\n");
@@ -20,17 +34,6 @@ These lines under \`.github/\` show how CI uses the component. They are not thin
 ${workflowStr}
 `
     : "";
-
-  let violationsBlock = "";
-  if (violations && violations.length > 0) {
-    violationsBlock = `
-## Previous Precheck Violations
-Your previous attempt produced a diff that violated precheck policy:
-${violations.map((v) => `- ${v}`).join("\n")}
-
-Please fix these violations in your next attempt.
-`;
-  }
 
   return `# Fix Task: Upgrade ${diagnosis.component} for ubuntu-26.04 compatibility
 
@@ -56,8 +59,7 @@ ${workflowBlock}
 
 ## Instructions
 CI on both runner images is the real verification. You cannot run those images locally. You may run \`npm install\` and fast local checks in the workspace.
-The only network commands allowed are \`npm install ...\` and \`npm view ...\`, each run on its own (not chained or piped, no \`--registry\`, and \`npx\` must not be used). Any other network command ends the run.
-${violationsBlock}
+Commands already start in \`/workspace\`. ${commandExamples(diagnosis)}, with the package spec in double quotes. Any \`npm\` command may be tried; some are refused as an ordinary error. Any other network command ends the run.
 End your final message with a JSON object on its own line:
 \`{"brownout":"done","changed":[...files],"summary":"..."}\` or
 \`{"brownout":"no-forward-fix","reason":"..."}\`.

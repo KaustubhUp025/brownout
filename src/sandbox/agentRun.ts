@@ -19,6 +19,8 @@ export interface WatchedRun {
   stream: AgentStream;
   /** Set when the watch cancelled the run. */
   stopReason?: StopReason;
+  /** The command that hung or was repeated. */
+  stoppedCommand?: string;
 }
 
 export async function runWatched({ profile, task, workDir, limits }: WatchedRunOptions): Promise<WatchedRun> {
@@ -53,7 +55,7 @@ export async function runWatched({ profile, task, workDir, limits }: WatchedRunO
     const record = await supervisor.wait(session.id);
     stream.end();
     if (!record.result) throw new Error(`Tirion did not run: ${record.error ?? record.status}`);
-    return { result: record.result, stream, stopReason };
+    return { result: record.result, stream, stopReason, stoppedCommand: stopReason && watch.stoppedCommand };
   } finally {
     clearInterval(timer);
   }

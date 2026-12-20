@@ -9,6 +9,9 @@ import { StopReason, WatchLimits } from "./agentWatch.js";
 
 /** How much of the end of each output a result keeps. */
 const KEPT_OUTPUT_CHARS = 64 * 1024;
+/** What a run without a reported cost counts as against a budget: $0.01 a model request, at least $0.05. */
+const ASSUMED_MICROS_PER_REQUEST = 10_000;
+const ASSUMED_MICROS_MINIMUM = 50_000;
 
 export interface BrownoutOutcome {
   brownout: "done" | "no-forward-fix";
@@ -22,7 +25,10 @@ export interface TirionRunResult {
   exitCode: number;
   exitClassification?: string;
   sessionId?: string;
+  /** The reported cost; 0 when none was reported. */
   costMicros?: number;
+  /** Set only when no cost was reported; never added to the reported cost. */
+  assumedCostMicros?: number;
   durationMs?: number;
   finalText?: string;
   stdout: string;
@@ -31,6 +37,8 @@ export interface TirionRunResult {
   attempts: number;
   /** Set when the watch stopped the run. */
   stopReason?: StopReason;
+  /** The command that hung or was repeated. */
+  stoppedCommand?: string;
   refusedCommand?: string;
   /** Model requests of the run. */
   requests: number;
@@ -81,8 +89,9 @@ function classify({ result, stream }: WatchedRun, report: AgentReport): string {
 }
 
 function summarize(run: WatchedRun, durationMs: number): TirionRunResult {
-  const { result, stream, stopReason } = run;
+  const { result, stream, stopReason, stoppedCommand } = run;
   const { stderr, report } = takeReport(result.stderr);
+  const reportedMicros = report.costMicros ?? stream.costMicros ?? 0;
   // A run that was stopped did not succeed, whatever its process says.
   const exitCode = stopReason && result.exitCode === 0 ? 1 : result.exitCode;
   const exitClassification = stopReason ?? classify(run, report);
@@ -93,9 +102,12 @@ function summarize(run: WatchedRun, durationMs: number): TirionRunResult {
     exitCode,
     exitClassification,
     stopReason,
+    stoppedCommand: stoppedCommand === undefined ? undefined : safeText(stoppedCommand),
     refusedCommand: exitCode !== 0 && report.exitClassification === "permission_fail" ? report.refusedCommand : undefined,
     sessionId: report.sessionId ?? stream.sessionId ?? `session-${Date.now()}`,
-    costMicros: report.costMicros ?? stream.costMicros ?? 0,
+    costMicros: reportedMicros,
+    assumedCostMicros:
+      reportedMicros > 0 ? undefined : Math.max(ASSUMED_MICROS_MINIMUM, ASSUMED_MICROS_PER_REQUEST * stream.requests),
     durationMs,
     finalText,
     outcome: parseOutcome(finalText),
@@ -112,7 +124,7 @@ function finishedData(attempt: number, run: TirionRunResult): unknown {
   return safeData({ attempt, ...recorded, stderr: stderrTail(stderr) });
 }
 
-/** Exactly one agent run. Retrying is `runTirionSubagent`'s job, which holds the limit. */
+/** Exactly one agent run. Retrying is the supervisor's job, which holds the limit. */
 export async function executeTirionSubagentAttempt(
   options: ExecuteTirionSubagentAttemptOptions
 ): Promise<TirionRunResult> {
