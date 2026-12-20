@@ -44,8 +44,8 @@ for WeMakeDevs **Night Shift**.
 - Never set or use `ANTHROPIC_API_KEY`, and never put the plan login in the sandbox.
 - `SONAR_TOKEN` is needed by `verify` and by a night with a budget. `BROWNOUT_WEBHOOK_URL` is only for
   `--slack`.
-- **Limit for the overnight run: $5.** About $0.014 has been spent on this key so far. Ask before paid
-  runs outside that night, and report the cost of each.
+- **Limit: $5 for all of the work, tests and the night together.** About $0.014 has been spent on this key so
+  far. Ask before every paid run, and report the cost of each.
 
 ## 3. State on 2026-12-20
 
@@ -97,7 +97,7 @@ tirion --prompt "@prompts/NN-name.md" --build-base-model claude-sonnet-5-5 --mod
 - Leave out `--build-provider-profile`. The dollar amounts it prints are estimates, not charges.
 - Resume a stopped session with `--resume sess_<id> --no-resume-picker`. The id is in `stderr.log`.
 - The Windows laptop has 8 GB of memory: one Tirion run at a time, and `vitest --maxWorkers=1`.
-  Background jobs get stopped when memory is low.
+  Background jobs get stopped when memory is low; run Tirion in the foreground and resume its session.
 - Docker tests run in CI only. Real migrations run on the user's Linux laptop.
 
 ## 5. Lessons
@@ -112,54 +112,27 @@ tirion --prompt "@prompts/NN-name.md" --build-base-model claude-sonnet-5-5 --mod
 
 ## 6. What's left, in order
 
-### 6.1 Stop one refused command from ending a paid run (blocks everything else)
+### 6.1 Supervisor for the sandboxed agent: built
 
-The fifth paid run ended after 4 seconds ($0.003, `permission_fail`). The agent ran a shell command
-that Tirion's rules did not approve, and `fail-on-ask` ends the run at the first refusal. The ledger does not
-say which command it was: `migratorWorkflow.ts` keeps only the first 500 characters of stderr, and the
-useful part comes last.
+One refused command used to end a paid run, and the ledger did not say which one. Specs: `prompts/11*.md`.
 
-94 command spellings were checked with `tirion permissions check` (0.5.0.983, on Windows):
+- **Watch** (`src/sandbox/agentWatch.ts`): a run is stopped after 180 s without an event (announced provider
+  waits do not count), after one command over 180 s, or at the third identical command in a row with no file
+  change. Limit per run: 10 minutes. In 48 real runs the longest silence was 135 s and the longest command 96 s.
+- **Report** (`sandbox/run-agent.cjs`): Tirion's output never names a refused command; its session log does. The
+  wrapper puts it into the ledger. The host treats that report as untrusted text.
+- **Supervisor** (`src/migrator/supervise.ts`, `supervisor.ts`): plain rules name the failure, and the next run's task
+  gets a correction. At most 4 runs per fix, also after a crash; it stops when the same failure comes twice in
+  a row, and waits 60, 120 and 240 s after provider failures. At most one Haiku question per fix, only for a
+  failure no rule explains; the answer goes into the task text and nowhere else.
+- **Money:** the budget is checked before every run and before that question. A run without a reported cost
+  counts as $0.01 per model request, at least $0.05.
+- **Network rules:** only `npm install`, `ci`, `clean-install`, `view`, `v`, `info`, `show`, `update` and `up`. Not `npm *`:
+  that would give the network to `npm run` scripts, which the agent can write.
 
-| Group | Commands | End the run today | With `NetCommand(npm *)` |
-|---|---|---|---|
-| Package names | 8 | 4 | 4 |
-| Other npm words (`npm ci`, `npm info`) | 16 | 6 | 0 |
-| Wrapped (`cd x && npm install`, `CI=1 npm install`) | 33 | 22 | 18 |
-| Local commands | 16 | 1 | 1 |
-| Must never be allowed | 21 | 12 | 11 |
-
-What the tests showed:
-
-- `npm install -D @playwright/test@^1.66.1`, the natural command for this fix, is refused. The same
-  command with the package in quotes is approved. So are `~1.66.1`, `@1.66.1` and `@latest`.
-- With `NetCommand(npm)` and `NetCommand(npm *)`, `curl`, `wget`, `git clone` and `npm install && curl`
-  still need approval. Forbidden npm commands reach `npm-guard.cjs`, which refuses them as an ordinary
-  failed command, so the run can go on.
-- `allow-and-record` does continue after a refusal, but without the bare `--allow-network` it refuses
-  approved npm commands too, and with it any command gets the network. Not usable.
-- **A `deny` rule is not a refusal.** A denied `curl` was still started. Whether the container then
-  closes its network is untested, so don't rely on it.
-- Some commands in the last group are already allowed today (`npx cowsay`, `node -e "fetch(...)"`). The
-  proxy limits those, not Tirion's rules.
-
-**The user's decision:** up to **4 agent runs per fix**, with a **supervisor agent** that notices a
-stuck agent, solves its problem, or else closes it and starts a new one, and that orchestrates all the
-agents. Proposed design, to confirm with the user before writing `prompts/11-supervisor.md`:
-
-1. Allow `NetCommand(npm)` and `NetCommand(npm *)`. In the task text, list exact commands to copy, with
-   the package in quotes, and say that commands already start in `/workspace`.
-2. Record the end of stderr and the refused command or its suggested rule in the ledger.
-3. Plain code detects trouble: `permission_fail`, a timeout, no new output for some minutes, the same
-   command repeated, or an empty diff. This needs streamed output (`--format jsonl`).
-4. The supervisor, an Omega workflow, removes the old container, writes a short correction, and starts
-   the next run with it. A headless run can't be corrected while it is running, so "solving" means a
-   new run with better instructions.
-5. It calls the model only when the plain rules don't explain the failure. Those calls count towards
-   the $5. The limit of 4 survives a crash (`src/migrator/agentRuns.ts`). The code's default is 3.
-6. The supervisor never widens permissions, skips the boundary check or overrides the Merge Guard.
-7. The CI step "Verify Tirion permissions check in sandbox image" must cover the new rules on Linux,
-   including the refused ones.
+It has **not run with the paid model yet**. We still do not know which command ended the fifth paid run. Linux
+allows every wrapped or unquoted npm command that Windows refuses, so test permissions on Linux (the CI step
+prints the decisions). `npm ci` and `npm info` were refused under the old rules and are allowed now.
 
 ### 6.2 First real fix PR
 
@@ -189,27 +162,25 @@ only pins ubuntu-24.04.
 - **Offer a proven fix upstream as a pull request**, saying that an AI tool made it. The user approves
   the exact text and diff first. Read the project's contribution rules.
 
-### 6.4 Auto-merge: recommended not to build now
+### 6.4 Auto-merge: not built
 
-The user asked whether it would help a real user, and to build it if so. Owners who opt in on their own
-repo would save a click. It can't help with someone else's repo, and merging on our own fork proves
-little. The Guard also does not yet notice removed dependencies or emptied test bodies. Put it in the
-README as future work unless the user decides otherwise.
+The user decided to leave it out; see the decisions below. The README has to list it as future work.
 
 ### 6.5 The night and the submission
 
 1. A short supervised night, then the **pull-the-plug test**: kill it in the middle, start it again, and
    keep the ledger.
-2. **The overnight run**, planned for Dec 21 to 22: 6 hours or more, $5 limit, laptop kept awake with
+2. **The overnight run**, planned for Dec 21 to 22: 6 hours or more, with what is left of the $5, laptop kept awake with
    `systemd-inhibit --what=sleep:idle:handle-lid-switch`.
 3. README with honest limits, demo video, social post, feedback form, submission.
 
-### Questions to ask the user first
+### Decided by the user on 2026-12-20
 
-1. Supervisor: is the design in 6.1 right, and how long without output counts as stuck? (Suggested: 3
-   minutes.)
-2. Does the $5 cover only the night, or also the test runs before it?
-3. Do they agree to leave auto-merge out?
-4. If time runs short, which goes first: Libre-Closet, the survey or the upstream PR?
-5. When is the Linux laptop free for the night, and is it on mains power?
-6. Who records the demo video, and with or without a voice?
+1. Supervisor as in 6.1, after an outside review by Gemini. Its wish for at most 3 runs and no model question
+   was not followed; its risks are covered by tests.
+2. **$5 covers all of the work, tests and the night together.** Ask before each paid run and report its cost.
+3. Auto-merge stays out. The README names it as future work, after the Guard notices removed dependencies and
+   emptied test bodies.
+4. If time runs short, drop Libre-Closet first.
+5. The night: Dec 21 to 22, Linux laptop, on mains power.
+6. Claude makes the demo video with HyperFrames, from real runs only.

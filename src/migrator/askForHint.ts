@@ -22,12 +22,12 @@ export function defaultHintModel(): ModelProvider | undefined {
   return key ? createBareProvider(MODEL_SPEC, key) : undefined;
 }
 
-/** One line, at most 500 characters, without control characters, backticks or mentions. */
+/**
+ * One line, at most 500 characters, without control characters or backticks. Every `@` stays: a scoped package
+ * name needs it, and the task file, the only place the hint goes, notifies nobody.
+ */
 export function cleanHint(text: string): string {
-  const plain = text
-    .replace(/[`\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/g, "")
-    // An `@` that starts a word is a mention. A team cannot be told from a scoped package, so both lose it.
-    .replace(/(?<![\w.])@(?=[\w-])/g, "");
+  const plain = text.replace(/[`\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/g, "");
   return safeText(plain, HINT_LIMIT).trim();
 }
 
