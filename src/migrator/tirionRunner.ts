@@ -1,7 +1,5 @@
 import fs from "node:fs";
 import path from "node:path";
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
 import { Ledger } from "../store/ledger.js";
 import { MODEL_NAME, MODEL_PROVIDER } from "../config/model.js";
 import {
@@ -10,8 +8,7 @@ import {
   TirionRunResult,
   BrownoutOutcome
 } from "../sandbox/runner.js";
-
-const execFileAsync = promisify(execFile);
+import { TIME_LIMIT_MS, runCommand } from "../util/exec.js";
 
 let tirionVersionCache: string | null = null;
 
@@ -26,7 +23,7 @@ export async function getTirionVersion(tirionBin = "tirion"): Promise<string> {
       command = process.execPath;
       args = [tirionBin, "--version"];
     }
-    const { stdout } = await execFileAsync(command, args);
+    const { stdout } = await runCommand(command, args, { timeoutMs: TIME_LIMIT_MS.version });
     const ver = stdout.trim().replace(/^tirion\s*/i, "");
     tirionVersionCache = ver || "0.5.0.983";
   } catch (err: unknown) {

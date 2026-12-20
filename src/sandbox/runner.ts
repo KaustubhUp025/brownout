@@ -1,7 +1,5 @@
-import { execFile } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { promisify } from "node:util";
 import { Ledger } from "../store/ledger.js";
 import { cleanWorkCopy } from "./workCopy.js";
 import { slug } from "../util/slug.js";
@@ -12,8 +10,8 @@ import {
   TirionRunResult,
   executeTirionSubagentAttempt
 } from "./tirionResult.js";
-
-const execFileAsync = promisify(execFile);
+import { runDocker } from "../util/exec.js";
+import { PROCESS_LABEL, RUN_LABEL, removeContainers, removeStartedContainers } from "./containers.js";
 
 export { slug };
 export type { BrownoutOutcome, TirionRunResult };
@@ -57,7 +55,7 @@ export interface BuildDockerArgsOptions {
 
 export async function isDockerAvailable(): Promise<boolean> {
   try {
-    const { stdout } = await execFileAsync("docker", ["info"]);
+    const { stdout } = await runDocker(["info"]);
     return Boolean(stdout);
   } catch (err: unknown) {
     return false;
@@ -122,7 +120,9 @@ export class DockerSandboxRunner implements SandboxRunner {
       "--cpus",
       "2",
       "--label",
-      `brownout.run=${runSlug}`,
+      `${RUN_LABEL}=${runSlug}`,
+      "--label",
+      PROCESS_LABEL,
       "--network",
       network
     ];
@@ -197,18 +197,8 @@ export class DockerSandboxRunner implements SandboxRunner {
   }
 
   async cleanOrphans(runKey: string, workDir: string, snapshotDir?: string, ledger?: Ledger): Promise<void> {
-    const runSlug = slug(runKey);
     try {
-      const { stdout } = await execFileAsync("docker", [
-        "ps",
-        "-aq",
-        "--filter",
-        `label=brownout.run=${runSlug}`
-      ]);
-      const containerIds = stdout.trim().split(/\s+/).filter(Boolean);
-      if (containerIds.length > 0) {
-        await execFileAsync("docker", ["rm", "-f", ...containerIds]);
-      }
+      await removeContainers(`${RUN_LABEL}=${slug(runKey)}`);
     } catch (err: unknown) {
       // ignore docker cleanup error if docker isn't running
     }
@@ -253,19 +243,27 @@ export class DockerSandboxRunner implements SandboxRunner {
       minimalEnv[MODEL_KEY_ENV] = modelKey;
     }
 
-    return executeTirionSubagentAttempt({
-      command: "docker",
-      args: dockerArgs,
-      env: minimalEnv,
-      workDir,
-      taskFilePath,
-      provider,
-      model,
-      timeoutSecs,
-      maxAttempts,
-      ledger,
-      subagentId: "tirion-docker-migrator",
-      subagentName: "Tirion Docker Subagent"
-    });
+    let succeeded = false;
+    try {
+      const result = await executeTirionSubagentAttempt({
+        command: "docker",
+        args: dockerArgs,
+        env: minimalEnv,
+        workDir,
+        taskFilePath,
+        provider,
+        model,
+        timeoutSecs,
+        maxAttempts,
+        ledger,
+        subagentId: "tirion-docker-migrator",
+        subagentName: "Tirion Docker Subagent"
+      });
+      succeeded = result.status === "succeeded";
+      return result;
+    } finally {
+      // After a timeout, an error or a cancellation the container may still be running.
+      if (!succeeded) await removeStartedContainers(slug(runKey));
+    }
   }
 }

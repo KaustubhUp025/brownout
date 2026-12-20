@@ -4,6 +4,7 @@ import path from "node:path";
 import { loadConfig } from "../config.js";
 import type { GitHubClient } from "../github/gh.js";
 import { createReport } from "../report/report.js";
+import { removeContainersBeforeExit } from "../sandbox/containers.js";
 import type { CheckpointStore } from "../store/checkpointStore.js";
 import { hideLocalPaths } from "../util/localPaths.js";
 import { safeText } from "../util/redact.js";
@@ -74,6 +75,7 @@ export async function runNightCommand(
     });
     console.log(`Night ${result.nightId} ${result.status}. Ledger: ${hideLocalPaths(result.ledgerFile)}`);
     if (result.status === "interrupted") {
+      await removeContainersBeforeExit();
       // A stage may still be waiting, so end the process here.
       process.exit(130);
     }

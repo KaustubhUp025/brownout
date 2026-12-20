@@ -44,6 +44,8 @@ export interface World {
   /** Reported cost of the agent run; 0 is what gets recorded when there is none. */
   costMicros: number;
   regressedJob: string;
+  /** The saved migration can be finished without the agent; a resumed one does not run it again. */
+  agentFinished?: boolean;
   /** Cost of the model call made by the diagnose stage, when it makes one. */
   modelCostUsd?: number;
   /** Stages that throw. */
@@ -109,7 +111,7 @@ function callModel(world: World, context: StageContext, dir: string): void {
 export function scriptedStages(world: World, dir: string): NightStages {
   const stage = (name: StageName) => async (context: StageContext): Promise<StageOutput> => {
     note(dir, name);
-    if (name === "migrate") runAgent(world, context, dir);
+    if (name === "migrate" && !world.agentFinished) runAgent(world, context, dir);
     if (name === "diagnose") callModel(world, context, dir);
     await world.during?.(name);
     const failure = world.failing[name];
@@ -130,7 +132,7 @@ export function scriptedStages(world: World, dir: string): NightStages {
     },
     baseSha: async () => world.baseSha,
     fixHead: async () => world.fixHead,
-    canResumeMigration: () => false
+    canResumeMigration: () => world.agentFinished === true
   };
 }
 

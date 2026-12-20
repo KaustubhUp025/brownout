@@ -263,10 +263,11 @@ class Night {
 
   /** Why a migration must not run now, or undefined when it may. */
   private migrationBlocker(context: StageContext, saved: TargetState): string | undefined {
+    // The agent has finished: only free steps are left, so neither an earlier attempt nor the budget counts.
+    if (this.options.stages.canResumeMigration(context)) return undefined;
     const { repo, baseSha } = context;
     const inFlight = this.state.inFlight;
     if (inFlight?.stage === "migrate" && inFlight.repo === repo && inFlight.baseSha === baseSha) {
-      if (this.options.stages.canResumeMigration(context)) return undefined;
       const runId = `migrator:${repo}:${baseSha.slice(0, 7)}`;
       if (this.journal.read().records.some((r) => r.step === "tirion.started" && r.runId === runId)) {
         const reason = "The process stopped while the agent was running. It is not run again, so it is not paid twice.";

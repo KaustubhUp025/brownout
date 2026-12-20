@@ -13,7 +13,7 @@ describe("ensureSandboxInfra internal network check", () => {
 
   it("throws and never starts proxy when network inspect reports false", async () => {
     const mockedExecFile = execFile as unknown as ReturnType<typeof vi.fn>;
-    mockedExecFile.mockImplementation((cmd, args, cb) => {
+    mockedExecFile.mockImplementation((cmd, args, _options, cb) => {
       if (args && args.includes("inspect") && args.includes("--format")) {
         cb(null, { stdout: "false\n", stderr: "" });
         return;
@@ -31,7 +31,7 @@ describe("ensureSandboxInfra internal network check", () => {
 
   it("starts proxy when network inspect reports true", async () => {
     const mockedExecFile = execFile as unknown as ReturnType<typeof vi.fn>;
-    mockedExecFile.mockImplementation((cmd, args, cb) => {
+    mockedExecFile.mockImplementation((cmd, args, _options, cb) => {
       if (args && args.includes("inspect") && args.includes("--format")) {
         cb(null, { stdout: "true\n", stderr: "" });
         return;

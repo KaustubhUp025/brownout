@@ -1,13 +1,12 @@
-import { execFile } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { promisify } from "node:util";
 import { safeReadFile } from "../util/safePath.js";
 import { sanitizeTerminalOutput } from "../util/sanitize.js";
 import { DockerSandboxRunner, isDockerAvailable } from "../sandbox/runner.js";
-
-const execFileAsync = promisify(execFile);
+import { removeStartedContainers } from "../sandbox/containers.js";
+import { TIME_LIMIT_MS, runDocker } from "../util/exec.js";
+import { slug } from "../util/slug.js";
 
 export function levenshteinDistance(a: string, b: string): number {
   const m = a.length;
@@ -67,19 +66,17 @@ export class DockerLockfileRegenerator implements LockfileRegenerator {
         fs.closeSync(fdLock);
       }
 
-      const dockerArgs = this.runner.buildDockerArgs({
-        mode: "lockfile",
-        workDir: tempDir,
-        runKey: `lockfile-${Date.now()}`
-      });
+      const runKey = `lockfile-${Date.now()}`;
+      const dockerArgs = this.runner.buildDockerArgs({ mode: "lockfile", workDir: tempDir, runKey });
 
       try {
         const minimalEnv: Record<string, string> = {
           PATH: process.env.PATH ?? "/usr/local/bin:/usr/bin:/bin",
           HOME: process.env.HOME ?? process.env.USERPROFILE ?? "/tmp"
         };
-        await execFileAsync("docker", dockerArgs, { env: minimalEnv });
+        await runDocker(dockerArgs, { env: minimalEnv, timeoutMs: TIME_LIMIT_MS.lockfile });
       } catch (err: any) {
+        await removeStartedContainers(slug(runKey));
         const sanitizedErr = sanitizeTerminalOutput(err?.stderr || err?.stdout || err?.message || String(err));
         throw new Error(`npm install failed in sandbox container: ${sanitizedErr}`);
       }

@@ -1,8 +1,5 @@
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
+import { runDocker } from "../util/exec.js";
 import { sandboxUser } from "./user.js";
-
-const execFileAsync = promisify(execFile);
 
 export interface EnsureSandboxInfraOptions {
   imageTag?: string;
@@ -23,17 +20,17 @@ export async function ensureSandboxInfra(options: EnsureSandboxInfraOptions = {}
     buildArgs.push("--build-arg", "SKIP_TIRION=1");
   }
   buildArgs.push("-t", imageName, "sandbox");
-  await execFileAsync("docker", buildArgs);
+  await runDocker(buildArgs);
 
-  await execFileAsync("docker", ["build", "-t", proxyImageName, "sandbox/proxy"]);
+  await runDocker(["build", "-t", proxyImageName, "sandbox/proxy"]);
 
   try {
-    await execFileAsync("docker", ["network", "inspect", networkName]);
+    await runDocker(["network", "inspect", networkName]);
   } catch {
-    await execFileAsync("docker", ["network", "create", "--internal", networkName]);
+    await runDocker(["network", "create", "--internal", networkName]);
   }
 
-  const { stdout: inspectStdout } = await execFileAsync("docker", [
+  const { stdout: inspectStdout } = await runDocker([
     "network",
     "inspect",
     "--format",
@@ -48,12 +45,12 @@ export async function ensureSandboxInfra(options: EnsureSandboxInfraOptions = {}
   }
 
   try {
-    await execFileAsync("docker", ["rm", "-f", proxyContainerName]);
+    await runDocker(["rm", "-f", proxyContainerName]);
   } catch {}
 
-  await execFileAsync("docker", ["run", "-d", "--name", proxyContainerName, proxyImageName]);
+  await runDocker(["run", "-d", "--name", proxyContainerName, proxyImageName]);
 
-  await execFileAsync("docker", ["network", "connect", networkName, proxyContainerName]);
+  await runDocker(["network", "connect", networkName, proxyContainerName]);
 }
 
 export async function teardownSandboxInfra(_options: EnsureSandboxInfraOptions = {}): Promise<void> {
@@ -61,10 +58,10 @@ export async function teardownSandboxInfra(_options: EnsureSandboxInfraOptions =
   const networkName = "brownout-egress";
 
   try {
-    await execFileAsync("docker", ["rm", "-f", proxyContainerName]);
+    await runDocker(["rm", "-f", proxyContainerName]);
   } catch {}
 
   try {
-    await execFileAsync("docker", ["network", "rm", networkName]);
+    await runDocker(["network", "rm", networkName]);
   } catch {}
 }

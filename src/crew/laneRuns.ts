@@ -213,7 +213,7 @@ async function settleRuns(options: AwaitLaneRunsOptions): Promise<Record<string,
       consecutivePolls = 0;
     }
 
-    await sleep(Math.min(pollIntervalMs, 2000));
+    await sleep(pollIntervalMs);
   }
 
   throw new Error(`Timed out waiting for workflow runs to appear and settle for ${repo}`);
@@ -245,7 +245,7 @@ async function completeRuns(
     if (unfinished.length === 0) {
       return completed;
     }
-    await sleep(Math.min(pollIntervalMs, 2000));
+    await sleep(pollIntervalMs);
   }
 
   throw new Error(

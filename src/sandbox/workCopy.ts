@@ -1,11 +1,9 @@
-import { execFile } from "node:child_process";
 import fs from "node:fs";
+import { runGit } from "../util/exec.js";
 import path from "node:path";
-import { promisify } from "node:util";
 import { Ledger } from "../store/ledger.js";
 import { resolveInside } from "../util/safePath.js";
 
-const execFileAsync = promisify(execFile);
 
 export function extractTarBuffer(tarBuf: Buffer, destDir: string): void {
   fs.mkdirSync(destDir, { recursive: true });
@@ -100,10 +98,10 @@ export async function prepareWorkCopy(options: PrepareWorkCopyOptions): Promise<
 
   let baseCommit = baseSha;
   try {
-    await execFileAsync("git", ["cat-file", "-e", baseSha], { cwd: cleanDirGit });
+    await runGit(["cat-file", "-e", baseSha], cleanDirGit);
   } catch {
     try {
-      const { stdout: headOut } = await execFileAsync("git", ["rev-parse", "HEAD"], { cwd: cleanDirGit });
+      const { stdout: headOut } = await runGit(["rev-parse", "HEAD"], cleanDirGit);
       baseCommit = headOut.trim();
     } catch {
       baseCommit = "HEAD";
@@ -114,9 +112,7 @@ export async function prepareWorkCopy(options: PrepareWorkCopyOptions): Promise<
   const tempArchiveFile = path.join(targetDir, `archive-${Date.now()}-${Math.random().toString(36).substring(2)}.tar`);
 
   try {
-    await execFileAsync("git", ["archive", "--format=tar", `--output=${tempArchiveFile.replace(/\\/g, "/")}`, baseCommit], {
-      cwd: cleanDirGit
-    });
+    await runGit(["archive", "--format=tar", `--output=${tempArchiveFile.replace(/\\/g, "/")}`, baseCommit], cleanDirGit);
 
     const tarBuf = fs.readFileSync(tempArchiveFile);
 

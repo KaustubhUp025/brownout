@@ -1,8 +1,7 @@
-import { execFile } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { promisify } from "node:util";
+import { runGit } from "../util/exec.js";
 import {
   AgentWorkflowRunner,
   JsonObject,
@@ -32,7 +31,6 @@ import { createWorkflowRunner } from "./omegaRunner.js";
 import { resolveInside } from "../util/safePath.js";
 import { sanitizeTerminalOutput } from "../util/sanitize.js";
 
-const execFileAsync = promisify(execFile);
 
 function safeResolvePath(filepath: string): string {
   try {
@@ -769,7 +767,7 @@ export function createMigratorTools({
 
       let localHead = "";
       try {
-        const { stdout: headShaOut } = await execFileAsync("git", ["rev-parse", "HEAD"], { cwd: cleanDirGit, env: process.env });
+        const { stdout: headShaOut } = await runGit(["rev-parse", "HEAD"], cleanDirGit);
         localHead = headShaOut.trim();
       } catch (err: unknown) {
         const sanitizedErr = sanitizeTerminalOutput(String(err));
@@ -784,7 +782,7 @@ export function createMigratorTools({
       }
 
       try {
-        await execFileAsync("git", ["push", "--no-verify", "-u", "origin", branchName], { cwd: cleanDirGit });
+        await runGit(["push", "--no-verify", "-u", "origin", branchName], cleanDirGit);
       } catch (err: any) {
         const sanitizedStderr = sanitizeTerminalOutput(err?.stderr || err?.stdout || err?.message || String(err)).slice(0, 500);
         ledger.append("push_branch", "failed", { stderr: sanitizedStderr });

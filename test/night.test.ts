@@ -180,6 +180,22 @@ describe("night", () => {
     expect(events(result.ledgerFile, "cycle.unchanged").length).toBeGreaterThan(0);
   });
 
+  it("finishes a migration whose agent finished but whose push failed, also over budget, without the agent", async () => {
+    const world = { ...newWorld(), costMicros: 2_000_000 };
+    world.failing.migrate = "push_branch failed";
+    world.during = async (stage) => {
+      if (stage !== "migrate") return;
+      if (world.agentFinished) delete world.failing.migrate;
+      else world.agentFinished = true;
+    };
+
+    const result = await startNight(dir, world, { maxUsd: 1 });
+
+    expect(count("paid migration")).toBe(1);
+    expect(stagesRun()).toEqual(["scout", "canary", "diagnose", "migrate", "migrate", "verify", "guard"]);
+    expect(events(result.ledgerFile, "stages.skipped")).toEqual([]);
+  });
+
   it("doubles the wait after three failed cycles in a row, up to two hours", async () => {
     expect([1, 2, 3, 4, 5, 9].map((n) => cycleWaitMs(30, n) / MINUTE)).toEqual([30, 30, 60, 120, 120, 120]);
     const world = newWorld();

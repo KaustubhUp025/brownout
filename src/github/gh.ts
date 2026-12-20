@@ -1,5 +1,5 @@
-import { execFile } from "node:child_process";
 import { Ledger } from "../store/ledger.js";
+import { CommandTimeoutError, TIME_LIMIT_MS, runCommand } from "../util/exec.js";
 import { stripTerminalSequences } from "../util/sanitize.js";
 
 // Job logs and lockfiles are often larger than Node's 1 MB default.
@@ -14,19 +14,21 @@ const ESCAPE_REFUSAL = "the response contains terminal escape sequences; pass --
 export type GhExec = (ghBin: string, args: string[], inputStr?: string) => Promise<{ stdout: string; stderr: string }>;
 
 function execGh(ghBin: string, args: string[], inputStr?: string): Promise<{ stdout: string; stderr: string }> {
-  return new Promise((resolve, reject) => {
-    const child = execFile(ghBin, args, { maxBuffer: MAX_GH_OUTPUT_BYTES }, (error, stdout, stderr) => {
-      if (error) {
-        Object.assign(error, { stdout, stderr });
-        return reject(error);
-      }
-      resolve({ stdout, stderr });
-    });
-    if (inputStr !== undefined && child.stdin) {
-      child.stdin.write(inputStr);
-      child.stdin.end();
-    }
-  });
+  const limits = { timeoutMs: TIME_LIMIT_MS.gh, killSignal: "SIGKILL" as const, maxBuffer: MAX_GH_OUTPUT_BYTES };
+  return runCommand(ghBin, args, { ...limits, input: inputStr });
+}
+
+/** True when gh sends a GET. Anything else may have written before a time limit stopped it. */
+function isRead(args: string[]): boolean {
+  const flag = args.indexOf("-X");
+  if (flag >= 0) return args[flag + 1].toUpperCase() === "GET";
+  return !args.includes("--input");
+}
+
+function isRetryable(err: unknown, message: string, args: string[]): boolean {
+  if (err instanceof CommandTimeoutError) return isRead(args);
+  // 5xx or transient errors
+  return /HTTP 5\d\d|ECONNRESET|ETIMEDOUT|network/i.test(message);
 }
 
 export interface WorkflowFile {
@@ -187,14 +189,7 @@ export class GhCliClient implements GitHubClient {
           throw new Error(`HTTP 404: ${url}`);
         }
 
-        // Retry on 5xx or transient errors
-        const isTransient =
-          /HTTP 5\d\d/i.test(errMsg) ||
-          /ECONNRESET/i.test(errMsg) ||
-          /ETIMEDOUT/i.test(errMsg) ||
-          /network/i.test(errMsg);
-
-        if (!isTransient || attempt >= maxRetries) {
+        if (!isRetryable(err, errMsg, args) || attempt >= maxRetries) {
           throw err;
         }
         await new Promise((resolve) => setTimeout(resolve, attempt * 500));

@@ -1,12 +1,9 @@
-import { execFile } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { promisify } from "node:util";
 import { ChangeSet } from "../boundary/types.js";
 import { Ledger } from "../store/ledger.js";
 import { resolveInside } from "../util/safePath.js";
-
-const execFileAsync = promisify(execFile);
+import { runGit } from "../util/exec.js";
 
 export interface ApplyChangeSetOptions {
   cleanDir: string;
@@ -96,17 +93,18 @@ export async function applyChangeSet(
     };
   }
 
-  await execFileAsync("git", ["add", "--", ...uniqueApplied], { cwd: cleanDirGit });
+  await runGit(["add", "--", ...uniqueApplied], cleanDirGit);
 
   const reasonsText = tierReasons.length > 0 ? `\nTier-reasons: ${tierReasons.join(", ")}` : "";
   const commitMsg = `[brownout] fix ${component} for ${to} @ ${sha7}\n\nTier: ${tier}${reasonsText}\nGenerated-by: Tirion ${tirionVersion} (session ${tirionSessionId})\nBrownout-run: ${runKey}`;
 
   try {
-    await execFileAsync(
-      "git",
+    await runGit(
       [
         "-c",
         "core.hooksPath=",
+        "-c",
+        "commit.gpgsign=false",
         "-c",
         "user.name=Brownout",
         "-c",
@@ -116,7 +114,7 @@ export async function applyChangeSet(
         "-m",
         commitMsg
       ],
-      { cwd: cleanDirGit }
+      cleanDirGit
     );
   } catch (err: any) {
     const errStr = `${err?.stdout ?? ""} ${err?.stderr ?? ""} ${err?.message ?? ""}`;
@@ -132,7 +130,7 @@ export async function applyChangeSet(
     throw err;
   }
 
-  const { stdout: headShaOut } = await execFileAsync("git", ["rev-parse", "HEAD"], { cwd: cleanDirGit });
+  const { stdout: headShaOut } = await runGit(["rev-parse", "HEAD"], cleanDirGit);
   const headSha = headShaOut.trim();
 
   ledger?.append("apply_changeset", "completed", { cleanDir, headSha, tier, appliedFiles: uniqueApplied });

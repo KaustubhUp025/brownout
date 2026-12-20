@@ -231,6 +231,21 @@ describe("night with the real stages", () => {
     expect(await reportText(result.nightId)).toContain("Merge Guard: PASS");
   }, 60000);
 
+  it("finishes a migration whose push was rejected twice with one agent run", async () => {
+    // The remote turns the first two pushes down.
+    const hook = "#!/bin/sh\necho x >> rejected\n[ $(wc -l < rejected) -gt 2 ]\n";
+    fs.writeFileSync(path.join(bare, "hooks", "pre-receive"), hook, { mode: 0o755 });
+
+    const result = await night({ hours: 2 });
+
+    const failures = events(result.ledgerFile, "stage.failed").map((r) => r.data.reason);
+    expect(failures).toHaveLength(2);
+    for (const reason of failures) expect(reason).toContain("push_branch failed");
+    expect(completed(result.ledgerFile)).toEqual(STAGE_NAMES);
+    expect(agentRuns(result.ledgerFile)).toBe(1);
+    expect(fixPrs()).toHaveLength(1);
+  }, 60000);
+
   it("opens the fix pull request against the target's base branch, not always main", async () => {
     await gh.createRef(REPO, "release", baseSha);
     await gh.createRef(REPO, "main", "c".repeat(40));
