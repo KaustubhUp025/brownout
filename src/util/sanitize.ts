@@ -28,6 +28,11 @@ export function sanitizeTerminalOutput(str: string): string {
     .replace(/[\u0000-\u001f\u007f-\u009f]/g, "?");
 }
 
+/** A zero-width space after every `@`, so that GitHub notifies nobody. */
+export function neutralizeMentions(text: string): string {
+  return text.replace(/@/g, "@\u200b");
+}
+
 /** For text whose line breaks come from our own template; every value in it must be sanitised already. */
 export function sanitizeLines(str: string): string {
   return str.split("\n").map(sanitizeTerminalOutput).join("\n");

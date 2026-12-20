@@ -27,7 +27,8 @@ export interface SandboxRunnerOptions {
   provider?: string;
   model?: string;
   timeoutSecs?: number;
-  maxAttempts?: number;
+  /** Which run of the migration this is, for the ledger. */
+  attempt?: number;
   ledger?: Ledger;
   env?: Record<string, string>;
 }
@@ -217,7 +218,7 @@ export class DockerSandboxRunner implements SandboxRunner {
       provider = MODEL_PROVIDER,
       model = MODEL_NAME,
       timeoutSecs = 1800,
-      maxAttempts = 2,
+      attempt,
       ledger
     } = options;
 
@@ -254,7 +255,7 @@ export class DockerSandboxRunner implements SandboxRunner {
         provider,
         model,
         timeoutSecs,
-        maxAttempts,
+        attempt,
         ledger,
         subagentId: "tirion-docker-migrator",
         subagentName: "Tirion Docker Subagent"

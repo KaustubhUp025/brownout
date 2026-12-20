@@ -6,7 +6,7 @@ import type { CanaryResult } from "../canary/canary.js";
 import { assertRepoAllowed } from "../config.js";
 import type { GitHubClient } from "../github/gh.js";
 import { Ledger } from "../store/ledger.js";
-import { sanitizeTerminalOutput } from "../util/sanitize.js";
+import { neutralizeMentions, sanitizeTerminalOutput } from "../util/sanitize.js";
 import { SHA_PATTERN, loadMigrationResult, readJsonFile } from "../verifier/inputs.js";
 import type { VerificationResult } from "../verifier/types.js";
 import { decide } from "./decide.js";
@@ -81,12 +81,12 @@ export function renderTable(record: GuardRecord): string {
 
 /** Details quote file and job names from the target repository, so neutralise markdown and mentions. */
 function markdownCell(text: string): string {
-  return sanitizeTerminalOutput(text)
+  const escaped = sanitizeTerminalOutput(text)
     .slice(0, 500)
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
-    .replace(/[\\`*_[\]|]/g, "\\$&")
-    .replace(/@/g, "@\u200b");
+    .replace(/[\\`*_[\]|]/g, "\\$&");
+  return neutralizeMentions(escaped);
 }
 
 export function renderReceipt(record: GuardRecord): string {

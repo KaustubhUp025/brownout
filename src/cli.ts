@@ -1,7 +1,5 @@
 #!/usr/bin/env node
 
-import fs from "node:fs";
-import path from "node:path";
 import { CanaryResult } from "./canary/canary.js";
 import { resumeCanaryWorkflow, runCanaryWorkflow } from "./crew/canaryWorkflow.js";
 import { Diagnosis, resumeDiagnoserWorkflow, runDiagnoserWorkflow } from "./crew/diagnoserWorkflow.js";
@@ -11,7 +9,7 @@ import { SonarCloudClient } from "./verifier/sonar.js";
 import { MigrationResult, resumeMigratorWorkflow, runMigratorWorkflow } from "./crew/migratorWorkflow.js";
 import { DockerSandboxRunner } from "./sandbox/runner.js";
 import { DockerLockfileRegenerator } from "./boundary/lockfileRules.js";
-import { resumeScoutWorkflow, runScoutWorkflow } from "./crew/scoutWorkflow.js";
+import { resumeScoutWorkflow, runScoutWorkflow, writeScoutResult } from "./crew/scoutWorkflow.js";
 import { GhCliClient } from "./github/gh.js";
 import { ScoredJob } from "./scout/scoreRisk.js";
 import { CheckpointStore } from "./store/checkpointStore.js";
@@ -229,22 +227,7 @@ export async function main() {
 
       printScoutTable(result.scoredJobs);
 
-      const dateStr = new Date().toISOString().slice(0, 10);
-      const sanitizedRepo = repo.replace(/[^a-zA-Z0-9._-]/g, "-");
-      const outDir = path.join(runsDir, dateStr);
-      fs.mkdirSync(outDir, { recursive: true });
-      const outFile = path.join(outDir, `scout-${sanitizedRepo}.json`);
-
-      const outData = {
-        repo,
-        ref,
-        manifestPath,
-        runId: result.runId,
-        scoutedAt: new Date().toISOString(),
-        jobs: result.scoredJobs
-      };
-
-      fs.writeFileSync(outFile, JSON.stringify(outData, null, 2), "utf8");
+      const outFile = writeScoutResult(runsDir, { repo, ref, manifestPath, runId: result.runId, jobs: result.scoredJobs });
       console.log(`Scout results written to ${outFile}`);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);

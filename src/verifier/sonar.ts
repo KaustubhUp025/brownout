@@ -22,6 +22,22 @@ export interface GateResult {
 
 const REQUEST_TIMEOUT_MS = 30000;
 
+/** A problem that may pass by itself: no answer, a busy or failing server, or nothing there yet. */
+export class SonarUnavailableError extends Error {
+  constructor(problem: string, endpoint: string) {
+    super(`SonarQube request failed with ${problem}: ${endpoint}`);
+    this.name = "SonarUnavailableError";
+  }
+}
+
+/** Names the kind of failure only; the request, with its token, stays out. */
+function networkProblem(err: unknown, endpoint: string): SonarUnavailableError {
+  const { name, cause } = err as { name?: string; cause?: { code?: unknown } };
+  if (name === "TimeoutError") return new SonarUnavailableError("a request timeout", endpoint);
+  const code = typeof cause?.code === "string" ? ` (${cause.code})` : "";
+  return new SonarUnavailableError(`a network error${code}`, endpoint);
+}
+
 export class SonarCloudClient implements SonarClient {
   private readonly token: string;
 
@@ -36,17 +52,23 @@ export class SonarCloudClient implements SonarClient {
     this.token = token;
   }
 
-  /** Returns null on 404; any other failure is thrown. */
+  /** Returns null on 404; any other failure is thrown, a passing one as `SonarUnavailableError`. */
   private async get(endpoint: string): Promise<any | null> {
     const res = await this.fetchFn(`${this.baseUrl}/${endpoint}`, {
       headers: { authorization: `Basic ${Buffer.from(`${this.token}:`).toString("base64")}` },
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+    }).catch((err: unknown) => {
+      throw networkProblem(err, endpoint);
     });
     if (res.status === 404) return null;
+    if (res.status === 429 || res.status >= 500) throw new SonarUnavailableError(`HTTP ${res.status}`, endpoint);
     if (!res.ok) {
       throw new Error(`SonarQube request failed with HTTP ${res.status}: ${endpoint}`);
     }
-    return res.json();
+    return res.json().catch((err: unknown) => {
+      // The answer can still break off while it is read; one that is not JSON is a fault.
+      throw err instanceof SyntaxError ? err : networkProblem(err, endpoint);
+    });
   }
 
   async getPullRequestAnalysis(projectKey: string, prNumber: number): Promise<PullRequestAnalysis | null> {
@@ -65,6 +87,7 @@ export class SonarCloudClient implements SonarClient {
   async getGateStatus(projectKey: string, prNumber: number): Promise<string> {
     const endpoint = `api/qualitygates/project_status?projectKey=${encodeURIComponent(projectKey)}&pullRequest=${prNumber}`;
     const body = await this.get(endpoint);
+    if (body === null) throw new SonarUnavailableError("HTTP 404", endpoint);
     const status = body?.projectStatus?.status;
     if (typeof status !== "string") {
       throw new Error(`Unexpected SonarQube response: ${endpoint}`);
@@ -82,34 +105,48 @@ export interface WaitForGateOptions {
   pollIntervalMs: number;
 }
 
+/** One look: the gate of `fixSha`, or undefined when it cannot be read yet, with the commit last analysed. */
+async function pollGate({ sonar, projectKey, prNumber, fixSha }: WaitForGateOptions) {
+  const before = await sonar.getPullRequestAnalysis(projectKey, prNumber);
+  const seen = before?.analysedSha;
+  if (before?.analysedSha !== fixSha) return { seen };
+
+  const status = await sonar.getGateStatus(projectKey, prNumber);
+  // The gate answer names no commit, so check that no newer analysis arrived while reading it.
+  const after = await sonar.getPullRequestAnalysis(projectKey, prNumber);
+  if (after?.analysedSha !== fixSha || after.analysisDate !== before.analysisDate) return { seen };
+
+  const gate: GateResult = {
+    projectKey,
+    pullRequest: prNumber,
+    status,
+    analysedSha: fixSha,
+    analysisDate: after.analysisDate,
+    checkedAt: new Date().toISOString()
+  };
+  return { seen, gate };
+}
+
 /** Waits for an analysis of exactly `fixSha` and returns its gate. Throws when the deadline passes first. */
 export async function waitForGate(options: WaitForGateOptions): Promise<GateResult> {
-  const { sonar, projectKey, prNumber, fixSha, timeoutMs, pollIntervalMs } = options;
+  const { projectKey, prNumber, fixSha, timeoutMs, pollIntervalMs } = options;
   const start = Date.now();
   let lastSeen = "none";
+  let lastProblem = "";
 
   while (Date.now() - start < timeoutMs) {
-    const before = await sonar.getPullRequestAnalysis(projectKey, prNumber);
-    if (before?.analysedSha === fixSha) {
-      const status = await sonar.getGateStatus(projectKey, prNumber);
-      // The gate answer names no commit, so check that no newer analysis arrived while reading it.
-      const after = await sonar.getPullRequestAnalysis(projectKey, prNumber);
-      if (after?.analysedSha === fixSha && after.analysisDate === before.analysisDate) {
-        return {
-          projectKey,
-          pullRequest: prNumber,
-          status,
-          analysedSha: fixSha,
-          analysisDate: after.analysisDate,
-          checkedAt: new Date().toISOString()
-        };
-      }
+    try {
+      const { seen, gate } = await pollGate(options);
+      if (gate) return gate;
+      lastSeen = seen ?? lastSeen;
+    } catch (err: unknown) {
+      if (!(err instanceof SonarUnavailableError)) throw err;
+      lastProblem = ` Last problem: ${err.message}`;
     }
-    lastSeen = before?.analysedSha ?? lastSeen;
     await new Promise((resolve) => setTimeout(resolve, pollIntervalMs));
   }
 
   throw new Error(
-    `Timed out waiting for a SonarQube analysis of ${fixSha} on pull request ${prNumber} of '${projectKey}' (last analysed: ${lastSeen}).`
+    `Timed out waiting for a SonarQube analysis of ${fixSha} on pull request ${prNumber} of '${projectKey}' (last analysed: ${lastSeen}).${lastProblem}`
   );
 }

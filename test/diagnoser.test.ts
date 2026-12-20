@@ -552,6 +552,9 @@ describe("Diagnoser Module Tests", () => {
     expect(result.diagnoses[0].component).toBe("playwright");
     expect(result.diagnoses[0].fixSurface.length).toBeGreaterThan(0);
     expect(result.outFile).toContain(".llm.json");
+    const written = JSON.parse(fs.readFileSync(result.outFile!, "utf8")).canaryResultPath;
+    expect(written).not.toContain("\\");
+    expect(path.isAbsolute(written)).toBe(false);
     expect(fs.existsSync(result.outFile)).toBe(true);
 
     fs.rmSync(testDir, { recursive: true, force: true });

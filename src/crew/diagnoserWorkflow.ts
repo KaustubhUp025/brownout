@@ -25,6 +25,7 @@ import { CheckpointStore, OmegaEvent, omegaCheckpointSaver } from "../store/chec
 import { Ledger } from "../store/ledger.js";
 import { createWorkflowRunner } from "./omegaRunner.js";
 import { resolveInside } from "../util/safePath.js";
+import { portablePath } from "../util/localPaths.js";
 import { sanitizeLines, sanitizeTerminalOutput, validateComponent } from "../util/sanitize.js";
 
 function safeResolvePath(filepath: string): string {
@@ -513,7 +514,7 @@ ${fixSurfaceLines.length > 0 ? fixSurfaceLines.join("\n") : "  (None found)"}
         sha7: canaryResult.sha7,
         from: manifest.from,
         to: manifest.to,
-        canaryResultPath: canaryResultPath || undefined,
+        canaryResultPath: canaryResultPath ? portablePath(canaryResultPath) : undefined,
         diagnoses: finalDiagnoses
       };
 

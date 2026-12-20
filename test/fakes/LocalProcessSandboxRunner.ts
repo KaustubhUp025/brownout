@@ -31,7 +31,7 @@ export class LocalProcessSandboxRunner implements SandboxRunner {
       provider = "anthropic",
       model = "claude-haiku-5-5",
       timeoutSecs = 1800,
-      maxAttempts = 2,
+      attempt,
       ledger
     } = options;
 
@@ -123,7 +123,7 @@ export class LocalProcessSandboxRunner implements SandboxRunner {
       provider,
       model,
       timeoutSecs,
-      maxAttempts,
+      attempt,
       ledger,
       subagentId: "tirion-migrator",
       subagentName: "Tirion Subagent"

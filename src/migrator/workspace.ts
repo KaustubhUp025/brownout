@@ -36,6 +36,13 @@ export function archiveWorkspace(runKey: string, stamp: string, stateDir = ".bro
   return archivedDir;
 }
 
+/** Puts the clean clone on its fix branch at `baseSha`, dropping what an interrupted earlier attempt left. */
+export async function resetFixBranch(cleanDir: string, branchName: string, baseSha: string): Promise<void> {
+  const cleanDirGit = cleanDir.replace(/\\/g, "/");
+  await runGit(["-c", "core.hooksPath=", "checkout", "-f", "-B", branchName, baseSha], cleanDirGit);
+  await runGit(["clean", "-fd"], cleanDirGit);
+}
+
 export async function prepareWorkspace(
   options: PrepareWorkspaceOptions
 ): Promise<PreparedWorkspace> {

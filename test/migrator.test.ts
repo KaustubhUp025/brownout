@@ -227,7 +227,12 @@ describe("Migrator Module Tests", () => {
   it.each([
     ["an unknown component", { component: "unknown" }, "the component is unknown"],
     ["needsHuman", { needsHuman: true }, "it is marked as needing a human"],
-    ["an empty fix surface", { fixSurface: [] }, "the fix surface is empty"]
+    ["an empty fix surface", { fixSurface: [] }, "the fix surface is empty"],
+    [
+      "no dependency item",
+      { fixSurface: [REAL_FIX_SURFACE[1]] },
+      "Only a workflow change could fix this: the fix surface has no dependency item, only .github/workflows/ci.yml:73 (run-step)."
+    ]
   ])("a diagnosis with %s gives needs-human and starts no sandbox", async (_name, change, why) => {
     const m = await setupMigration("no-evidence", REAL_FIX_SURFACE);
     rewriteDiagnoses(m.options.diagnosisPath, (usable) => [{ ...usable, ...change }]);
@@ -291,7 +296,7 @@ describe("Migrator Module Tests", () => {
       expect(third.reused).toBe(false);
 
       const archivedState = fs.readdirSync(m.stateDir).filter((f) => f.endsWith(".old"));
-      expect(archivedState).toHaveLength(2);
+      expect(archivedState).toHaveLength(3);
 
       const workRoot = path.resolve(".brownout-state/work");
       workDirs = fs.readdirSync(workRoot)
@@ -304,6 +309,93 @@ describe("Migrator Module Tests", () => {
       delete process.env.FAKE_TIRION_MODE;
       for (const dir of workDirs) fs.rmSync(dir, { recursive: true, force: true });
       fs.rmSync(m.tmpDir, { recursive: true, force: true });
+    }
+  }, 30000);
+
+  /** Each agent run takes the next fake Tirion mode. */
+  const scriptModes = (runner: LocalProcessSandboxRunner, modes: string[]) => {
+    const real = runner.runAttempt.bind(runner);
+    return vi.spyOn(runner, "runAttempt").mockImplementation((options) => {
+      process.env.FAKE_TIRION_MODE = modes.shift() ?? "normal";
+      return real(options);
+    });
+  };
+
+  it("all retries share one limit, the cost of every run is summed and mentions are harmless", async () => {
+    const m = await setupMigration("run-limit", REAL_FIX_SURFACE);
+    const runAttempt = scriptModes(m.sandboxRunner, ["exit-75", "forbidden-run-step", "normal"]);
+    rewriteDiagnoses(m.options.diagnosisPath, (usable) => [{ ...usable, evidence: ["thanks @octocat"] }]);
+
+    try {
+      const outcome = await runMigratorWorkflow({ ...m.options, maxAttempts: 2 });
+
+      expect(runAttempt).toHaveBeenCalledTimes(3);
+      expect(outcome.result?.tirionCostUsdMicros).toBe(8400);
+      const ledger = m.readLedger();
+      expect(ledger.find((e) => e.step === "run_tirion" && e.event === "completed")?.data.costMicros).toBe(8400);
+      const perRun = ledger.filter((e) => e.step === "tirion.finished").map((e) => e.data.costMicros);
+      expect(perRun).toEqual([0, 4200, 4200]);
+      const body = (m.gh.prs.get(outcome.result!.prNumber) as { body?: string }).body;
+      expect(body).toContain("$0.0084");
+      expect(body).toContain("thanks @\u200boctocat");
+      expect(body).toContain("a person must merge");
+      expect(body).not.toContain("automated merge");
+    } finally {
+      delete process.env.FAKE_TIRION_MODE;
+      fs.rmSync(m.tmpDir, { recursive: true, force: true });
+    }
+  }, 30000);
+
+  it("--max-attempts 0 pays for exactly one run, also when the migration is started again", async () => {
+    const m = await setupMigration("one-run", REAL_FIX_SURFACE);
+    const runAttempt = scriptModes(m.sandboxRunner, ["exit-75"]);
+
+    try {
+      expect((await runMigratorWorkflow({ ...m.options, maxAttempts: 0 })).status).toBe("failed");
+      expect((await runMigratorWorkflow({ ...m.options, maxAttempts: 0 })).error).toContain("No agent run left");
+      expect(runAttempt).toHaveBeenCalledTimes(1);
+    } finally {
+      delete process.env.FAKE_TIRION_MODE;
+      fs.rmSync(m.tmpDir, { recursive: true, force: true });
+    }
+  }, 30000);
+
+  it("a process that dies after the commit resumes to one commit and one PR without the agent", async () => {
+    const runId = `mig-die-${Date.now()}`;
+    const testDir = path.join(os.tmpdir(), `brownout-test-${runId}`);
+    fs.mkdirSync(testDir, { recursive: true });
+    const { remoteUrl, baseSha } = await setupTestGitRepo(testDir);
+    const env = { ...process.env, BROWNOUT_TARGET_REPO: remoteUrl, BROWNOUT_BASE_SHA: baseSha, FAKE_TIRION_MODE: "normal" };
+    const childScript = fileURLToPath(new URL("./fixtures/runMigratorChild.ts", import.meta.url));
+
+    try {
+      await expect(
+        execFileAsync(process.execPath, ["--import", "tsx", childScript, runId, "--die-after-commit"], { env })
+      ).rejects.toMatchObject({ code: 3 });
+
+      const gh = new FakeGitHubClient(baseSha);
+      const sandboxRunner = new LocalProcessSandboxRunner({ tirionBin: getFakeTirionBin() });
+      const runAttempt = vi.spyOn(sandboxRunner, "runAttempt");
+      const res = await resumeMigratorWorkflow({
+        runKey: `migrator:${runId}`,
+        gh,
+        store: new CheckpointStore({ stateDir: path.join(testDir, "state") }),
+        runsDir: path.join(testDir, "runs"),
+        lockfileRegenerator: new FakeLockfileRegenerator(),
+        sandboxRunner
+      });
+
+      expect(res.status).toBe("succeeded");
+      expect(runAttempt).not.toHaveBeenCalled();
+      expect(gh.prs.size).toBe(1);
+      const cwd = path.resolve(".brownout-state/work", slug(`migrator:${runId}`), "clean");
+      const git = async (...args: string[]) => (await execFileAsync("git", args, { cwd })).stdout.trim();
+      expect(await git("rev-list", "--count", `${baseSha}..HEAD`)).toBe("1");
+      expect(await git("diff", "--name-only", baseSha, "HEAD")).toContain("package.json");
+      const pushed = await gh.getRef(remoteUrl, `tm/fix/${baseSha.slice(0, 7)}/playwright-ubuntu-26.04`);
+      expect(pushed?.object.sha).toBe(await git("rev-parse", "HEAD"));
+    } finally {
+      fs.rmSync(testDir, { recursive: true, force: true });
     }
   }, 30000);
 

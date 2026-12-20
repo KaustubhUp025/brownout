@@ -59,7 +59,15 @@ fs.writeFileSync(
 );
 
 const stateDir = path.join(dir, "state");
-const store = new CheckpointStore({ stateDir });
+class DyingStore extends CheckpointStore {
+  override save(key: string, value: unknown): void {
+    const done = (value as { checkpoint?: { completedNodeIds?: string[] } }).checkpoint?.completedNodeIds;
+    // The commit is made; the checkpoint that would record it is never written.
+    if (hangStage === "--die-after-commit" && done?.includes("save_patch")) process.exit(3);
+    super.save(key, value);
+  }
+}
+const store = new DyingStore({ stateDir });
 
 const gh = new FakeGitHubClient(
   {

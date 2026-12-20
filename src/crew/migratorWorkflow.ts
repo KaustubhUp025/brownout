@@ -19,7 +19,8 @@ import { GitHubClient, GhCliClient } from "../github/gh.js";
 import { checkBoundary, BoundaryResult, ChangeSet } from "../boundary/index.js";
 import { renderTask } from "../migrator/taskTemplate.js";
 import { runTirionSubagent, TirionRunResult, getTirionVersion } from "../migrator/tirionRunner.js";
-import { prepareWorkspace, archiveWorkspace } from "../migrator/workspace.js";
+import { AgentRuns, agentRunsKey } from "../migrator/agentRuns.js";
+import { prepareWorkspace, archiveWorkspace, resetFixBranch } from "../migrator/workspace.js";
 import { applyChangeSet, ApplyChangeSetResult } from "../migrator/applyChangeSet.js";
 import { cleanWorkCopy } from "../sandbox/workCopy.js";
 import { isDockerAvailable, SandboxRunner, DockerSandboxRunner } from "../sandbox/runner.js";
@@ -29,8 +30,8 @@ import { CheckpointStore, OmegaEvent, omegaCheckpointSaver } from "../store/chec
 import { Ledger } from "../store/ledger.js";
 import { createWorkflowRunner } from "./omegaRunner.js";
 import { resolveInside } from "../util/safePath.js";
-import { sanitizeTerminalOutput } from "../util/sanitize.js";
-
+import { neutralizeMentions, sanitizeTerminalOutput } from "../util/sanitize.js";
+import { openablePath } from "../util/localPaths.js";
 
 function safeResolvePath(filepath: string): string {
   try {
@@ -51,12 +52,20 @@ export interface LoadedDiagnosis {
   diagnosis: Diagnosis;
 }
 
+/** Why no dependency change can fix this, or undefined when the fix surface has a dependency item or nothing. */
+function noDependencyReason(diagnosis?: Diagnosis): string | undefined {
+  const fixSurface = diagnosis?.fixSurface ?? [];
+  if (fixSurface.length === 0 || fixSurface.some((f) => f.kind === "dependency")) return undefined;
+  const items = fixSurface.map((f) => `${f.path}:${f.line} (${f.kind})`).join(", ");
+  return `Only a workflow change could fix this: the fix surface has no dependency item, only ${items}.`;
+}
+
 /** Why this entry is not enough evidence to pay for a Tirion run, or undefined when it is. */
 function unusableReason(diagnosis?: Diagnosis): string | undefined {
   if (!diagnosis?.component || diagnosis.component === "unknown") return "the component is unknown";
   if (diagnosis.needsHuman) return "it is marked as needing a human";
   if (!Array.isArray(diagnosis.fixSurface) || diagnosis.fixSurface.length === 0) return "the fix surface is empty";
-  return undefined;
+  return noDependencyReason(diagnosis);
 }
 
 export function loadDiagnosisFile(diagPath: string, ledger?: Ledger): LoadedDiagnosis {
@@ -98,7 +107,7 @@ export function loadDiagnosisFile(diagPath: string, ledger?: Ledger): LoadedDiag
     let canaryObj: Record<string, unknown> | null = null;
     if (canaryResultPath) {
       try {
-        const canAbs = safeResolvePath(canaryResultPath);
+        const canAbs = safeResolvePath(openablePath(canaryResultPath));
         if (fs.existsSync(canAbs)) {
           canaryObj = JSON.parse(fs.readFileSync(canAbs, "utf8"));
         }
@@ -269,11 +278,8 @@ function needsHumanReason(diagnosis?: Diagnosis, boundaryRes?: BoundaryResult): 
     reasons.push(`The agent changed files under .github/, which is forbidden: ${workflowEdits.join(", ")}.`);
   }
 
-  const fixSurface = diagnosis?.fixSurface ?? [];
-  if (fixSurface.length > 0 && !fixSurface.some((f) => f.kind === "dependency")) {
-    const items = fixSurface.map((f) => `${f.path}:${f.line} (${f.kind})`).join(", ");
-    reasons.push(`Only a workflow change could fix this: the fix surface has no dependency item, only ${items}.`);
-  }
+  const noDependency = noDependencyReason(diagnosis);
+  if (noDependency) reasons.push(noDependency);
 
   if (reasons.length === 0) return undefined;
   return sanitizeTerminalOutput(`${reasons.join(" ")} Nothing was committed or pushed.`);
@@ -334,7 +340,7 @@ export function createMigratorTools({
   ledger,
   store,
   tirionTimeoutSecs = 1800,
-  maxAttempts = 2,
+  maxAttempts,
   provider,
   model,
   onToolStart,
@@ -471,39 +477,26 @@ export function createMigratorTools({
         ledger.append("run_tirion", "started", { workDir, runKey });
         if (onToolStart) await onToolStart("migrator_run_tirion");
 
-        const savedState = store.load<Record<string, any>>(runKey);
-        if (savedState?.boundaryResult) {
-          ledger.append("resume.reused", "boundary_reused", { runKey });
-          return {
-            tirionResult: savedState.tirionResult ?? {
-              status: "succeeded",
-              exitCode: 0,
-              stdout: "",
-              stderr: "",
-              attempts: 1
-            },
-            boundaryResult: savedState.boundaryResult,
-            reused: true
-          } as unknown as JsonObject;
-        }
-
-        let currentTaskContent = taskContent;
         const taskPath = path.resolve(workDir, "..", "task.md");
         fs.mkdirSync(path.dirname(taskPath), { recursive: true });
-        fs.writeFileSync(taskPath, currentTaskContent, "utf8");
+        fs.writeFileSync(taskPath, taskContent, "utf8");
 
-        let tirionRes = await runTirionSubagent({
-          workDir,
-          taskFilePath: taskPath,
-          runKey,
-          snapshotDir,
-          provider,
-          model,
-          timeoutSecs: tirionTimeoutSecs,
-          maxAttempts,
-          ledger,
-          runner: sandboxRunner
-        });
+        const agentRuns = AgentRuns.saved(store, runKey, maxAttempts);
+        const runAgent = () =>
+          runTirionSubagent({
+            workDir,
+            taskFilePath: taskPath,
+            runKey,
+            snapshotDir,
+            provider,
+            model,
+            timeoutSecs: tirionTimeoutSecs,
+            runs: agentRuns,
+            ledger,
+            runner: sandboxRunner
+          });
+
+        let tirionRes = await runAgent();
 
         const assertTirionSuccess = (res: TirionRunResult) => {
           if (res.exitCode !== 0) {
@@ -527,31 +520,17 @@ export function createMigratorTools({
           lockfileRegenerator
         });
 
-        let attemptCount = 1;
-        while (!boundaryRes.ok && attemptCount <= maxAttempts) {
+        while (!boundaryRes.ok && agentRuns.left > 0) {
           ledger.append("migrator.retry_boundary_violations", "attempt_failed", {
-            attempt: attemptCount,
+            attempt: agentRuns.used,
             violations: boundaryRes.violations
           });
 
           cleanWorkCopy(snapshotDir, workDir, ledger);
 
-          currentTaskContent = renderTask(diagnosis, boundaryRes.violations);
-          fs.writeFileSync(taskPath, currentTaskContent, "utf8");
+          fs.writeFileSync(taskPath, renderTask(diagnosis, boundaryRes.violations), "utf8");
 
-          tirionRes = await runTirionSubagent({
-            workDir,
-            taskFilePath: taskPath,
-            runKey,
-            snapshotDir,
-            provider,
-            model,
-            timeoutSecs: tirionTimeoutSecs,
-            maxAttempts: 1,
-            ledger,
-            runner: sandboxRunner
-          });
-
+          tirionRes = await runAgent();
           assertTirionSuccess(tirionRes);
 
           boundaryRes = await checkBoundary({
@@ -561,8 +540,6 @@ export function createMigratorTools({
             allowTestRegistry,
             lockfileRegenerator
           });
-
-          attemptCount++;
         }
 
         const humanReason = needsHumanReason(diagnosis, boundaryRes);
@@ -580,7 +557,7 @@ export function createMigratorTools({
         ledger.append("run_tirion", "completed", {
           sessionId: tirionRes.sessionId,
           exitCode: tirionRes.exitCode,
-          costMicros: tirionRes.costMicros,
+          costMicros: agentRuns.costMicros,
           tier: boundaryRes.tier,
           tierReasons: boundaryRes.tierReasons,
           outcome: humanReason ? "needs-human" : changedFiles.length > 0 ? "done" : "no-change",
@@ -590,7 +567,8 @@ export function createMigratorTools({
         });
 
         return {
-          tirionResult: tirionRes,
+          // The cost is that of every run of this migration, not only of the last one.
+          tirionResult: { ...tirionRes, costMicros: agentRuns.costMicros },
           boundaryResult: boundaryRes,
           ...(humanReason
             ? { outcome: "needs-human", proposedDiff: createSanitizedDiff(boundaryRes.changeSet) }
@@ -645,6 +623,7 @@ export function createMigratorTools({
       sha7: "string",
       component: "string",
       to: "string",
+      branchName: "string",
       runKey: "string",
       tirionResult: "object",
       boundaryResult: "object",
@@ -663,34 +642,11 @@ export function createMigratorTools({
       ledger.append("save_patch", "started", { cleanDir, runKey });
       if (onToolStart) await onToolStart("migrator_save_patch");
 
-      const existing = store.load<Record<string, any>>(runKey);
-      if (existing?.headSha || existing?.outcome === "no-change" || existing?.outcome === "needs-human") {
-        ledger.append("resume.reused", "patch_reused", { runKey });
-        return {
-          outcome: existing.outcome ?? "done",
-          headSha: existing.headSha ?? "",
-          tier: existing.tier ?? "auto",
-          tierReasons: existing.tierReasons ?? [],
-          proposedDiff: existing.proposedDiff ?? "",
-          reused: true
-        } as unknown as JsonObject;
-      }
-
       const diagnosis = input.diagnosis as Diagnosis;
       const proposedOutcome = String(input.outcome ?? "");
 
       if (proposedOutcome === "needs-human" || needsHumanReason(diagnosis, boundaryResult)) {
         const proposedDiff = createSanitizedDiff(boundaryResult.changeSet);
-        store.save(runKey, {
-          runKey,
-          outcome: "needs-human",
-          headSha: baseSha,
-          tier: boundaryResult.tier ?? "auto",
-          tierReasons: boundaryResult.tierReasons ?? [],
-          tirionResult,
-          boundaryResult,
-          proposedDiff
-        });
         ledger.append("save_patch", "completed", { headSha: baseSha, outcome: "needs-human", tier: boundaryResult.tier });
         return {
           outcome: "needs-human",
@@ -703,6 +659,8 @@ export function createMigratorTools({
       }
 
       const version = await getTirionVersion();
+      // A resume may run this step again after its commit; start from the base so that there is only one.
+      await resetFixBranch(cleanDir, String(input.branchName), baseSha);
       const applyRes = await applyChangeSet({
         cleanDir,
         changeSet: boundaryResult.changeSet ?? { added: {}, modified: {}, deleted: [] },
@@ -718,16 +676,6 @@ export function createMigratorTools({
         tier: boundaryResult.tier ?? "auto",
         tierReasons: boundaryResult.tierReasons ?? [],
         ledger
-      });
-
-      store.save(runKey, {
-        runKey,
-        outcome: applyRes.outcome,
-        headSha: applyRes.headSha,
-        tier: boundaryResult.tier ?? "auto",
-        tierReasons: boundaryResult.tierReasons ?? [],
-        tirionResult,
-        boundaryResult
       });
 
       ledger.append("save_patch", "completed", { headSha: applyRes.headSha, outcome: applyRes.outcome, tier: boundaryResult.tier });
@@ -860,10 +808,11 @@ export function createMigratorTools({
 
       const tierNotice =
         tier === "human-review"
-          ? `\n\n> **Attention: Tier is human-review due to:**\n> - ${tierReasons.map(sanitizeTerminalOutput).join("\n> - ")}\n> **This PR will NOT auto-merge.**`
-          : `\n\n*Tier: auto (eligible for automated merge).*`;
+          ? `\n\n> **Attention: Tier is human-review due to:**\n> - ${tierReasons.map(sanitizeTerminalOutput).join("\n> - ")}\n> **Brownout never merges: a person must review and merge this PR.**`
+          : `\n\n*Tier: auto. Brownout never merges: a person must merge this PR.*`;
 
-      const body = `### Brownout Forward Fix: ${sanitizeTerminalOutput(component)}${tierNotice}
+      // Logs and the agent's summary must not notify anybody.
+      const body = neutralizeMentions(`### Brownout Forward Fix: ${sanitizeTerminalOutput(component)}${tierNotice}
 
 #### Diagnosis & Evidence
 ${evidenceStr.length > 0 ? evidenceStr : "> (None provided)"}
@@ -876,7 +825,7 @@ ${sanitizeTerminalOutput(summaryText)}
 - **Cost**: $${costUsd}
 
 ---
-*Note: The Verifier will run both runner images (${diagnosis.workflow ?? "CI"}). Nothing merges until the SonarQube gate and the Brownout Merge Guard pass.*`;
+*Note: The Verifier will run both runner images (${diagnosis.workflow ?? "CI"}). Merge only after the SonarQube gate and the Brownout Merge Guard pass.*`);
 
       const newPr = await gh.createDraftPr(repo, title, body, branchName, baseRef);
 
@@ -1037,6 +986,7 @@ export function buildMigratorWorkflow() {
           sha7: "{{nodes.load_diagnosis.content.sha7}}",
           component: "{{nodes.load_diagnosis.content.component}}",
           to: "{{nodes.load_diagnosis.content.to}}",
+          branchName: "{{nodes.prepare_workspace.content.branchName}}",
           runKey: "{{input.runKey}}",
           tirionResult: "{{nodes.run_tirion.content.tirionResult}}",
           boundaryResult: "{{nodes.run_tirion.content.boundaryResult}}",
@@ -1090,7 +1040,7 @@ export function buildMigratorWorkflow() {
 export async function runMigratorWorkflow({
   diagnosisPath,
   tirionTimeoutSecs = 1800,
-  maxAttempts = 2,
+  maxAttempts,
   provider,
   model,
   gh = new GhCliClient(),
@@ -1159,7 +1109,8 @@ export async function runMigratorWorkflow({
     const archived = [
       archiveWorkspace(actualRunKey, stamp),
       store.archive(actualRunKey, stamp),
-      store.archive(finishedKey(actualRunKey), stamp)
+      store.archive(finishedKey(actualRunKey), stamp),
+      store.archive(agentRunsKey(actualRunKey), stamp)
     ].filter(Boolean);
     ledger.append("migrate.fresh", "state_archived", { runKey: actualRunKey, archived });
   }

@@ -5,7 +5,8 @@ import { describe, expect, it } from "vitest";
 import { NightJournal } from "../src/night/journal.js";
 import { CheckpointStore, omegaCheckpointSaver } from "../src/store/checkpointStore.js";
 import { Ledger } from "../src/store/ledger.js";
-import { hideLocalPaths } from "../src/util/localPaths.js";
+import { hideLocalPaths, openablePath, portablePath } from "../src/util/localPaths.js";
+import { writeScoutResult } from "../src/crew/scoutWorkflow.js";
 
 describe("CheckpointStore and Ledger", () => {
   it("atomically writes checkpoints and list/loads saved keys", () => {
@@ -136,6 +137,20 @@ describe("local paths in ledgers", () => {
     for (const longer of ["/srv/home/user", String.raw`srv\home\user`, String.raw`srv\\home\\user`]) {
       expect(hide(longer)).toBe(longer);
     }
+  });
+
+  it("writes result file paths without local folders and reads them back", () => {
+    const outside = path.join(os.tmpdir(), "x", "canary.json");
+    expect(portablePath(path.join(cwd, "runs", "a.json"))).toBe("runs/a.json");
+    expect(portablePath(outside)).toBe("<tmp>/x/canary.json");
+    expect(path.resolve(openablePath(portablePath(outside)))).toBe(path.resolve(outside));
+    expect(openablePath(outside)).toBe(outside);
+
+    const runsDir = fs.mkdtempSync(path.join(os.tmpdir(), "brownout-scout-"));
+    const manifestPath = path.join(cwd, "data", "m.json");
+    const file = writeScoutResult(runsDir, { repo: "o/r", ref: "main", manifestPath, runId: "s", jobs: [] });
+    expect(JSON.parse(fs.readFileSync(file, "utf8")).manifestPath).toBe("data/m.json");
+    fs.rmSync(runsDir, { recursive: true, force: true });
   });
 
   it("matches whole path segments only", () => {

@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import path from "node:path";
 import {
   AgentWorkflowRunner,
   JsonObject,
@@ -16,6 +17,7 @@ import { ImageShiftManifest, ScoredJob, scoreJobRisk, sortScoredJobs } from "../
 import { CheckpointStore, OmegaEvent, omegaCheckpointSaver } from "../store/checkpointStore.js";
 import { Ledger } from "../store/ledger.js";
 import { createWorkflowRunner } from "./omegaRunner.js";
+import { portablePath } from "../util/localPaths.js";
 
 export interface ScoutWorkflowInput {
   repo: string;
@@ -169,6 +171,25 @@ export async function runScoutWorkflow({
     scoredJobs,
     result
   };
+}
+
+export interface ScoutResultFile {
+  repo: string;
+  ref: string;
+  manifestPath: string;
+  runId: string;
+  jobs: ScoredJob[];
+}
+
+/** Writes `scout-<repo>.json` under the day's runs folder and returns its path. */
+export function writeScoutResult(runsDir: string, { repo, ref, manifestPath, runId, jobs }: ScoutResultFile): string {
+  const scoutedAt = new Date().toISOString();
+  const outDir = path.join(runsDir, scoutedAt.slice(0, 10));
+  fs.mkdirSync(outDir, { recursive: true });
+  const outFile = path.join(outDir, `scout-${repo.replace(/[^a-zA-Z0-9._-]/g, "-")}.json`);
+  const data = { repo, ref, manifestPath: portablePath(manifestPath), runId, scoutedAt, jobs };
+  fs.writeFileSync(outFile, JSON.stringify(data, null, 2), "utf8");
+  return outFile;
 }
 
 export interface ResumeScoutWorkflowOptions {

@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { runVerifierWorkflow } from "../src/crew/verifierWorkflow.js";
 import { RECEIPT_MARKER, postReceipt, renderTable, runGuard } from "../src/guard/run.js";
 import { CheckpointStore } from "../src/store/checkpointStore.js";
-import { SonarCloudClient } from "../src/verifier/sonar.js";
+import { SonarCloudClient, waitForGate } from "../src/verifier/sonar.js";
 import { FakeGitHubClient } from "./fakes/FakeGitHubClient.js";
 import { FAST_VERIFY, FIX_PR, FIX_SHA, fakeSonar, fixGitHub, scriptRuns, writeInputs } from "./fakes/verifierScenario.js";
 
@@ -214,6 +214,36 @@ describe("guard command", () => {
 });
 
 describe("SonarCloudClient", () => {
+  const analysis = { pullRequests: [{ key: "1", commit: { sha: FIX_SHA }, analysisDate: "d" }] };
+  const wait = (fetchFn: () => Promise<Response>) =>
+    waitForGate({
+      sonar: new SonarCloudClient("t", "https://sonar.invalid", fetchFn),
+      projectKey: "key",
+      prNumber: 1,
+      fixSha: FIX_SHA,
+      timeoutMs: 500,
+      pollIntervalMs: 1
+    });
+
+  it("keeps polling through passing problems, then reads the gate", async () => {
+    const problems: Array<number | Error> = [new TypeError("fetch failed"), new DOMException("slow", "TimeoutError"), 429, 503, 404];
+    const gate = await wait(async () => {
+      const next = problems.shift();
+      if (next instanceof Error) throw next;
+      if (next) return new Response("", { status: next });
+      return Response.json({ ...analysis, projectStatus: { status: "OK" } });
+    });
+
+    expect(gate.status).toBe("OK");
+  });
+
+  it("names the last problem at the deadline and fails at once on 401 and 403", async () => {
+    await expect(wait(async () => new Response("", { status: 502 }))).rejects.toThrow(/Timed out.*HTTP 502/);
+    for (const status of [401, 403]) {
+      await expect(wait(async () => new Response("", { status }))).rejects.toThrow(new RegExp(`^SonarQube request failed with HTTP ${status}`));
+    }
+  });
+
   it("never puts the token in the URL or in an error", async () => {
     let requested = "";
     const client = new SonarCloudClient("secret-token", "https://sonar.invalid", async (url) => {

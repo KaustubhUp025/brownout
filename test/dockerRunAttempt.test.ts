@@ -101,7 +101,6 @@ describe("DockerSandboxRunner.runAttempt arguments", () => {
         provider: "anthropic",
         model: "claude-haiku-5-5",
         timeoutSecs: 10,
-        maxAttempts: 1,
         subagentId: "test-failed-cost",
         subagentName: "Test Failed Cost"
       });

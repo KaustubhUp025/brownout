@@ -54,6 +54,20 @@ export function hideLocalPaths(text: string, folders?: Folder[]): string {
   return apply(text, rules(folders));
 }
 
+/** A path for a result file: relative to the working directory with `/`, or with its local folder hidden. */
+export function portablePath(file: string): string {
+  const absolute = path.resolve(file);
+  const relative = path.relative(process.cwd(), absolute);
+  const outside = relative === ".." || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative);
+  return (outside ? hideLocalPaths(absolute) : relative).replace(/\\/g, "/");
+}
+
+/** Turns the short names of `portablePath` back into folders; any other path is returned as it is. */
+export function openablePath(file: string): string {
+  const match = /^(<tmp>|~)(?=$|[\\/])(.*)$/s.exec(file);
+  return match ? path.join(match[1] === "~" ? os.homedir() : os.tmpdir(), match[2]) : file;
+}
+
 /** A copy of `data` as JSON would hold it, with the local folders replaced in every string. */
 export function hideLocalPathsInData(data: unknown): unknown {
   const json = JSON.stringify(data);

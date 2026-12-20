@@ -44,6 +44,13 @@ describe("time limits", () => {
     await expect(runDocker(["network", "rm", "secret"])).rejects.toThrow(/^docker timed out after 60 s$/);
   });
 
+  it("keeps the original error when the output is too large", async () => {
+    const tooLarge = Object.assign(new Error("stdout maxBuffer exceeded"), { killed: true, code: "ERR_CHILD_PROCESS_STDIO_MAXBUFFER" });
+    fake.mockImplementation((_cmd, _args, _options, cb) => cb(tooLarge));
+
+    await expect(runGit(["log"])).rejects.toBe(tooLarge);
+  });
+
   it("repeats a timed out gh read, never a write", async () => {
     let attempts = 0;
     const gh = new GhCliClient(undefined, async () => {

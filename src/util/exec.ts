@@ -42,7 +42,9 @@ export async function runCommand(
   try {
     return await running;
   } catch (err: unknown) {
-    if ((err as { killed?: boolean }).killed) throw new CommandTimeoutError(command, timeoutMs);
+    // Node also kills a command that writes more than `maxBuffer`, which is not a timeout.
+    const { killed, code } = err as { killed?: boolean; code?: unknown };
+    if (killed && code !== "ERR_CHILD_PROCESS_STDIO_MAXBUFFER") throw new CommandTimeoutError(command, timeoutMs);
     throw err;
   }
 }
