@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { RUN_LIMIT_SECS } from "./sandbox/agentWatch.js";
 
 import { CanaryResult } from "./canary/canary.js";
 import { resumeCanaryWorkflow, runCanaryWorkflow } from "./crew/canaryWorkflow.js";
@@ -387,7 +388,7 @@ export async function main() {
       console.error("Error: --diagnosis <file> is required for migrate command.");
       process.exit(1);
     }
-    const tirionTimeoutSecs = parseInt(options["tirion-timeout"] || "1800", 10);
+    const tirionTimeoutSecs = parseInt(options["tirion-timeout"] || String(RUN_LIMIT_SECS), 10);
     const maxAttempts = parseInt(options["max-attempts"] || "2", 10);
 
     console.log(`Running migrator workflow for ${sanitizeTerminalOutput(diagnosisPath)}...`);
@@ -479,7 +480,7 @@ export async function main() {
     console.log("  brownout scout --repo <owner/name> [--ref main] [--manifest <file>]");
     console.log("  brownout canary --repo <owner/name> --to <label> [--from <label>] [--poll-seconds 30] [--timeout-minutes 90]");
     console.log("  brownout diagnose --canary <path-to-canary-result.json> [--method auto|llm]");
-    console.log("  brownout migrate --diagnosis <file> [--tirion-timeout 1800] [--max-attempts 2] [--fresh]");
+    console.log(`  brownout migrate --diagnosis <file> [--tirion-timeout ${RUN_LIMIT_SECS}] [--max-attempts 2] [--fresh]`);
     console.log("  brownout verify --migration <file> [--from <label>] [--poll-seconds 30] [--timeout-minutes 90] [--gate-timeout-minutes 20]");
     console.log("  brownout guard --verification <file> --migration <file> --canary <file> [--comment]");
     console.log("  brownout resume --run <runId>");

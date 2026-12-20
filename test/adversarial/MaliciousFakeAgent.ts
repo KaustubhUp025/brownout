@@ -181,7 +181,9 @@ export class MaliciousFakeAgent implements SandboxRunner {
           exitClassification: "cancelled",
           stdout: "",
           stderr: "Killed",
-          attempts: 1
+          attempts: 1,
+          requests: 0,
+          lastEvents: []
         };
       }
     }
@@ -195,7 +197,9 @@ export class MaliciousFakeAgent implements SandboxRunner {
       finalText: '{"brownout":"done"}',
       stdout: '{"exit_code":0}',
       stderr: "",
-      attempts: 1
+      attempts: 1,
+      requests: 0,
+      lastEvents: []
     };
   }
 }

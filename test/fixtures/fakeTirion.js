@@ -15,6 +15,9 @@ function parseArgs(args) {
   return options;
 }
 
+const emit = (type, data) => process.stdout.write(`${JSON.stringify({ type, data })}\n`);
+const report = (fields) => process.stderr.write(`\nBROWNOUT_REPORT ${JSON.stringify(fields)}\n`);
+
 async function main() {
   const args = process.argv.slice(2);
   if (args.includes("--version")) {
@@ -52,13 +55,38 @@ async function main() {
   invCount++;
   fs.writeFileSync(invCountFile, String(invCount), "utf8");
 
+  if (mode === "permission-fail") {
+    emit("started");
+    emit("approval_denied", { tool_name: "shell", reason: "needs approval" });
+    report({ exitClassification: "permission_fail", refusedCommand: "curl https://example.com" });
+    process.exit(1);
+  }
+
+  if (["silent", "hung-command", "repeat-command"].includes(mode)) {
+    fs.writeFileSync(path.join(testStateDir, ".fake_tirion_pid"), String(process.pid), "utf8");
+    emit("started");
+    if (mode === "hung-command") {
+      emit("tool_call_started", { call_id: "c", name: "shell", arguments: { command: "sleep 600" } });
+    }
+    let n = 0;
+    setInterval(() => {
+      if (mode === "hung-command") emit("tool_progress", { call_id: "c" });
+      if (mode === "repeat-command") {
+        const call_id = `c${n++}`;
+        emit("tool_call_started", { call_id, name: "shell", arguments: { command: "npm test" } });
+        emit("tool_call_completed", { call_id, status: "ok" });
+      }
+    }, 50);
+    return;
+  }
+
   if (mode === "exit-75") {
     process.exit(75);
   }
 
   if (mode === "exit-1") {
     console.error("Fatal agent error in fakeTirion");
-    console.log(JSON.stringify({ exit_code: 1, exit_classification: "failed" }));
+    report({ exitClassification: "failed" });
     process.exit(1);
   }
 
@@ -76,12 +104,11 @@ async function main() {
   }
 
   if (mode === "no-forward-fix") {
-    console.log(JSON.stringify({
-      exit_code: 0,
-      exit_classification: "succeeded",
-      session_id: "fake-tirion-session-999",
-      final_text: '{"brownout":"no-forward-fix","reason":"No released version supports ubuntu-26.04"}'
-    }));
+    report({
+      exitClassification: "succeeded",
+      sessionId: "fake-tirion-session-999",
+      finalText: '{"brownout":"no-forward-fix","reason":"No released version supports ubuntu-26.04"}'
+    });
     process.exit(0);
   }
 
@@ -116,21 +143,15 @@ async function main() {
     }
   }
 
-  const resultJson = {
-    exit_code: 0,
-    exit_classification: "succeeded",
-    session_id: "fake-tirion-session-999",
-    usage: {
-      turn: {
-        estimated_usd_micros: 4200
-      }
-    },
-    final_text: (mode === "forbidden-runs-on" || mode === "forbidden-run-step")
+  emit("started");
+  report({
+    exitClassification: "succeeded",
+    sessionId: "fake-tirion-session-999",
+    costMicros: 4200,
+    finalText: (mode === "forbidden-runs-on" || mode === "forbidden-run-step")
       ? '{"brownout":"done","changed":[".github/workflows/ci.yml"],"summary":"Modified workflow in ci.yml"}'
       : '{"brownout":"done","changed":["package.json","package-lock.json"],"summary":"Upgraded @playwright/test to ^1.61.0"}'
-  };
-
-  console.log(JSON.stringify(resultJson));
+  });
   process.exit(0);
 }
 

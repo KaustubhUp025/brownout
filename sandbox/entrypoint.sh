@@ -3,7 +3,7 @@ if command -v tirion >/dev/null 2>&1 && [ -n "$BROWNOUT_ANTHROPIC_KEY" ]; then
   export TIRION_HOME="${TIRION_HOME:-/tmp/.tirion}"
   if ! mkdir -p "$TIRION_HOME/config" || ! cat << 'EOF' > "$TIRION_HOME/config/user-settings.toml"
 [permissions]
-allow = ["NetCommand(npm install)", "NetCommand(npm install *)", "NetCommand(npm view *)"]
+allow = ["NetCommand(npm)", "NetCommand(npm *)"]
 EOF
   then
     unset BROWNOUT_ANTHROPIC_KEY

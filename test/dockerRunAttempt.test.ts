@@ -80,17 +80,8 @@ describe("DockerSandboxRunner.runAttempt arguments", () => {
     fs.writeFileSync(taskFilePath, "# Task", "utf8");
 
     try {
-      const jsonStr = JSON.stringify({
-        exit_code: 1,
-        exit_classification: "failed",
-        session_id: "fake-failed-session",
-        usage: {
-          session: {
-            estimated_usd_micros: 20000
-          }
-        }
-      });
-      const code = `console.log(${JSON.stringify(jsonStr)});`;
+      const event = JSON.stringify({ type: "session_usage", data: { cost: { estimated_usd_micros: 20000 } } });
+      const code = `console.log(${JSON.stringify(event)}); process.exitCode = 1;`;
 
       const res = await tirionResultModule.executeTirionSubagentAttempt({
         command: process.execPath,

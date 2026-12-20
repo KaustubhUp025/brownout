@@ -17,34 +17,41 @@ function hasSnapshotEntry(snapshotDir: string, relPath: string): boolean {
   }
 }
 
-function getAllFiles(dir: string, baseDir = dir, snapshotDir?: string): string[] {
+/**
+ * Every entry below `dir` that is not a folder, relative to it and with `/`. Links are listed, never followed.
+ * An entry that `skip` accepts is left out, a folder with all that is in it.
+ */
+export function listTreeFiles(
+  dir: string,
+  skip: (relPath: string, item: fs.Dirent) => boolean = () => false,
+  baseDir = dir
+): string[] {
   let results: string[] = [];
   if (!fs.existsSync(dir)) return results;
   const list = fs.readdirSync(dir, { withFileTypes: true });
   for (const item of list) {
     const fullPath = path.join(dir, item.name);
     const relPath = path.relative(baseDir, fullPath).replace(/\\/g, "/");
-
-    if (dir === baseDir && snapshotDir && (item.name === "node_modules" || item.name === ".tirion")) {
-      try {
-        const lstat = fs.lstatSync(fullPath);
-        if (lstat.isDirectory() && !lstat.isSymbolicLink()) {
-          if (!hasSnapshotEntry(snapshotDir, item.name)) {
-            continue;
-          }
-        }
-      } catch {
-        // ignore
-      }
-    }
+    if (skip(relPath, item)) continue;
 
     if (item.isDirectory()) {
-      results = results.concat(getAllFiles(fullPath, baseDir, snapshotDir));
+      results = results.concat(listTreeFiles(fullPath, skip, baseDir));
     } else {
       results.push(relPath);
     }
   }
   return results;
+}
+
+/** The work copy's files, without the folders that the sandbox adds at its root. */
+function listWorkFiles(workDir: string, snapshotDir: string): string[] {
+  return listTreeFiles(
+    workDir,
+    (relPath, item) =>
+      (relPath === "node_modules" || relPath === ".tirion") &&
+      item.isDirectory() &&
+      !hasSnapshotEntry(snapshotDir, relPath)
+  );
 }
 
 export function walkAndDiffTrees(snapshotDir: string, workDir: string): TreeWalkResult {
@@ -53,8 +60,8 @@ export function walkAndDiffTrees(snapshotDir: string, workDir: string): TreeWalk
   const modified: Record<string, string> = {};
   const deleted: string[] = [];
 
-  const workFiles = getAllFiles(workDir, workDir, snapshotDir);
-  const snapshotFiles = new Set(getAllFiles(snapshotDir, snapshotDir));
+  const workFiles = listWorkFiles(workDir, snapshotDir);
+  const snapshotFiles = new Set(listTreeFiles(snapshotDir));
 
   for (const relFile of workFiles) {
     const workAbs = resolveInside(workDir, relFile);

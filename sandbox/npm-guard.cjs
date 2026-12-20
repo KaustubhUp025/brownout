@@ -1,6 +1,6 @@
 #!/usr/local/bin/node
-// The `npm` command inside the sandbox. Tirion's rule `NetCommand(npm install *)` accepts any
-// flag and any spec, so this decides what really reaches npm. It refuses everything it does not
+// The `npm` command inside the sandbox. Tirion's rule `NetCommand(npm *)` accepts any
+// command, flag and spec, so this decides what really reaches npm. It refuses everything it does not
 // know. The image keeps the real npm at REAL_NPM.
 "use strict";
 

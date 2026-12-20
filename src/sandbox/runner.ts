@@ -10,6 +10,7 @@ import {
   TirionRunResult,
   executeTirionSubagentAttempt
 } from "./tirionResult.js";
+import { RUN_LIMIT_SECS, WatchLimits } from "./agentWatch.js";
 import { runDocker } from "../util/exec.js";
 import { PROCESS_LABEL, RUN_LABEL, removeContainers, removeStartedContainers } from "./containers.js";
 
@@ -27,6 +28,7 @@ export interface SandboxRunnerOptions {
   provider?: string;
   model?: string;
   timeoutSecs?: number;
+  limits?: Partial<WatchLimits>;
   /** Which run of the migration this is, for the ledger. */
   attempt?: number;
   ledger?: Ledger;
@@ -80,7 +82,7 @@ export class DockerSandboxRunner implements SandboxRunner {
       runKey = "default",
       provider = MODEL_PROVIDER,
       model = MODEL_NAME,
-      timeoutSecs = 1800,
+      timeoutSecs = RUN_LIMIT_SECS,
       maxModelRequests = SANDBOX_MAX_MODEL_REQUESTS,
       network = "brownout-egress",
       imageName = this.imageName,
@@ -167,11 +169,12 @@ export class DockerSandboxRunner implements SandboxRunner {
       // The settings rule limits which commands may use the network;
       // the internal Docker network and the egress proxy limit the hosts.
       dockerArgs.push(
-        "tirion",
+        "node",
+        "/usr/local/lib/brownout/run-agent.cjs",
         "--prompt",
         "@/task.md",
         "--format",
-        "result-json",
+        "jsonl",
         "--mode",
         "build",
         "--access",
@@ -217,7 +220,8 @@ export class DockerSandboxRunner implements SandboxRunner {
       snapshotDir,
       provider = MODEL_PROVIDER,
       model = MODEL_NAME,
-      timeoutSecs = 1800,
+      timeoutSecs = RUN_LIMIT_SECS,
+      limits,
       attempt,
       ledger
     } = options;
@@ -255,6 +259,7 @@ export class DockerSandboxRunner implements SandboxRunner {
         provider,
         model,
         timeoutSecs,
+        limits,
         attempt,
         ledger,
         subagentId: "tirion-docker-migrator",

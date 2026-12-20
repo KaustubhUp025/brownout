@@ -46,12 +46,15 @@ RUN set -e; \
     chown "${SANDBOX_UID}:${SANDBOX_GID}" /home/brownout; \
     chmod 0700 /home/brownout
 
+# Starts Tirion and reports on the run; root owns it, like the guard.
+COPY --chown=root:root run-agent.cjs /usr/local/lib/brownout/run-agent.cjs
+
 # The `npm` command is a guard that checks the arguments and then runs the real npm, which stays
 # where the base image put it. Root owns the guard, so the sandbox user cannot change it.
 COPY --chown=root:root npm-guard.cjs /usr/local/lib/brownout/npm-guard.cjs
 RUN set -e; \
     test -f /usr/local/lib/node_modules/npm/bin/npm-cli.js; \
-    chmod 0755 /usr/local/lib/brownout /usr/local/lib/brownout/npm-guard.cjs; \
+    chmod 0755 /usr/local/lib/brownout /usr/local/lib/brownout/npm-guard.cjs /usr/local/lib/brownout/run-agent.cjs; \
     ln -sf /usr/local/lib/brownout/npm-guard.cjs /usr/local/bin/npm
 
 COPY entrypoint.sh /usr/local/bin/entrypoint.sh

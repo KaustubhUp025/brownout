@@ -19,6 +19,8 @@ import { GitHubClient, GhCliClient } from "../github/gh.js";
 import { checkBoundary, BoundaryResult, ChangeSet } from "../boundary/index.js";
 import { renderTask } from "../migrator/taskTemplate.js";
 import { runTirionSubagent, TirionRunResult, getTirionVersion } from "../migrator/tirionRunner.js";
+import { RUN_LIMIT_SECS } from "../sandbox/agentWatch.js";
+import { stderrTail } from "../sandbox/tirionResult.js";
 import { AgentRuns, agentRunsKey } from "../migrator/agentRuns.js";
 import { prepareWorkspace, archiveWorkspace, resetFixBranch } from "../migrator/workspace.js";
 import { applyChangeSet, ApplyChangeSetResult } from "../migrator/applyChangeSet.js";
@@ -339,7 +341,7 @@ export function createMigratorTools({
   gh,
   ledger,
   store,
-  tirionTimeoutSecs = 1800,
+  tirionTimeoutSecs = RUN_LIMIT_SECS,
   maxAttempts,
   provider,
   model,
@@ -500,7 +502,7 @@ export function createMigratorTools({
 
         const assertTirionSuccess = (res: TirionRunResult) => {
           if (res.exitCode !== 0) {
-            const sanitizedStderr = sanitizeTerminalOutput(res.stderr).slice(0, 500);
+            const sanitizedStderr = stderrTail(res.stderr);
             ledger.append("run_tirion", "failed", {
               exitCode: res.exitCode,
               classification: res.exitClassification,
@@ -1039,7 +1041,7 @@ export function buildMigratorWorkflow() {
 
 export async function runMigratorWorkflow({
   diagnosisPath,
-  tirionTimeoutSecs = 1800,
+  tirionTimeoutSecs = RUN_LIMIT_SECS,
   maxAttempts,
   provider,
   model,

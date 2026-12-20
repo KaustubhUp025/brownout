@@ -30,7 +30,8 @@ export class LocalProcessSandboxRunner implements SandboxRunner {
       snapshotDir,
       provider = "anthropic",
       model = "claude-haiku-5-5",
-      timeoutSecs = 1800,
+      timeoutSecs = 600,
+      limits,
       attempt,
       ledger
     } = options;
@@ -88,7 +89,7 @@ export class LocalProcessSandboxRunner implements SandboxRunner {
       "--prompt",
       `@${taskFilePath}`,
       "--format",
-      "result-json",
+      "jsonl",
       "--mode",
       "build",
       "--access",
@@ -123,6 +124,7 @@ export class LocalProcessSandboxRunner implements SandboxRunner {
       provider,
       model,
       timeoutSecs,
+      limits,
       attempt,
       ledger,
       subagentId: "tirion-migrator",

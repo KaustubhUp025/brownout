@@ -10,6 +10,7 @@ import {
 } from "../sandbox/runner.js";
 import { TIME_LIMIT_MS, runCommand } from "../util/exec.js";
 import { AgentRuns } from "./agentRuns.js";
+import { RUN_LIMIT_SECS } from "../sandbox/agentWatch.js";
 
 let tirionVersionCache: string | null = null;
 
@@ -64,7 +65,7 @@ export async function runTirionSubagent(options: RunTirionSubagentOptions): Prom
     snapshotDir,
     provider = MODEL_PROVIDER,
     model = MODEL_NAME,
-    timeoutSecs = 1800,
+    timeoutSecs = RUN_LIMIT_SECS,
     maxAttempts,
     runs = AgentRuns.inMemory(maxAttempts),
     ledger,
