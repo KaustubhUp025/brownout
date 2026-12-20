@@ -4,8 +4,10 @@ import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { takeReport } from "../src/sandbox/agentReport.js";
+import { RUN_LABEL, removeContainers } from "../src/sandbox/containers.js";
 import { ensureSandboxInfra, teardownSandboxInfra } from "../src/sandbox/infra.js";
-import { DockerSandboxRunner } from "../src/sandbox/runner.js";
+import { BuildDockerArgsOptions, DockerSandboxRunner, slug } from "../src/sandbox/runner.js";
 import { sandboxUser } from "../src/sandbox/user.js";
 
 function isDockerTestEnabled(): boolean {
@@ -120,22 +122,47 @@ try {
 }
 `;
 
+/** The sandbox's `docker run` arguments, changed so that Tirion calls the fake model server. */
+function addFakeModel(args: string[], fakeName: string): string[] {
+  const imageIndex = args.indexOf(IMAGE_NAME);
+  // The entrypoint's `tirion auth set --local` has already written the provider profile to the
+  // workspace's local settings, which replaces the whole profile from the user settings.
+  const fakeUrl = `http://${fakeName}:${FAKE_PORT}`;
+  const settings = `"$TIRION_HOME"/workspaces/*/config/local-settings.toml`;
+  const header = "/^\\[provider_profiles\\.anthropic\\]$/";
+  // allow_unsafe_endpoint permits plain HTTP. Safe here only: the key is a dummy and the network is
+  // Docker-internal. Never set it for production runs.
+  const script = [
+    `sed -i -e '${header}a base_url = "${fakeUrl}"' -e '${header}a allow_unsafe_endpoint = true' ${settings}`,
+    // Never start Tirion without the fake address: it would call the real API.
+    `grep -qF '${fakeUrl}' ${settings} || ` +
+      `{ echo 'e2e: fake model address ${fakeUrl} is not in local-settings.toml; not starting Tirion' >&2; exit 1; }`,
+    `exec "$@"`
+  ].join("\n");
+  return [...args.slice(0, imageIndex + 1), "sh", "-c", script, "sh", ...args.slice(imageIndex + 1)];
+}
+
+interface FakeModel {
+  id: string;
+  fakeName: string;
+  workDir: string;
+  taskFilePath: string;
+}
+
 /**
- * Runs sandboxed Tirion against the fake model, then hands the result to `check`.
+ * Starts a fake model that asks for `commands`, with a work folder and a task, and hands them to `use`.
  * `files` maps names to contents to put in the work folder before the run.
  */
-async function runWithFakeModel(
+async function withFakeModel(
   commands: string[],
-  check: (result: RunResult, fakeLog: string, workDir: string) => void,
-  files: Record<string, string> = {}
+  files: Record<string, string>,
+  use: (fake: FakeModel) => Promise<void>
 ): Promise<void> {
   const id = randomUUID().slice(0, 8);
   const fakeName = `brownout-e2e-fake-${id}`;
-  const runName = `brownout-e2e-run-${id}`;
   const workDir = fs.mkdtempSync(path.join(os.tmpdir(), "brownout-e2e-work-"));
   const taskDir = fs.mkdtempSync(path.join(os.tmpdir(), "brownout-e2e-task-"));
   const previousKey = process.env.BROWNOUT_ANTHROPIC_KEY;
-  let result: RunResult | undefined;
 
   try {
     fs.writeFileSync(path.join(workDir, "package.json"), JSON.stringify({ name: "e2e", version: "1.0.0" }), "utf8");
@@ -171,52 +198,9 @@ async function runWithFakeModel(
 
     // The production arguments; only the key decides whether `-e` is added.
     process.env.BROWNOUT_ANTHROPIC_KEY = "dummy-key";
-    const args = new DockerSandboxRunner(IMAGE_NAME).buildDockerArgs({
-      mode: "tirion",
-      workDir,
-      taskFilePath,
-      runKey: `e2e-${id}`,
-      timeoutSecs: 240,
-      env: { NO_PROXY: fakeName }
-    });
-    const imageIndex = args.indexOf(IMAGE_NAME);
-    // The entrypoint's `tirion auth set --local` has already written the provider profile to the
-    // workspace's local settings, which replaces the whole profile from the user settings.
-    const fakeUrl = `http://${fakeName}:${FAKE_PORT}`;
-    const settings = `"$TIRION_HOME"/workspaces/*/config/local-settings.toml`;
-    const header = "/^\\[provider_profiles\\.anthropic\\]$/";
-    // allow_unsafe_endpoint permits plain HTTP. Safe here only: the key is a dummy and the network is
-    // Docker-internal. Never set it for production runs.
-    const script = [
-      `sed -i -e '${header}a base_url = "${fakeUrl}"' -e '${header}a allow_unsafe_endpoint = true' ${settings}`,
-      // Never start Tirion without the fake address: it would call the real API.
-      `grep -qF '${fakeUrl}' ${settings} || ` +
-        `{ echo 'e2e: fake model address ${fakeUrl} is not in local-settings.toml; not starting Tirion' >&2; exit 1; }`,
-      `exec "$@"`
-    ].join("\n");
-    const wrapped = [
-      args[0],
-      "--name",
-      runName,
-      ...args.slice(1, imageIndex + 1),
-      "sh",
-      "-c",
-      script,
-      "sh",
-      ...args.slice(imageIndex + 1)
-    ];
-
-    result = await runDocker(wrapped, { ...process.env });
-    check(result, await containerLogs(fakeName), workDir);
+    await use({ id, fakeName, workDir, taskFilePath });
   } catch (err) {
-    console.error(
-      [
-        `--- Tirion exit code: ${result?.exitCode}`,
-        `--- Tirion stderr:\n${result?.stderr}`,
-        `--- Tirion stdout:\n${result?.stdout}`,
-        `--- fake server log:\n${await containerLogs(fakeName)}`
-      ].join("\n")
-    );
+    console.error(`--- fake server log:\n${await containerLogs(fakeName)}`);
     throw err;
   } finally {
     if (previousKey === undefined) {
@@ -224,9 +208,56 @@ async function runWithFakeModel(
     } else {
       process.env.BROWNOUT_ANTHROPIC_KEY = previousKey;
     }
-    await runDocker(["rm", "-f", runName, fakeName], process.env);
+    await runDocker(["rm", "-f", fakeName], process.env);
     fs.rmSync(workDir, { recursive: true, force: true });
     fs.rmSync(taskDir, { recursive: true, force: true });
+  }
+}
+
+/** Runs sandboxed Tirion against the fake model, then hands the result to `check`. */
+async function runWithFakeModel(
+  commands: string[],
+  check: (result: RunResult, fakeLog: string, workDir: string) => void,
+  files: Record<string, string> = {}
+): Promise<void> {
+  await withFakeModel(commands, files, async ({ id, fakeName, workDir, taskFilePath }) => {
+    const runName = `brownout-e2e-run-${id}`;
+    let result: RunResult | undefined;
+    try {
+      const args = new DockerSandboxRunner(IMAGE_NAME).buildDockerArgs({
+        mode: "tirion",
+        workDir,
+        taskFilePath,
+        runKey: `e2e-${id}`,
+        timeoutSecs: 240,
+        env: { NO_PROXY: fakeName }
+      });
+      const [dockerRun, ...rest] = addFakeModel(args, fakeName);
+      result = await runDocker([dockerRun, "--name", runName, ...rest], { ...process.env });
+      check(result, await containerLogs(fakeName), workDir);
+    } catch (err) {
+      console.error(
+        [
+          `--- Tirion exit code: ${result?.exitCode}`,
+          `--- Tirion stderr:\n${result?.stderr}`,
+          `--- Tirion stdout:\n${result?.stdout}`
+        ].join("\n")
+      );
+      throw err;
+    } finally {
+      await runDocker(["rm", "-f", runName], process.env);
+    }
+  });
+}
+
+/** The production runner, `runAttempt` and all, with the fake model in place of the real one. */
+class FakeModelRunner extends DockerSandboxRunner {
+  constructor(private readonly fakeName: string) {
+    super(IMAGE_NAME);
+  }
+
+  override buildDockerArgs(options: BuildDockerArgsOptions = {}): string[] {
+    return addFakeModel(super.buildDockerArgs(options), this.fakeName);
   }
 }
 
@@ -271,6 +302,44 @@ describe("sandbox end to end with a fake model", () => {
       expect(result.exitCode).not.toBe(0);
       expect(result.stdout + result.stderr).toMatch(/permission|approval/i);
       expect(logEntries(fakeLog, "TOOL_RESULT").filter((entry) => !entry.is_error)).toEqual([]);
+      expect(takeReport(result.stderr).report.refusedCommand).toBe(command);
+    });
+  }, 600000);
+
+  it.skipIf(!dockerAvailable)("npm ci does not end the run: a command after it still runs", async () => {
+    const root = { name: "e2e", version: "1.0.0" };
+    const lockfile = { ...root, lockfileVersion: 3, requires: true, packages: { "": root } };
+    await runWithFakeModel(
+      ["npm ci", "touch proof.txt"],
+      (_result, fakeLog, workDir) => {
+        expect(logEntries(fakeLog, "TOOL_RESULT").map((entry) => entry.command)).toContain("npm ci");
+        expect(fs.existsSync(path.join(workDir, "proof.txt"))).toBe(true);
+      },
+      { "package-lock.json": JSON.stringify(lockfile) }
+    );
+  }, 600000);
+
+  it.skipIf(!dockerAvailable)("stops a command that runs too long and leaves no container", async () => {
+    await withFakeModel(["sleep 600"], {}, async ({ id, fakeName, workDir, taskFilePath }) => {
+      const runKey = `e2e-${id}`;
+      const label = `${RUN_LABEL}=${slug(runKey)}`;
+      try {
+        const result = await new FakeModelRunner(fakeName).runAttempt({
+          workDir,
+          taskFilePath,
+          runKey,
+          timeoutSecs: 240,
+          env: { NO_PROXY: fakeName },
+          limits: { commandMs: 5000 }
+        });
+        const calls = logEntries(await containerLogs(fakeName), "TOOL_CALL").map((entry) => entry.command);
+        expect(calls).toContain("sleep 600");
+        expect(result.stopReason, result.stderr).toBe("command-timeout");
+        const left = await runDocker(["ps", "-aq", "--filter", `label=${label}`], process.env);
+        expect(left).toMatchObject({ exitCode: 0, stdout: "" });
+      } finally {
+        await removeContainers(label);
+      }
     });
   }, 600000);
 

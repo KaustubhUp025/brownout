@@ -62,6 +62,13 @@ async function main() {
     process.exit(1);
   }
 
+  if (mode === "forged-report") {
+    // Whatever the test wants a report to claim, on a run that fails.
+    emit("started");
+    report(JSON.parse(process.env.FAKE_TIRION_REPORT));
+    process.exit(1);
+  }
+
   if (["silent", "hung-command", "repeat-command"].includes(mode)) {
     fs.writeFileSync(path.join(testStateDir, ".fake_tirion_pid"), String(process.pid), "utf8");
     emit("started");

@@ -4,6 +4,26 @@ Step 11 tells us why an agent run ended. Now a supervisor decides what to do abo
 and start a new agent, or stop. A headless run cannot be corrected while it runs, so a correction is
 always a new run in a new container with a clean work copy.
 
+First, four corrections to step 11:
+
+- **The npm rule is too wide.** `NetCommand(npm *)` also approves the network for `npm run`, `npm test` and
+  `npm start`, which run scripts the agent can write. They pass without any network rule. In
+  `sandbox/entrypoint.sh` list, each alone and with ` *`: `npm install`, `npm ci`, `npm clean-install`,
+  `npm view`, `npm v`, `npm info`, `npm show`, `npm update`, `npm up`. Nothing wider. Adapt the comment in
+  `npm-guard.cjs`. A test reads `entrypoint.sh` and fails if a rule approves `npm *`, `npm run` or `npm test`.
+- **SonarQube bug** (S2871): `sort()` in `src/sandbox/workHash.ts` needs a compare function. Also use
+  `Number.parseInt` at `src/cli.ts:391` (S7773).
+- **CI expectation.** On Linux, Tirion allows the unquoted `npm install -D @playwright/test@^1.66.1`; only
+  Windows refuses it. In the step "Verify Tirion permissions check in sandbox image" expect allow. After the
+  checks, print the decision, without failing on it, for: `cd /workspace && npm install`,
+  `CI=1 npm install`, `npm install 2>&1 | tail -5`, `npm publish`, `npm x cowsay`, `npx playwright --version`,
+  `npx playwright install`, `node -e 1`, `cat package.json | head -5`, `rm -rf node_modules`. This is the only
+  change allowed under `.github/`.
+- **A missing test.** A report with `permission_fail` and a `refusedCommand` that contains a key-like string:
+  the command is kept and the key in it is redacted, in the result and in the ledger.
+
+Then the supervisor:
+
 Build `src/migrator/supervisor.ts` (decisions, no I/O) and `src/migrator/supervise.ts` (the loop), and let
 `migrator_run_tirion` in `migratorWorkflow.ts` call it instead of its own loop. `runTirionSubagent` then
 does exactly one run; its exit-75 loop moves into the supervisor, so one place holds all retries.
@@ -67,5 +87,5 @@ Tests, each failing without its part, with the fake agent and no real waiting:
 
 Keep functions small; the SonarQube gate must stay green. No test code in `src/`. Run `npx tsc --noEmit`
 and only the test files you changed (`npx vitest run <files> --maxWorkers=1`). Docker tests cannot run
-here; say so instead of claiming they pass. Do not change `.github/`, `runs/`, `docs/` or
-`test/fixtures/keep-a-changelog*`. Do not commit or push.
+here; say so instead of claiming they pass. Apart from the CI step above, do not change
+`.github/`, `runs/`, `docs/` or `test/fixtures/keep-a-changelog*`. Do not commit or push.
