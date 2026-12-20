@@ -139,6 +139,7 @@ describe("cost and task text", () => {
     const task = (candidateVersion: string) =>
       renderTask({
         component: "is-number",
+        candidatePackage: "is-number",
         candidateVersion,
         fixSurface: [{ path: "package.json", line: 1, declared: '"is-number": "^6.0.0"', kind: "dependency" }]
       } as never);

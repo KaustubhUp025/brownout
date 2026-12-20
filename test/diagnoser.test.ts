@@ -538,6 +538,7 @@ describe("Diagnoser Module Tests", () => {
     );
     fs.writeFileSync(manifestPath, JSON.stringify(sampleManifest));
 
+    vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ version: "1.66.1" })));
     const result = await runDiagnoserWorkflow({
       canaryPath,
       manifestPath,
@@ -547,9 +548,13 @@ describe("Diagnoser Module Tests", () => {
       provider: mockModel,
       runsDir: path.join(testDir, "runs")
     });
+    vi.unstubAllGlobals();
 
     expect(result.diagnoses.length).toBe(1);
     expect(result.diagnoses[0].component).toBe("playwright");
+    const saved = JSON.parse(fs.readFileSync(result.outFile!, "utf8")).diagnoses[0];
+    expect(saved.candidatePackage).toBe("@playwright/test");
+    expect(saved.markdownSummary).toContain("**Candidate Version**: `1.66.1` of `@playwright/test`");
     expect(result.diagnoses[0].fixSurface.length).toBeGreaterThan(0);
     expect(result.outFile).toContain(".llm.json");
     const written = JSON.parse(fs.readFileSync(result.outFile!, "utf8")).canaryResultPath;

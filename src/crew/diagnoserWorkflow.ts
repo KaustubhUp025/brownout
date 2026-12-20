@@ -16,7 +16,13 @@ import {
 import { CanaryJobComparison, CanaryResult, extractLogExcerpt } from "../canary/canary.js";
 import { assertRepoAllowed } from "../config.js";
 import { matchManifest, ManifestMatch } from "../diagnoser/matchManifest.js";
-import { findFixSurface, FixSurfaceItem, normalizeComponent } from "../diagnoser/fixSurface.js";
+import {
+  candidateLabel,
+  findFixSurface,
+  FixSurfaceItem,
+  FixSurfaceResult,
+  normalizeComponent
+} from "../diagnoser/fixSurface.js";
 import { runLlmFallback, LlmDiagnosis } from "../diagnoser/llmFallback.js";
 import { matchSignatures, SignatureMatch } from "../diagnoser/signatures.js";
 import { GitHubClient, GhCliClient } from "../github/gh.js";
@@ -67,6 +73,8 @@ export interface Diagnosis {
   signatureId?: string;
   sourceUrl?: string;
   fixSurface: FixSurfaceItem[];
+  /** The package `candidateVersion` is a version of. */
+  candidatePackage?: string;
   candidateVersion?: string;
   needsBisect?: boolean;
   /** Set when the job had no log excerpt, so nothing could be diagnosed. */
@@ -380,7 +388,7 @@ export function createDiagnoserTools({
         }
       }
 
-      const fixSurfaceResults: Record<string, { fixSurface: FixSurfaceItem[]; candidateVersion?: string }> = {};
+      const fixSurfaceResults: Record<string, FixSurfaceResult> = {};
 
       for (const diag of intermediateDiagnoses) {
         const key = `${diag.job.workflowName}:::${diag.job.jobName}`;
@@ -432,10 +440,7 @@ export function createDiagnoserTools({
         signatureId?: string;
         needsBisect?: boolean;
       }>;
-      const fixSurfaceResults = (input.fixSurfaceResults ?? {}) as Record<
-        string,
-        { fixSurface: FixSurfaceItem[]; candidateVersion?: string }
-      >;
+      const fixSurfaceResults = (input.fixSurfaceResults ?? {}) as Record<string, FixSurfaceResult>;
       const runsDir = String(input.runsDir || "runs");
 
       ledger.append("write_diagnosis", "started", { repo: canaryResult.repo });
@@ -465,7 +470,10 @@ export function createDiagnoserTools({
         const fixSurfaceLines = fixInfo.fixSurface.map(
           (fsItem) => `- \`${sanitizeTerminalOutput(fsItem.path)}:${sanitizeTerminalOutput(`${fsItem.line}`)}\` (${sanitizeTerminalOutput(fsItem.kind)}): \`${sanitizeTerminalOutput(fsItem.declared)}\``
         );
-        const safeCandidateVersion = fixInfo.candidateVersion ? sanitizeTerminalOutput(fixInfo.candidateVersion) : undefined;
+        const safeCandidate = candidateLabel({
+          candidatePackage: sanitizeTerminalOutput(fixInfo.candidatePackage ?? ""),
+          candidateVersion: sanitizeTerminalOutput(fixInfo.candidateVersion ?? "")
+        });
 
         const rawMarkdownSummary = `### Diagnosis: ${safeWf} / ${safeJob}
 - **Verdict**: Environment Regression (${safeFrom} -> ${safeTo})
@@ -475,7 +483,7 @@ export function createDiagnoserTools({
 ${safeEvidence.map((e) => `  > ${e}`).join("\n")}
 - **Fix Surface**:
 ${fixSurfaceLines.length > 0 ? fixSurfaceLines.join("\n") : "  (None found)"}
-- **Candidate Version**: ${safeCandidateVersion ? `\`${safeCandidateVersion}\`` : "N/A"}${needsHuman ? "\n- **Needs a human**: no log excerpt for this job" : ""}`;
+- **Candidate Version**: ${safeCandidate ?? "N/A"}${needsHuman ? "\n- **Needs a human**: no log excerpt for this job" : ""}`;
         const markdownSummary = sanitizeLines(rawMarkdownSummary);
 
         finalDiagnoses.push({
@@ -491,6 +499,7 @@ ${fixSurfaceLines.length > 0 ? fixSurfaceLines.join("\n") : "  (None found)"}
           signatureId: diag.signatureId,
           sourceUrl: diag.sourceUrl,
           fixSurface: fixInfo.fixSurface,
+          candidatePackage: fixInfo.candidatePackage,
           candidateVersion: fixInfo.candidateVersion,
           needsBisect: diag.needsBisect,
           needsHuman: needsHuman || undefined,

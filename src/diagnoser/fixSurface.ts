@@ -11,7 +11,55 @@ export interface FixSurfaceItem {
 
 export interface FixSurfaceResult {
   fixSurface: FixSurfaceItem[];
+  candidatePackage?: string;
   candidateVersion?: string;
+}
+
+type Candidate = Pick<FixSurfaceResult, "candidatePackage" | "candidateVersion">;
+
+/** The packages that carry Playwright's version number, in the order the candidate is picked. */
+const PLAYWRIGHT_PACKAGES = ["@playwright/test", "playwright", "playwright-core"];
+
+function declaredDependencies(pkgContent: string): Set<string> {
+  try {
+    const pkg = JSON.parse(pkgContent);
+    const sections = [pkg.dependencies, pkg.devDependencies, pkg.peerDependencies, pkg.optionalDependencies];
+    return new Set(sections.flatMap((deps) => Object.keys(deps ?? {})));
+  } catch {
+    // An invalid package.json declares nothing.
+    return new Set();
+  }
+}
+
+async function latestVersion(name: string): Promise<string | undefined> {
+  try {
+    const res = await fetch(`https://registry.npmjs.org/${encodeURIComponent(name)}/latest`, {
+      signal: AbortSignal.timeout(3000)
+    });
+    if (!res.ok) return undefined;
+    const data = (await res.json()) as { version?: string };
+    return typeof data?.version === "string" ? data.version : undefined;
+  } catch {
+    // offline or network failure
+    return undefined;
+  }
+}
+
+/** The latest published version of the component's package, only for a package that `package.json` declares. */
+async function findCandidate(component: string, pkgContent: string): Promise<Candidate> {
+  const declared = declaredDependencies(pkgContent);
+  const names = component === "playwright" ? PLAYWRIGHT_PACKAGES : [component];
+  const candidatePackage = names.find((name) => declared.has(name));
+  if (!candidatePackage) return {};
+  const candidateVersion = await latestVersion(candidatePackage);
+  return candidateVersion ? { candidatePackage, candidateVersion } : {};
+}
+
+/** The "Candidate Version" value of the task and the Markdown summary, if there is a candidate. */
+export function candidateLabel({ candidatePackage, candidateVersion }: Candidate): string | undefined {
+  if (!candidateVersion) return undefined;
+  const version = `\`${candidateVersion}\``;
+  return candidatePackage ? `${version} of \`${candidatePackage}\`` : version;
 }
 
 /** Undefined only when GitHub says the file or folder does not exist; every other error is thrown. */
@@ -102,14 +150,13 @@ export async function findFixSurface(
   }
 
   const rawItems: FixSurfaceItem[] = [];
-  let candidateVersion: string | undefined;
 
   const compLower = validComp;
 
   // Search packages for npm
   const searchPackages: string[] = [];
   if (compLower === "playwright") {
-    searchPackages.push("playwright", "@playwright/test", "@axe-core/playwright");
+    searchPackages.push(...PLAYWRIGHT_PACKAGES, "@axe-core/playwright");
   } else {
     searchPackages.push(validComp, `@types/${validComp}`);
   }
@@ -239,26 +286,9 @@ export async function findFixSurface(
     }
   }
 
-  // 4. Fetch latest published npm package version for candidateVersion
-  const mainPkg = compLower === "playwright" ? "@playwright/test" : validComp;
-  if (items.some((it) => it.kind === "dependency") || compLower === "playwright") {
-    try {
-      const res = await fetch(`https://registry.npmjs.org/${encodeURIComponent(mainPkg)}/latest`, {
-        signal: AbortSignal.timeout(3000)
-      });
-      if (res.ok) {
-        const data = (await res.json()) as { version?: string };
-        if (data && typeof data.version === "string") {
-          candidateVersion = data.version;
-        }
-      }
-    } catch {
-      // offline or network failure
-    }
-  }
-
+  // 4. Fetch the latest published npm version of the package to upgrade
   return {
     fixSurface: items,
-    candidateVersion
+    ...(await findCandidate(validComp, pkgContent ?? "{}"))
   };
 }
