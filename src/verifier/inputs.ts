@@ -2,6 +2,7 @@
 import fs from "node:fs";
 import type { MigrationResult } from "../crew/migratorWorkflow.js";
 import type { GitHubClient, PullRequest } from "../github/gh.js";
+import { isReadyBranch } from "../github/ready.js";
 import { resolveInputFile } from "../util/safePath.js";
 
 export const SHA_PATTERN = /^[0-9a-f]{40}$/;
@@ -57,7 +58,8 @@ export async function readFixPr(gh: GitHubClient, migration: MigrationResult): P
   if (!SHA_PATTERN.test(pr.head.sha)) {
     throw new Error(`Fix PR ${name} has no 40-hex head SHA.`);
   }
-  if (pr.base?.sha !== baseSha) {
+  // A `ready/` branch moves as fixes merge into it; the comparison below still ties the fix to the migration base.
+  if (!isReadyBranch(pr.base?.ref) && pr.base?.sha !== baseSha) {
     throw new Error(`Fix PR ${name} base ${pr.base?.sha} does not match the migration base ${baseSha}.`);
   }
   const comparison = await gh.compareCommits(repo, baseSha, pr.head.sha);

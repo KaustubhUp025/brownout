@@ -59,7 +59,7 @@ export async function readGuardEvidence(options: ReadEvidenceOptions): Promise<G
     migration,
     verification,
     canary,
-    pr: { state: pr.state ?? "unknown", headSha: pr.head.sha, baseSha: pr.base?.sha ?? "" },
+    pr: { state: pr.state ?? "unknown", headSha: pr.head.sha, baseSha: pr.base?.sha ?? "", baseRef: pr.base?.ref },
     diff: { mergeBaseSha: comparison.mergeBaseSha, truncated: comparison.truncated, files },
     basePackageJson: await readRegular(gh, repo, base, "package.json"),
     headPackageJson: await readRegular(gh, repo, head, "package.json"),

@@ -1,6 +1,6 @@
 // Turns the facts into blocks of text and links. Escaping happens only in render.ts.
 import { UNKNOWN_COST_USD } from "../night/cost.js";
-import type { ReportFacts, StageEntry, TargetResult } from "./facts.js";
+import type { FixState, ReportFacts, StageEntry, TargetResult } from "./facts.js";
 
 export interface Link {
   url: unknown;
@@ -150,10 +150,34 @@ function guardResult({ stages }: TargetResult): Block[] {
   ];
 }
 
+function sonarKey(gate: any): Part {
+  if (!gate) return "SonarQube gate not recorded";
+  const label = `SonarQube gate ${value(gate.status)}`;
+  if (!gate.projectKey || !gate.pullRequest) return `${label} (no link recorded)`;
+  const [id, pr] = [gate.projectKey, gate.pullRequest].map((v) => encodeURIComponent(String(v)));
+  return { label, url: `https://sonarcloud.io/dashboard?id=${id}&pullRequest=${pr}` };
+}
+
+/** Armed, merged (as GitHub says now) or not armed and why. */
+function armState(record: Record<string, any>, fix: FixState | undefined): string {
+  if (fix?.merged) return fix.mergeCommit ? `merged (merge commit ${fix.mergeCommit.slice(0, 7)})` : "merged (merge commit not recorded)";
+  if (record.armed !== true) return `not armed: ${value(record.notArmedReason)}`;
+  if (!fix) return "armed";
+  return fix.readError ? "armed (merge state not read from GitHub)" : "armed, not merged yet";
+}
+
+/** The two keys GitHub needs before it merges into `ready/<label>`. */
+function twoKeys({ stages, fix }: TargetResult): Block[] {
+  const record = stages.guard?.data;
+  if (!record) return [];
+  const guard = `brownout/guard ${value(record.verdict).toUpperCase()}`;
+  return [item("Two keys: ", sonarKey(stages.verify?.data?.gate), ", ", guard, ", ", armState(record, fix))];
+}
+
 function targetResult(result: TargetResult): Block[] {
   return [
     block("subheading")(`${result.repo} at ${value(result.baseSha).slice(0, 7)}`),
-    ...[regressions, causes, fixPr, jobResults, guardResult].flatMap((section) => section(result))
+    ...[regressions, causes, fixPr, jobResults, guardResult, twoKeys].flatMap((section) => section(result))
   ];
 }
 

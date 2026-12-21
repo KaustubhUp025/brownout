@@ -19,10 +19,20 @@ export interface StageEntry {
   data?: Record<string, any> | null;
 }
 
+/** What GitHub says about a fix pull request when the report is made. */
+export interface FixState {
+  merged: boolean;
+  mergeCommit?: string;
+  /** Set when GitHub could not be read. */
+  readError?: string;
+}
+
 export interface TargetResult {
   repo: string;
   baseSha: string;
   stages: Partial<Record<StageName, StageEntry>>;
+  /** Absent when GitHub was not asked. */
+  fix?: FixState;
 }
 
 export interface Gap {

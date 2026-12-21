@@ -14,7 +14,11 @@ import {
   WorkflowFile,
   CompareFile,
   CompareResult,
-  IssueComment
+  IssueComment,
+  CommitStatusInput,
+  RepoInfo,
+  Ruleset,
+  RulesetBody
 } from "../../src/github/gh.js";
 
 const execFileAsync = promisify(execFile);
@@ -35,6 +39,15 @@ export class FakeGitHubClient implements GitHubClient {
   public fileModes: Map<string, Map<string, string>> = new Map();
   public comments: Map<number, IssueComment[]> = new Map();
   public viewerLogin = "brownout-bot";
+  public repoInfo: RepoInfo = { fork: true, defaultBranch: "main", allowAutoMerge: false };
+  public rulesets: Map<number, RulesetBody & { id: number }> = new Map();
+  public statuses: Array<{ repo: string; sha: string; status: CommitStatusInput }> = [];
+  /** Pull requests taken out of draft, and those with auto-merge armed, by number. */
+  public readied: number[] = [];
+  public armed: number[] = [];
+  /** Every write asked of this client by the ready branch, setting, ruleset, status and arming calls, in order. */
+  public writes: string[] = [];
+  private rulesetCounter = 0;
   private commentCounter = 0;
 
   private prCounter = 100;
@@ -155,6 +168,7 @@ export class FakeGitHubClient implements GitHubClient {
 
   public async createRef(repo: string, ref: string, sha: string): Promise<GitRef> {
     const cleanRef = ref.startsWith("refs/") ? ref : `refs/heads/${ref}`;
+    this.writes.push(`createRef ${repo} ${cleanRef}`);
     const gitRef: GitRef = {
       ref: cleanRef,
       object: { sha, type: "commit" }
@@ -313,6 +327,61 @@ export class FakeGitHubClient implements GitHubClient {
     const comment = Array.from(this.comments.values()).flat().find((c) => c.id === commentId);
     if (!comment) throw new Error(`HTTP 404: comment ${commentId}`);
     comment.body = body;
+  }
+
+  public async getRepoInfo(): Promise<RepoInfo> {
+    return structuredClone(this.repoInfo);
+  }
+
+  public async setAutoMergeAllowed(repo: string, allowed: boolean): Promise<void> {
+    this.writes.push(`setAutoMergeAllowed ${repo} ${allowed}`);
+    this.repoInfo.allowAutoMerge = allowed;
+  }
+
+  public async listRulesets(): Promise<Ruleset[]> {
+    return Array.from(this.rulesets.values(), ({ id, name }) => ({ id, name }));
+  }
+
+  public async getRuleset(repo: string, id: number): Promise<Ruleset> {
+    const ruleset = this.rulesets.get(id);
+    if (!ruleset) throw new Error(`HTTP 404: ruleset ${id}`);
+    return structuredClone(ruleset);
+  }
+
+  public async createRuleset(repo: string, body: RulesetBody): Promise<Ruleset> {
+    this.writes.push(`createRuleset ${repo} ${body.name}`);
+    const stored = { ...structuredClone(body), id: ++this.rulesetCounter };
+    this.rulesets.set(stored.id, stored);
+    return structuredClone(stored);
+  }
+
+  public async updateRuleset(repo: string, id: number, body: RulesetBody): Promise<Ruleset> {
+    this.writes.push(`updateRuleset ${repo} ${id}`);
+    const stored = { ...structuredClone(body), id };
+    this.rulesets.set(id, stored);
+    return structuredClone(stored);
+  }
+
+  public async createCommitStatus(repo: string, sha: string, status: CommitStatusInput): Promise<void> {
+    this.writes.push(`createCommitStatus ${repo} ${sha} ${status.context} ${status.state}`);
+    this.statuses.push({ repo, sha, status });
+  }
+
+  public async markReadyForReview(repo: string, prNumber: number): Promise<void> {
+    this.writes.push(`markReadyForReview ${repo} ${prNumber}`);
+    const pr = this.prs.get(prNumber);
+    if (!pr) throw new Error(`HTTP 404: ${repo}#${prNumber}`);
+    pr.draft = false;
+    this.readied.push(prNumber);
+  }
+
+  public async enableAutoMerge(repo: string, prNumber: number): Promise<void> {
+    this.writes.push(`enableAutoMerge ${repo} ${prNumber}`);
+    const pr = this.prs.get(prNumber);
+    if (!pr) throw new Error(`HTTP 404: ${repo}#${prNumber}`);
+    if (pr.draft) throw new Error(`GitHub refused: ${repo}#${prNumber} is a draft`);
+    pr.autoMerge = true;
+    this.armed.push(prNumber);
   }
 
   // Helpers for testing

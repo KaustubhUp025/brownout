@@ -191,7 +191,8 @@ async function guard({ gh }: WorkflowDeps, context: StageContext): Promise<Stage
     canaryPath: required(context, "canary"),
     runsDir: context.runsDir
   });
-  return { usable: true, detail: `Merge Guard: ${record.verdict}`, file: outFile };
+  const arming = record.armed ? "armed" : "not armed";
+  return { usable: true, detail: `Merge Guard: ${record.verdict}, ${arming}`, file: outFile };
 }
 
 export function workflowStages(deps: WorkflowDeps): NightStages {

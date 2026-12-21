@@ -12,6 +12,7 @@ import { MigrationResult, resumeMigratorWorkflow, runMigratorWorkflow } from "./
 import { DockerSandboxRunner } from "./sandbox/runner.js";
 import { DockerLockfileRegenerator } from "./boundary/lockfileRules.js";
 import { runPin } from "./crew/pinPr.js";
+import { runReadySetup } from "./crew/readySetup.js";
 import { runRemediation } from "./crew/remediate.js";
 import { resumeScoutWorkflow, runScoutWorkflow, writeScoutResult } from "./crew/scoutWorkflow.js";
 import { GhCliClient } from "./github/gh.js";
@@ -191,6 +192,29 @@ function printPinResult(result: MigrationResult, outFile: string, reused: boolea
   console.log("Next:");
   console.log(`  brownout verify --migration ${file}`);
   console.log(`  brownout guard --verification <verification file> --migration ${file} --canary <canary file>`);
+}
+
+/** Every value of an option that may be given more than once. */
+function repeatedOption(args: string[], key: string): string[] {
+  return args.flatMap((arg, i) => (arg === `--${key}` && args[i + 1] && !args[i + 1].startsWith("--") ? [args[i + 1]] : []));
+}
+
+async function runReadySetupCommand(options: Record<string, string>, require: string[], gh: GhCliClient, runsDir: string) {
+  const { repo, to } = options;
+  if (!repo || !to) {
+    console.error("Error: --repo <owner/name> and --to <label> are required for ready-setup command.");
+    process.exit(1);
+  }
+  try {
+    const result = await runReadySetup({ repo, to, require, gh, runsDir });
+    const changes = result.changes.length > 0 ? result.changes : ["nothing: already set up"];
+    for (const change of changes) console.log(`Changed: ${sanitizeTerminalOutput(change)}`);
+    console.log(`Rules: ${result.rulesUrl}`);
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.error(`Ready-setup failed: ${sanitizeTerminalOutput(msg)}`);
+    process.exit(1);
+  }
 }
 
 function printVerification({ result, outFile }: VerifierOutcome) {
@@ -446,6 +470,8 @@ export async function main() {
       console.error(`Pin failed: ${sanitizeTerminalOutput(msg)}`);
       process.exit(1);
     }
+  } else if (command === "ready-setup") {
+    await runReadySetupCommand(options, repeatedOption(args, "require"), gh, runsDir);
   } else if (command === "verify") {
     const migrationPath = options.migration;
     if (!migrationPath) {
@@ -528,7 +554,7 @@ export async function main() {
   } else if (command === "night") {
     await runNightCommand(options, { gh, store, runsDir });
   } else if (command === "report") {
-    await runReportCommand(options, runsDir);
+    await runReportCommand(options, runsDir, gh);
   } else {
     console.log("Usage:");
     console.log("  brownout scout --repo <owner/name> [--ref main] [--manifest <file>]");
@@ -536,6 +562,7 @@ export async function main() {
     console.log("  brownout diagnose --canary <path-to-canary-result.json> [--method auto|llm]");
     console.log(`  brownout migrate --diagnosis <file> [--tirion-timeout ${RUN_LIMIT_SECS}] [--max-attempts ${DEFAULT_MAX_ATTEMPTS}] [--fresh]`);
     console.log("  brownout pin --canary <path-to-canary-result.json> [--image <label>]");
+    console.log("  brownout ready-setup --repo <owner/name> --to <label> [--require <context>]...");
     console.log("  brownout verify --migration <file> [--from <label>] [--poll-seconds 30] [--timeout-minutes 90] [--gate-timeout-minutes 20]");
     console.log("  brownout remediate --verification <file> --migration <file>");
     console.log("  brownout guard --verification <file> --migration <file> --canary <file> [--comment]");

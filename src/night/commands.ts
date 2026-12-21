@@ -39,8 +39,8 @@ export function nightSettings(options: Record<string, string>): NightSettings {
   };
 }
 
-async function publish(runsDir: string, nightId: string, slack: boolean): Promise<void> {
-  const report = await createReport({ nightId, runsDir, slack });
+async function publish(runsDir: string, nightId: string, slack: boolean, gh?: GitHubClient): Promise<void> {
+  const report = await createReport({ nightId, runsDir, slack, gh });
   console.log(hideLocalPaths(`Report written to ${report.markdownFile} and ${report.htmlFile}`));
   if (report.posted === false) console.error("The Slack post failed; the report says why.");
 }
@@ -79,7 +79,7 @@ export async function runNightCommand(
       // A stage may still be waiting, so end the process here.
       process.exit(130);
     }
-    await publish(runsDir, result.nightId, "slack" in options);
+    await publish(runsDir, result.nightId, "slack" in options, gh);
   } catch (err: unknown) {
     reportError("Night", err);
   } finally {
@@ -88,14 +88,14 @@ export async function runNightCommand(
   }
 }
 
-export async function runReportCommand(options: Record<string, string>, runsDir: string): Promise<void> {
+export async function runReportCommand(options: Record<string, string>, runsDir: string, gh?: GitHubClient): Promise<void> {
   if (!options.night) {
     console.error("Error: --night <id> is required for report command.");
     process.exitCode = 1;
     return;
   }
   try {
-    await publish(runsDir, options.night, "slack" in options);
+    await publish(runsDir, options.night, "slack" in options, gh);
   } catch (err: unknown) {
     reportError("Report", err);
   }

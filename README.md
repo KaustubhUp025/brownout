@@ -25,12 +25,15 @@ Build first, then run `node dist/cli.js <command>`. Run it without a command for
 | `diagnose --canary <file>` | Names the cause of each regression, with log lines as evidence |
 | `migrate --diagnosis <file>` | Has Tirion write a fix in a Docker sandbox and opens a draft pull request |
 | `pin --canary <file> [--image <label>]` | Opens a pin-only draft pull request and writes a migration file for it, so the Guard can judge a pin; no agent, no Docker |
+| `ready-setup --repo <owner/name> --to <label> [--require <context>]...` | On a fork: creates `ready/<label>`, allows auto-merge and keeps the `brownout-ready` ruleset (needs `brownout/guard` and `SonarCloud Code Analysis`); safe to run again |
 | `verify --migration <file>` | Runs the fix on both images and reads the SonarQube gate |
 | `remediate --verification <file> --migration <file>` | After a red SonarQube gate, has Tirion fix the listed issues once, as one new commit on the fix branch; needs Docker and `BROWNOUT_ANTHROPIC_KEY`; run `verify` again afterwards |
 | `guard --verification <file> --migration <file> --canary <file>` | Decides pass, review or block by fixed rules; it never merges |
 | `night [--hours 7] [--max-usd 1.00]` | Runs all stages until a deadline and continues after a crash |
 | `report --night <id>` | Writes the Markdown and HTML report of a night |
 | `resume --run <runId>` | Resumes one interrupted workflow |
+
+GitHub merges a fix into `ready/<label>` only after both `brownout/guard` and SonarQube pass; Brownout can only arm, and `main` is merged by people.
 
 Targets are listed in `brownout.config.json`. The commands need a signed-in `gh`. In addition:
 

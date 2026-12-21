@@ -92,6 +92,17 @@ describe("brownout pin", () => {
     expect(pr.body).toMatch(/Do not merge/);
   });
 
+  it("opens the PR against ready/<to> when that branch exists, and against the default branch otherwise", async () => {
+    const plain = scenario();
+    const first = await runPin({ canaryPath, gh: plain, runsDir });
+    expect(plain.prs.get(first.result.prNumber)!.base!.ref).toBe("main");
+
+    const withReady = scenario();
+    await withReady.createRef(REPO, "ready/ubuntu-26.04", BASE_SHA);
+    const second = await runPin({ canaryPath, gh: withReady, runsDir: path.join(dir, "runs2") });
+    expect(withReady.prs.get(second.result.prNumber)!.base!.ref).toBe("ready/ubuntu-26.04");
+  });
+
   it("reuses the branch and PR on a second run and writes the same file", async () => {
     const gh = scenario();
     const first = await runPin({ canaryPath, gh, runsDir });

@@ -6,6 +6,7 @@ import type { CanaryResult } from "../canary/canary.js";
 import { rewriteRunsOn } from "../canary/rewriteRunsOn.js";
 import { assertRepoAllowed } from "../config.js";
 import type { GitHubClient } from "../github/gh.js";
+import { fixPrBase } from "../github/ready.js";
 import { Ledger } from "../store/ledger.js";
 import { REPO_PATTERN, SHA_PATTERN, assertImageLabel, readJsonFile } from "../verifier/inputs.js";
 import type { MigrationResult } from "./migratorWorkflow.js";
@@ -130,7 +131,8 @@ export async function runPin(options: PinOptions): Promise<PinOutcome> {
         `It only pins runs-on to ${label}. Do not merge it.`
     }
   ];
-  const prs = await openLanePrs({ gh, ledger, repo, baseRef: await gh.getDefaultBranch(repo), specs: prSpecs });
+  const prBase = await fixPrBase(gh, repo, input.to, await gh.getDefaultBranch(repo));
+  const prs = await openLanePrs({ gh, ledger, repo, baseRef: prBase, specs: prSpecs });
 
   const result = describeResult(input, branch, prs[LANE], changedFiles);
   const outFile = writeMigrationFile(runsDir, result);

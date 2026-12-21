@@ -148,6 +148,25 @@ describe("Migrator Module Tests", () => {
     }
   }, 30000);
 
+  it.each([
+    ["ready/ubuntu-26.04", true],
+    ["main", false]
+  ])("opens the fix PR against %s when the ready branch exists: %s", async (expectedBase, ready) => {
+    const m = await setupMigration("ready-base", REAL_FIX_SURFACE);
+    process.env.FAKE_TIRION_MODE = "normal";
+
+    try {
+      if (ready) await m.gh.createRef(m.remoteUrl, "ready/ubuntu-26.04", await m.gh.resolveRef(m.remoteUrl, "main"));
+      const outcome = await runMigratorWorkflow(m.options);
+
+      expect(outcome.result?.outcome).toBe("done");
+      expect(m.gh.prs.get(outcome.result!.prNumber)?.base?.ref).toBe(expectedBase);
+    } finally {
+      delete process.env.FAKE_TIRION_MODE;
+      fs.rmSync(m.tmpDir, { recursive: true, force: true });
+    }
+  }, 30000);
+
   it("an agent workflow edit gives needs-human, names the file and pushes nothing", async () => {
     const m = await setupMigration("workflow-edit", REAL_FIX_SURFACE);
     process.env.FAKE_TIRION_MODE = "forbidden-run-step";

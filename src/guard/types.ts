@@ -20,7 +20,7 @@ export interface GuardEvidence {
   verification: VerificationResult;
   canary: CanaryResult;
   /** The fix PR as GitHub reports it now. */
-  pr: { state: string; headSha: string; baseSha: string };
+  pr: { state: string; headSha: string; baseSha: string; baseRef?: string };
   /** The real diff between the base and the verified fix SHA. */
   diff: { mergeBaseSha: string; truncated: boolean; files: DiffFile[] };
   basePackageJson: string | null;

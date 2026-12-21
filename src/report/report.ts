@@ -1,10 +1,12 @@
 // `brownout report`: writes the Markdown and HTML report of a night and can post a summary to Slack.
 import fs from "node:fs";
 import path from "node:path";
+import type { GitHubClient } from "../github/gh.js";
 import { NightJournal, findNightLedger, readLedgerFile } from "../night/journal.js";
 import { WEBHOOK_ENV } from "../util/redact.js";
 import { attentionLine, buildDocument, verdictOf, type Part } from "./document.js";
 import { ReportFacts, collectFacts } from "./facts.js";
+import { readFixStates } from "./fixState.js";
 import { renderHtml, renderMarkdown, slackLine } from "./render.js";
 
 const POST_TIMEOUT_MS = 10_000;
@@ -15,6 +17,8 @@ export interface ReportOptions {
   slack?: boolean;
   fetchFn?: typeof fetch;
   now?: () => number;
+  /** Reads from GitHub whether a fix was merged; without it the report says the merge state was not read. */
+  gh?: GitHubClient;
 }
 
 export interface Report {
@@ -25,8 +29,9 @@ export interface Report {
   posted?: boolean;
 }
 
-function writeReport(ledgerFile: string, nightId: string): Report {
+async function writeReport(ledgerFile: string, nightId: string, gh?: GitHubClient): Promise<Report> {
   const facts = collectFacts(nightId, readLedgerFile(ledgerFile), path.dirname(ledgerFile));
+  if (gh) await readFixStates(facts.results, gh);
   const blocks = buildDocument(facts);
   const base = path.join(path.dirname(ledgerFile), `report-${nightId}`);
   fs.writeFileSync(`${base}.md`, renderMarkdown(blocks), "utf8");
@@ -76,9 +81,9 @@ async function postSummary(summary: string, fetchFn: typeof fetch): Promise<stri
 }
 
 export async function createReport(options: ReportOptions): Promise<Report> {
-  const { nightId, runsDir, fetchFn = fetch, now = () => Date.now() } = options;
+  const { nightId, runsDir, gh, fetchFn = fetch, now = () => Date.now() } = options;
   const ledgerFile = findNightLedger(runsDir, nightId);
-  const report = writeReport(ledgerFile, nightId);
+  const report = await writeReport(ledgerFile, nightId, gh);
   if (!options.slack) return report;
 
   const failure = await postSummary(slackSummary(report.facts), fetchFn);
@@ -86,5 +91,5 @@ export async function createReport(options: ReportOptions): Promise<Report> {
   journal.endPartialLine();
   journal.append(failure ? "slack.failed" : "slack.posted", failure ? { reason: failure } : {});
   // A failed post is part of what went wrong, so the files are written again.
-  return { ...(failure ? writeReport(ledgerFile, nightId) : report), posted: !failure };
+  return { ...(failure ? await writeReport(ledgerFile, nightId, gh) : report), posted: !failure };
 }

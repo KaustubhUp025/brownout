@@ -5,6 +5,7 @@ import { classifyChangedPaths, isTestFilePath } from "../boundary/pathRules.js";
 import { evaluateTestRules } from "../boundary/testRules.js";
 import { ChangeSet } from "../boundary/types.js";
 import { JobExecutionResult } from "../canary/canary.js";
+import { isReadyBranch } from "../github/ready.js";
 import { DiffFile, GuardCheck, GuardDecision, GuardEvidence } from "./types.js";
 
 export const MAX_CHANGED_FILES = 10;
@@ -63,7 +64,8 @@ function checkConsistency({ migration, verification, canary, pr, diff }: GuardEv
   same("repo (migration, canary)", migration.repo, canary.repo);
   same("base SHA (migration, verification)", migration.baseSha, verification.baseSha);
   same("base SHA (migration, canary)", migration.baseSha, canary.baseSha);
-  same("base SHA (migration, fix PR)", migration.baseSha, pr.baseSha);
+  // A `ready/` branch moves as fixes merge into it; the merge base below still ties the fix to the migration base.
+  if (!isReadyBranch(pr.baseRef)) same("base SHA (migration, fix PR)", migration.baseSha, pr.baseSha);
   same("base SHA (migration, merge base)", migration.baseSha, diff.mergeBaseSha);
   same("PR number (migration, verification)", migration.prNumber, verification.prNumber);
   same("new image (migration, verification)", migration.to, verification.to);

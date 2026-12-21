@@ -71,6 +71,44 @@ export interface PullRequest {
   state?: string;
   title?: string;
   body?: string;
+  /** GraphQL id, needed to mark a draft ready and to arm auto-merge. */
+  nodeId?: string;
+  /** True once GitHub has merged it. */
+  merged?: boolean;
+  mergeCommitSha?: string;
+  /** True when auto-merge is armed on it. */
+  autoMerge?: boolean;
+}
+
+export interface RepoInfo {
+  fork: boolean;
+  defaultBranch: string;
+  allowAutoMerge: boolean;
+}
+
+export interface RulesetRule {
+  type: string;
+  parameters?: Record<string, unknown>;
+}
+
+/** The parts of a repository ruleset that Brownout sets. */
+export interface RulesetBody {
+  name: string;
+  target: string;
+  enforcement: string;
+  conditions: { ref_name: { include: string[]; exclude: string[] } };
+  bypass_actors: unknown[];
+  rules: RulesetRule[];
+}
+
+/** A ruleset as GitHub returns it; a list entry has the id and name only. */
+export type Ruleset = { id: number; name: string } & Partial<RulesetBody>;
+
+export interface CommitStatusInput {
+  state: "success" | "failure";
+  context: string;
+  description: string;
+  targetUrl: string;
 }
 
 export interface CompareFile {
@@ -150,6 +188,18 @@ export interface GitHubClient {
   listIssueComments(repo: string, issueNumber: number): Promise<IssueComment[]>;
   createIssueComment(repo: string, issueNumber: number, body: string): Promise<void>;
   updateIssueComment(repo: string, commentId: number, body: string): Promise<void>;
+  getRepoInfo(repo: string): Promise<RepoInfo>;
+  setAutoMergeAllowed(repo: string, allowed: boolean): Promise<void>;
+  /** Ids and names only; read one with getRuleset. */
+  listRulesets(repo: string): Promise<Ruleset[]>;
+  getRuleset(repo: string, id: number): Promise<Ruleset>;
+  createRuleset(repo: string, body: RulesetBody): Promise<Ruleset>;
+  updateRuleset(repo: string, id: number, body: RulesetBody): Promise<Ruleset>;
+  createCommitStatus(repo: string, sha: string, status: CommitStatusInput): Promise<void>;
+  /** Takes a draft pull request out of draft. */
+  markReadyForReview(repo: string, prNumber: number): Promise<void>;
+  /** Arms GitHub's auto-merge (squash). GitHub merges when its own rules are met; this never merges. */
+  enableAutoMerge(repo: string, prNumber: number): Promise<void>;
 }
 
 export function isNotFound(err: unknown): boolean {
@@ -482,7 +532,11 @@ export class GhCliClient implements GitHubClient {
       head: { sha: res.head.sha, ref: res.head.ref, repo: res.head.repo?.full_name },
       base: { ref: res.base.ref, sha: res.base.sha },
       title: res.title,
-      body: res.body
+      body: res.body,
+      nodeId: typeof res.node_id === "string" ? res.node_id : undefined,
+      merged: res.merged === true,
+      mergeCommitSha: typeof res.merge_commit_sha === "string" ? res.merge_commit_sha : undefined,
+      autoMerge: Boolean(res.auto_merge)
     };
   }
 
@@ -542,5 +596,68 @@ export class GhCliClient implements GitHubClient {
 
   public async updateIssueComment(repo: string, commentId: number, body: string): Promise<void> {
     await this.api(`repos/${repo}/issues/comments/${commentId}`, undefined, { body }, "PATCH");
+  }
+
+  public async getRepoInfo(repo: string): Promise<RepoInfo> {
+    const res = await this.api<{ fork?: unknown; default_branch?: unknown; allow_auto_merge?: unknown }>(`repos/${repo}`);
+    if (typeof res?.default_branch !== "string" || !res.default_branch) {
+      throw new Error(`GitHub returned no default branch for ${repo}`);
+    }
+    return { fork: res.fork === true, defaultBranch: res.default_branch, allowAutoMerge: res.allow_auto_merge === true };
+  }
+
+  public async setAutoMergeAllowed(repo: string, allowed: boolean): Promise<void> {
+    await this.api(`repos/${repo}`, undefined, { allow_auto_merge: allowed }, "PATCH");
+  }
+
+  public async listRulesets(repo: string): Promise<Ruleset[]> {
+    const rulesets = await this.listAll<Ruleset>(`repos/${repo}/rulesets?includes_parents=false`);
+    return rulesets.map((r) => ({ id: r.id, name: r.name }));
+  }
+
+  public async getRuleset(repo: string, id: number): Promise<Ruleset> {
+    return this.api<Ruleset>(`repos/${repo}/rulesets/${id}`);
+  }
+
+  public async createRuleset(repo: string, body: RulesetBody): Promise<Ruleset> {
+    return this.api<Ruleset>(`repos/${repo}/rulesets`, undefined, body, "POST");
+  }
+
+  public async updateRuleset(repo: string, id: number, body: RulesetBody): Promise<Ruleset> {
+    return this.api<Ruleset>(`repos/${repo}/rulesets/${id}`, undefined, body, "PUT");
+  }
+
+  public async createCommitStatus(repo: string, sha: string, status: CommitStatusInput): Promise<void> {
+    await this.api(`repos/${repo}/statuses/${sha}`, undefined, {
+      state: status.state,
+      context: status.context,
+      description: status.description,
+      target_url: status.targetUrl
+    });
+  }
+
+  public async markReadyForReview(repo: string, prNumber: number): Promise<void> {
+    const mutation = "mutation($id: ID!) { markPullRequestReadyForReview(input: { pullRequestId: $id }) { pullRequest { id } } }";
+    await this.graphql(mutation, { id: await this.nodeId(repo, prNumber) });
+  }
+
+  public async enableAutoMerge(repo: string, prNumber: number): Promise<void> {
+    const mutation =
+      "mutation($id: ID!) { enablePullRequestAutoMerge(input: { pullRequestId: $id, mergeMethod: SQUASH }) { pullRequest { id } } }";
+    await this.graphql(mutation, { id: await this.nodeId(repo, prNumber) });
+  }
+
+  private async nodeId(repo: string, prNumber: number): Promise<string> {
+    const { nodeId } = await this.getPullRequest(repo, prNumber);
+    if (!nodeId) throw new Error(`GitHub returned no node id for ${repo}#${prNumber}`);
+    return nodeId;
+  }
+
+  /** GraphQL answers 200 with an `errors` list when it refuses. */
+  private async graphql(query: string, variables: Record<string, unknown>): Promise<void> {
+    const res = await this.api<{ errors?: Array<{ message?: string }> }>("graphql", undefined, { query, variables });
+    if (res?.errors?.length) {
+      throw new Error(`GitHub GraphQL refused: ${res.errors.map((e) => e.message).join("; ")}`);
+    }
   }
 }

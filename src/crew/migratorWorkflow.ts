@@ -14,6 +14,7 @@ import {
   toolStep
 } from "@future-agi/omega-core";
 import { assertRepoAllowed } from "../config.js";
+import { fixPrBase } from "../github/ready.js";
 import { Diagnosis } from "./diagnoserWorkflow.js";
 import { GitHubClient, GhCliClient } from "../github/gh.js";
 import { checkBoundary, BoundaryResult, ChangeSet } from "../boundary/index.js";
@@ -800,7 +801,8 @@ ${sanitizeTerminalOutput(summaryText)}
 ---
 *Note: The Verifier will run both runner images (${diagnosis.workflow ?? "CI"}). Merge only after the SonarQube gate and the Brownout Merge Guard pass.*`);
 
-      const newPr = await gh.createDraftPr(repo, title, body, branchName, baseRef);
+      const prBase = await fixPrBase(gh, repo, to, baseRef);
+      const newPr = await gh.createDraftPr(repo, title, body, branchName, prBase);
 
       ledger.append("open_pr", "completed", {
         prNumber: newPr.number,
