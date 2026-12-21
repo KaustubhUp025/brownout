@@ -198,8 +198,11 @@ export interface GitHubClient {
   createCommitStatus(repo: string, sha: string, status: CommitStatusInput): Promise<void>;
   /** Takes a draft pull request out of draft. */
   markReadyForReview(repo: string, prNumber: number): Promise<void>;
-  /** Arms GitHub's auto-merge (squash). GitHub merges when its own rules are met; this never merges. */
-  enableAutoMerge(repo: string, prNumber: number): Promise<void>;
+  /**
+   * Arms GitHub's auto-merge (squash). GitHub merges when its own rules are met; this never merges.
+   * GitHub refuses it if the PR head is not `expectedHeadOid`, the SHA that was verified.
+   */
+  enableAutoMerge(repo: string, prNumber: number, expectedHeadOid: string): Promise<void>;
 }
 
 export function isNotFound(err: unknown): boolean {
@@ -641,10 +644,10 @@ export class GhCliClient implements GitHubClient {
     await this.graphql(mutation, { id: await this.nodeId(repo, prNumber) });
   }
 
-  public async enableAutoMerge(repo: string, prNumber: number): Promise<void> {
+  public async enableAutoMerge(repo: string, prNumber: number, expectedHeadOid: string): Promise<void> {
     const mutation =
-      "mutation($id: ID!) { enablePullRequestAutoMerge(input: { pullRequestId: $id, mergeMethod: SQUASH }) { pullRequest { id } } }";
-    await this.graphql(mutation, { id: await this.nodeId(repo, prNumber) });
+      "mutation($id: ID!, $oid: GitObjectID!) { enablePullRequestAutoMerge(input: { pullRequestId: $id, mergeMethod: SQUASH, expectedHeadOid: $oid }) { pullRequest { id } } }";
+    await this.graphql(mutation, { id: await this.nodeId(repo, prNumber), oid: expectedHeadOid });
   }
 
   private async nodeId(repo: string, prNumber: number): Promise<string> {

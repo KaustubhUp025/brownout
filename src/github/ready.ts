@@ -5,6 +5,8 @@ export const READY_PREFIX = "ready/";
 export const READY_RULESET = "brownout-ready";
 export const GUARD_CONTEXT = "brownout/guard";
 export const SONAR_CONTEXT = "SonarCloud Code Analysis";
+/** The SonarQube Cloud GitHub App, read from a real check run; pinning it keeps any other actor from satisfying the check. */
+export const SONAR_INTEGRATION_ID = 12526;
 
 export const readyBranchName = (label: string) => `${READY_PREFIX}${label}`;
 

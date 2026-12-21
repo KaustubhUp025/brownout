@@ -2,7 +2,7 @@
 // It creates `ready/<label>`, allows auto-merge and keeps one ruleset on `ready/*` that needs the Guard and SonarQube.
 import { assertRepoAllowed } from "../config.js";
 import type { GitHubClient, RepoInfo, Ruleset, RulesetBody } from "../github/gh.js";
-import { GUARD_CONTEXT, READY_PREFIX, READY_RULESET, SONAR_CONTEXT, readyBranchName } from "../github/ready.js";
+import { GUARD_CONTEXT, READY_PREFIX, READY_RULESET, SONAR_CONTEXT, SONAR_INTEGRATION_ID, readyBranchName } from "../github/ready.js";
 import { Ledger } from "../store/ledger.js";
 import { REPO_PATTERN, assertImageLabel } from "../verifier/inputs.js";
 
@@ -60,7 +60,10 @@ export function buildRuleset(contexts: string[]): RulesetBody {
         type: "required_status_checks",
         parameters: {
           strict_required_status_checks_policy: false,
-          required_status_checks: contexts.map((context) => ({ context }))
+          // Only the SonarQube check is pinned to its app. The Guard status is posted with the user's token, not an app.
+          required_status_checks: contexts.map((context) =>
+            context === SONAR_CONTEXT ? { context, integration_id: SONAR_INTEGRATION_ID } : { context }
+          )
         }
       }
     ]
@@ -75,22 +78,28 @@ const PULL_REQUEST_KEYS = [
   "required_review_thread_resolution"
 ];
 
+/** Orders strings with `undefined` last, as the default sort does. */
+function compareOptionalStrings(a: string | undefined, b: string | undefined): number {
+  if (a === undefined || b === undefined) return a === b ? 0 : a === undefined ? 1 : -1;
+  return a.localeCompare(b);
+}
+
 /** Only what Brownout sets, so that fields GitHub adds do not make a ruleset look changed. */
 function signature(ruleset: Partial<RulesetBody>): string {
   const rules = ruleset.rules ?? [];
   const parametersOf = (type: string) => rules.find((r) => r.type === type)?.parameters ?? {};
-  const checks = (parametersOf("required_status_checks").required_status_checks ?? []) as Array<{ context?: string }>;
+  const checks = (parametersOf("required_status_checks").required_status_checks ?? []) as Array<{ context?: string; integration_id?: number }>;
   const pullRequest = parametersOf("pull_request");
   return JSON.stringify({
     target: ruleset.target,
     enforcement: ruleset.enforcement,
-    include: [...(ruleset.conditions?.ref_name?.include ?? [])].sort(),
-    exclude: [...(ruleset.conditions?.ref_name?.exclude ?? [])].sort(),
+    include: [...(ruleset.conditions?.ref_name?.include ?? [])].sort((a, b) => a.localeCompare(b)),
+    exclude: [...(ruleset.conditions?.ref_name?.exclude ?? [])].sort((a, b) => a.localeCompare(b)),
     bypass: ruleset.bypass_actors?.length,
-    types: rules.map((r) => r.type).sort(),
+    types: rules.map((r) => r.type).sort((a, b) => a.localeCompare(b)),
     pullRequest: PULL_REQUEST_KEYS.map((key) => pullRequest[key]),
     strict: parametersOf("required_status_checks").strict_required_status_checks_policy,
-    contexts: checks.map((c) => c.context).sort()
+    contexts: checks.map((c) => `${c.context}\u0000${c.integration_id ?? ""}`).sort(compareOptionalStrings)
   });
 }
 

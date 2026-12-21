@@ -81,6 +81,7 @@ describe("the Guard on a pass", () => {
     ]);
     expect(gh.readied).toEqual([FIX_PR]);
     expect(gh.armed).toEqual([FIX_PR]);
+    expect(gh.armedHeads).toEqual([FIX_SHA]);
     expect(gh.writes.indexOf(`markReadyForReview ${REPO} ${FIX_PR}`)).toBeLessThan(
       gh.writes.indexOf(`enableAutoMerge ${REPO} ${FIX_PR}`)
     );

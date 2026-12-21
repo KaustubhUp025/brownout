@@ -35,7 +35,7 @@ describe("brownout ready-setup", () => {
       conditions: { ref_name: { include: ["refs/heads/ready/*"] } }
     });
     const checks = ruleset.rules.find((r) => r.type === "required_status_checks")!.parameters!.required_status_checks;
-    expect(checks).toEqual([{ context: "brownout/guard" }, { context: "SonarCloud Code Analysis" }]);
+    expect(checks).toEqual([{ context: "brownout/guard" }, { context: "SonarCloud Code Analysis", integration_id: 12526 }]);
 
     const writes = gh.writes.length;
     const second = await runReadySetup({ repo: REPO, to: "ubuntu-26.04", gh, runsDir });
@@ -67,6 +67,32 @@ describe("brownout ready-setup", () => {
     const writes = gh.writes.length;
     expect((await runReadySetup(custom)).changes).toEqual([]);
     expect(gh.writes).toHaveLength(writes);
+  });
+
+  it("updates an old ruleset without the SonarQube pin once, then changes nothing", async () => {
+    const gh = new FakeGitHubClient({}, BASE_SHA);
+    await runReadySetup({ repo: REPO, to: "ubuntu-26.04", gh, runsDir });
+    const rule = gh.rulesets.get(1)!.rules.find((r) => r.type === "required_status_checks")!;
+    rule.parameters = {
+      ...rule.parameters,
+      required_status_checks: [{ context: "brownout/guard" }, { context: "SonarCloud Code Analysis" }]
+    };
+
+    const updated = await runReadySetup({ repo: REPO, to: "ubuntu-26.04", gh, runsDir });
+    expect(updated.changes).toHaveLength(1);
+    const checks = gh.rulesets.get(1)!.rules.find((r) => r.type === "required_status_checks")!.parameters!.required_status_checks;
+    expect(checks).toEqual([{ context: "brownout/guard" }, { context: "SonarCloud Code Analysis", integration_id: 12526 }]);
+
+    const writes = gh.writes.length;
+    expect((await runReadySetup({ repo: REPO, to: "ubuntu-26.04", gh, runsDir })).changes).toEqual([]);
+    expect(gh.writes).toHaveLength(writes);
+  });
+
+  it("pins no integration on a --require context unless it is the SonarQube one", async () => {
+    const gh = new FakeGitHubClient({}, BASE_SHA);
+    await runReadySetup({ repo: REPO, to: "ubuntu-26.04", require: ["other/check", "SonarCloud Code Analysis"], gh, runsDir });
+    const checks = gh.rulesets.get(1)!.rules.find((r) => r.type === "required_status_checks")!.parameters!.required_status_checks;
+    expect(checks).toEqual([{ context: "other/check" }, { context: "SonarCloud Code Analysis", integration_id: 12526 }]);
   });
 
   it("refuses a non-fork and a repo outside the allowlist without a write", async () => {
@@ -113,5 +139,6 @@ describe("the Guard's status and arming", () => {
     expect((await armIfPassed(gh, { ...record("pass"), prNumber: ready.number })).armed).toBe(true);
     expect(gh.readied).toEqual([ready.number]);
     expect(gh.armed).toEqual([ready.number]);
+    expect(gh.armedHeads).toEqual(["b".repeat(40)]);
   });
 });

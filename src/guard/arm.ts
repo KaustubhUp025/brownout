@@ -54,7 +54,7 @@ export async function armIfPassed(gh: GitHubClient, record: GuardRecord): Promis
     if (pr.state !== "open") return { armed: false, reason: `the PR is ${pr.state}, not open` };
     if (pr.head.sha !== record.fixSha) return { armed: false, reason: "the PR head moved after the verification" };
     if (pr.draft) await gh.markReadyForReview(record.repo, record.prNumber);
-    await gh.enableAutoMerge(record.repo, record.prNumber);
+    await gh.enableAutoMerge(record.repo, record.prNumber, record.fixSha);
     return { armed: true };
   } catch (err: unknown) {
     return { armed: false, reason: `arming failed: ${reasonOf(err)}` };
