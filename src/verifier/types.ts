@@ -1,5 +1,5 @@
 import type { JobExecutionResult } from "../canary/canary.js";
-import type { GateResult } from "./sonar.js";
+import type { FailedCondition, GateResult, SonarIssue } from "./sonar.js";
 
 export type ImageLane = "old" | "new";
 
@@ -32,6 +32,10 @@ export interface VerificationResult {
   runs: Record<ImageLane, VerificationRun[]>;
   jobs: Record<ImageLane, JobExecutionResult[]>;
   gate: GateResult;
+  /** Set when the gate is not OK: the open issues and failed conditions, as read from SonarQube. */
+  sonarIssues?: SonarIssue[];
+  failedConditions?: FailedCondition[];
+  sonarReadError?: string;
   startedAt: string;
   completedAt: string;
 }

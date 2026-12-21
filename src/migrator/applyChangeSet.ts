@@ -18,6 +18,8 @@ export interface ApplyChangeSetOptions {
   tirionSessionId?: string;
   tier?: "auto" | "human-review";
   tierReasons?: string[];
+  /** First line of the commit message; by default the one of the fix. */
+  subject?: string;
   ledger?: Ledger;
 }
 
@@ -96,7 +98,8 @@ export async function applyChangeSet(
   await runGit(["add", "--", ...uniqueApplied], cleanDirGit);
 
   const reasonsText = tierReasons.length > 0 ? `\nTier-reasons: ${tierReasons.join(", ")}` : "";
-  const commitMsg = `[brownout] fix ${component} for ${to} @ ${sha7}\n\nTier: ${tier}${reasonsText}\nGenerated-by: Tirion ${tirionVersion} (session ${tirionSessionId})\nBrownout-run: ${runKey}`;
+  const subject = options.subject ?? `[brownout] fix ${component} for ${to} @ ${sha7}`;
+  const commitMsg = `${subject}\n\nTier: ${tier}${reasonsText}\nGenerated-by: Tirion ${tirionVersion} (session ${tirionSessionId})\nBrownout-run: ${runKey}`;
 
   try {
     await runGit(

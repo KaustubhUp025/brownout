@@ -133,7 +133,7 @@ async function main() {
     if (fs.existsSync(pkgPath)) {
       const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf8"));
       if (pkg.devDependencies && pkg.devDependencies["@playwright/test"]) {
-        pkg.devDependencies["@playwright/test"] = "^1.61.0";
+        pkg.devDependencies["@playwright/test"] = mode === "remediate" ? "^1.62.0" : "^1.61.0";
       } else if (pkg.dependencies && pkg.dependencies["playwright"]) {
         pkg.dependencies["playwright"] = "^1.61.0";
       } else {

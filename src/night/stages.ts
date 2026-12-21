@@ -7,7 +7,9 @@ import { Diagnosis, DiagnosisFile, runDiagnoserWorkflow } from "../crew/diagnose
 import { MigrationResult, resumeMigratorWorkflow, runMigratorWorkflow } from "../crew/migratorWorkflow.js";
 import { assertRunSucceeded } from "../crew/omegaRunner.js";
 import { runScoutWorkflow } from "../crew/scoutWorkflow.js";
-import { VerifierSettings, runVerifierWorkflow } from "../crew/verifierWorkflow.js";
+import { runRemediation } from "../crew/remediate.js";
+import { VerifierOutcome, VerifierSettings, runVerifierWorkflow } from "../crew/verifierWorkflow.js";
+import { Ledger } from "../store/ledger.js";
 import type { GitHubClient } from "../github/gh.js";
 import { runGuard } from "../guard/run.js";
 import type { SandboxRunner } from "../sandbox/runner.js";
@@ -138,15 +140,47 @@ async function migrate(deps: WorkflowDeps, context: StageContext): Promise<Stage
   return migrationOutput(run.result, run.outFile);
 }
 
+function verifiedOutput({ result, outFile }: VerifierOutcome, note = ""): StageOutput {
+  const detail = `verified ${result.fixSha}, SonarQube gate ${result.gate.status}${note}`;
+  return { usable: true, detail, file: outFile, producedAt: result.completedAt, needsHuman: note !== "" };
+}
+
+/** A red gate on the first verification: one remediation, then the verification of the new head. */
+async function remediateAndVerify(deps: WorkflowDeps, context: StageContext, first: VerifierOutcome, verifyAgain: () => Promise<VerifierOutcome>) {
+  const { gh, store, sandboxRunner, lockfileRegenerator } = deps;
+  const options = {
+    verificationPath: first.outFile,
+    migrationPath: required(context, "migrate"),
+    gh,
+    store,
+    runsDir: context.runsDir,
+    sandboxRunner,
+    lockfileRegenerator,
+    mayPay: context.allowModelCall
+  };
+  const remediation = await runRemediation(options);
+  if (remediation.outcome !== "remediated") return verifiedOutput(first, `; needs-human: ${remediation.reason}`);
+  const second = await verifyAgain();
+  const status = second.result.gate.status;
+  const ledger = new Ledger({ runId: `remediate:${context.repo}`, runsDir: context.runsDir });
+  const { issueCount, oldHeadSha, newHeadSha } = remediation;
+  ledger.append("sonar.remediation", "completed", { repo: context.repo, issueCount, oldHeadSha, newHeadSha, gate: status });
+  if (status === "OK") return verifiedOutput(second);
+  const reason = "the gate is still red after the one remediation";
+  ledger.append("sonar.remediation", "needs_human", { repo: context.repo, reason });
+  return verifiedOutput(second, `; needs-human: ${reason}`);
+}
+
 async function verify(deps: WorkflowDeps, context: StageContext): Promise<StageOutput> {
   const { gh, store, verifierSettings } = deps;
   const { from, runsDir } = context;
   const sonar = deps.sonar ?? new SonarCloudClient(process.env.SONAR_TOKEN);
   const migrationPath = required(context, "migrate");
   const options = { ...verifierSettings, migrationPath, from, gh, sonar, store, runsDir };
-  const { result, outFile } = await runVerifierWorkflow(options);
-  const detail = `verified ${result.fixSha}, SonarQube gate ${result.gate.status}`;
-  return { usable: true, detail, file: outFile, producedAt: result.completedAt };
+  const verifyOnce = () => runVerifierWorkflow(options);
+  const first = await verifyOnce();
+  if (first.result.gate.status === "OK") return verifiedOutput(first);
+  return remediateAndVerify(deps, context, first, verifyOnce);
 }
 
 async function guard({ gh }: WorkflowDeps, context: StageContext): Promise<StageOutput> {

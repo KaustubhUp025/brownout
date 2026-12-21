@@ -8,6 +8,7 @@ import { CheckpointStore } from "../store/checkpointStore.js";
 import { Ledger } from "../store/ledger.js";
 import { assertImageLabel, loadMigrationResult, readFixPr } from "../verifier/inputs.js";
 import { GateResult, SonarClient, waitForGate } from "../verifier/sonar.js";
+import { SonarRead, readSonarProblems } from "../verifier/issues.js";
 import { VerificationResult } from "../verifier/types.js";
 import { LaneBranch, LanePr, RunInfo, awaitLaneRuns, collectLaneJobs, openLanePrs, prepareLaneBranches } from "./laneRuns.js";
 import { assertRunSucceeded, createWorkflowRunner } from "./omegaRunner.js";
@@ -208,7 +209,10 @@ export function createVerifierTools({ gh, sonar, ledger, store, onToolStart }: C
         pollIntervalMs: Number(input.pollIntervalMs)
       });
       ledger.append("verify_read_gate", "completed", gate);
-      return asJson({ gate });
+      const red = gate.status !== "OK";
+      const sonarRead = red ? await readSonarProblems(sonar, sonarProjectKeyFor(repo), prNumber) : {};
+      if (red) ledger.append("verify_read_gate", "issues_read", { count: sonarRead.sonarIssues?.length, error: sonarRead.sonarReadError });
+      return asJson({ gate, sonarRead: { checked: red, ...sonarRead } });
     }
   });
 
@@ -223,12 +227,14 @@ export function createVerifierTools({ gh, sonar, ledger, store, onToolStart }: C
       runs: "object",
       jobs: "object",
       gate: "object",
+      sonarRead: "object",
       runsDir: "string"
     },
     execute: async (input: Record<string, unknown>) => {
       const fix = input.fix as FixInfo;
       const lanes = input.lanes as Record<string, LaneBranch>;
       const prs = input.prs as Record<string, LanePr>;
+      const sonarRead = (input.sonarRead ?? {}) as { checked?: boolean } & SonarRead;
       await step("verify_write_result", fix.repo);
 
       const current = await gh.getPullRequest(fix.repo, fix.prNumber);
@@ -255,6 +261,13 @@ export function createVerifierTools({ gh, sonar, ledger, store, onToolStart }: C
         runs: input.runs as VerificationResult["runs"],
         jobs: input.jobs as VerificationResult["jobs"],
         gate: input.gate as GateResult,
+        ...(sonarRead.checked
+          ? {
+              sonarIssues: sonarRead.sonarIssues ?? [],
+              failedConditions: sonarRead.failedConditions ?? [],
+              ...(sonarRead.sonarReadError ? { sonarReadError: sonarRead.sonarReadError } : {})
+            }
+          : {}),
         startedAt: fix.startedAt,
         completedAt: new Date().toISOString()
       };
@@ -316,6 +329,7 @@ export function buildVerifierWorkflow() {
           runs: "{{nodes.verify_await_runs.content.results}}",
           jobs: "{{nodes.verify_collect_jobs.content}}",
           gate: "{{nodes.verify_read_gate.content.gate}}",
+          sonarRead: "{{nodes.verify_read_gate.content.sonarRead}}",
           runsDir: "{{input.runsDir}}"
         }
       }),

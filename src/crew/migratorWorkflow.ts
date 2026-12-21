@@ -192,6 +192,8 @@ export interface MigrationResult {
   violations?: string[];
   tirionSummary?: string;
   tirionReason?: string;
+  /** The diagnosis file the fix was made from; a remediation builds its task from it. */
+  diagnosisPath?: string;
   /** Set when a Brownout command, not the migrator, made the change (for example "brownout pin"). */
   madeBy?: string;
 }
@@ -830,7 +832,8 @@ ${sanitizeTerminalOutput(summaryText)}
       boundaryResult: "object",
       diagnosis: "object",
       runsDir: "string",
-      outcome: "string"
+      outcome: "string",
+      diagnosisPath: "string"
     },
     execute: async (input: Record<string, unknown>) => {
       const repo = String(input.repo);
@@ -885,7 +888,8 @@ ${sanitizeTerminalOutput(summaryText)}
         reason: humanReason ?? tirionReason,
         violations: (boundaryResult.violations ?? []).map(sanitizeTerminalOutput),
         tirionSummary,
-        tirionReason
+        tirionReason,
+        ...(input.diagnosisPath ? { diagnosisPath: String(input.diagnosisPath) } : {})
       };
 
       fs.writeFileSync(outFile, JSON.stringify(migrationRes, null, 2), "utf8");
@@ -1000,6 +1004,7 @@ export function buildMigratorWorkflow() {
           boundaryResult: "{{nodes.run_tirion.content.boundaryResult}}",
           diagnosis: "{{nodes.load_diagnosis.content.diagnosis}}",
           runsDir: "{{input.runsDir}}",
+          diagnosisPath: "{{input.diagnosisPath}}",
           outcome: "{{nodes.save_patch.content.outcome}}"
         }
       }),

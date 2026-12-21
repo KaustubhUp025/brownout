@@ -182,6 +182,9 @@ export function buildDocument(facts: ReportFacts): Block[] {
     ...runFacts(facts),
     heading("Result per target"),
     ...(results.length > 0 ? results : [text("No stage result is recorded.")]),
+    ...((facts.remediations ?? []).length > 0
+      ? [heading("SonarQube remediation"), ...facts.remediations.map((line) => item(line))]
+      : []),
     ...listSection("What went wrong", [...facts.wrong], nothingWrong),
     ...costSection(facts),
     ...listSection("Not covered", facts.notCovered, "No skipped work is recorded.")

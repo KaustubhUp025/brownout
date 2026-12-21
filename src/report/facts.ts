@@ -47,6 +47,8 @@ export interface ReportFacts {
   failedCycles: number;
   results: TargetResult[];
   wrong: string[];
+  /** One line per fix that was remediated after a red SonarQube gate. */
+  remediations: string[];
   stageFailures: number;
   needsHuman: boolean;
   budgetReached: boolean;
@@ -204,6 +206,14 @@ function missingFiles(results: TargetResult[]): string[] {
   );
 }
 
+function remediationLines(records: NightRecord[]): string[] {
+  return records
+    .filter((r) => r.step === "sonar.remediation" && r.event === "completed")
+    .map(({ data: d }) =>
+      safeText(`${d.repo}: gate red with ${d.issueCount} issues -> Tirion commit ${String(d.newHeadSha).slice(0, 7)} -> gate ${d.gate}`, 300)
+    );
+}
+
 function cycles(records: NightRecord[], outcome: string): number {
   return records.filter((r) => r.event === "cycle.finished" && r.data.outcome === outcome).length;
 }
@@ -232,6 +242,7 @@ export function collectFacts(nightId: string, contents: LedgerContents, ledgerDi
     unchangedCycles: cycles(records, "unchanged"),
     failedCycles: cycles(records, "failed"),
     results,
+    remediations: remediationLines(records),
     wrong: [...new Set([...wrong, ...guardBlocks, ...unended])],
     stageFailures: night("stage.failed").length,
     needsHuman: night("migrate.not_repeated").length > 0 || night("stage.completed").some((r) => r.data.needsHuman),

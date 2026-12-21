@@ -5,10 +5,30 @@ export interface PullRequestAnalysis {
   analysisDate: string;
 }
 
+export interface SonarIssue {
+  rule: string;
+  severity: string;
+  type: string;
+  file: string;
+  line: number | null;
+  message: string;
+}
+export interface FailedCondition {
+  metric: string;
+  comparator: string;
+  threshold: string;
+  actual: string;
+}
+export const MAX_ISSUES = 10;
+
 export interface SonarClient {
   /** The latest analysis of a pull request, or null when there is none yet. */
   getPullRequestAnalysis(projectKey: string, prNumber: number): Promise<PullRequestAnalysis | null>;
   getGateStatus(projectKey: string, prNumber: number): Promise<string>;
+  /** Open issues of a pull request, at most MAX_ISSUES. */
+  getIssues?(projectKey: string, prNumber: number): Promise<SonarIssue[]>;
+  /** The conditions of the gate that failed. */
+  getFailedConditions?(projectKey: string, prNumber: number): Promise<FailedCondition[]>;
 }
 
 export interface GateResult {
@@ -93,6 +113,50 @@ export class SonarCloudClient implements SonarClient {
       throw new Error(`Unexpected SonarQube response: ${endpoint}`);
     }
     return status;
+  }
+
+  async getIssues(projectKey: string, prNumber: number): Promise<SonarIssue[]> {
+    const query = new URLSearchParams({
+      componentKeys: projectKey,
+      pullRequest: String(prNumber),
+      resolved: "false",
+      ps: String(MAX_ISSUES),
+      s: "SEVERITY",
+      asc: "false"
+    });
+    const endpoint = `api/issues/search?${query}`;
+    const body = await this.get(endpoint);
+    if (body === null) throw new SonarUnavailableError("HTTP 404", endpoint);
+    if (!Array.isArray(body.issues)) throw new Error(`Unexpected SonarQube response: ${endpoint}`);
+    const prefix = `${projectKey}:`;
+    return body.issues.slice(0, MAX_ISSUES).map((i: any) => {
+      const component = String(i?.component ?? "");
+      return {
+        rule: String(i?.rule ?? ""),
+        severity: String(i?.severity ?? ""),
+        type: String(i?.type ?? ""),
+        file: component.startsWith(prefix) ? component.slice(prefix.length) : component,
+        line: Number.isInteger(i?.line) ? i.line : null,
+        message: String(i?.message ?? "")
+      };
+    });
+  }
+
+  async getFailedConditions(projectKey: string, prNumber: number): Promise<FailedCondition[]> {
+    const endpoint = `api/qualitygates/project_status?projectKey=${encodeURIComponent(projectKey)}&pullRequest=${prNumber}`;
+    const body = await this.get(endpoint);
+    if (body === null) throw new SonarUnavailableError("HTTP 404", endpoint);
+    const conditions = body?.projectStatus?.conditions;
+    if (!Array.isArray(conditions)) return [];
+    return conditions
+      .filter((c: any) => c?.status === "ERROR")
+      .slice(0, MAX_ISSUES)
+      .map((c: any) => ({
+        metric: String(c.metricKey ?? ""),
+        comparator: String(c.comparator ?? ""),
+        threshold: String(c.errorThreshold ?? ""),
+        actual: String(c.actualValue ?? "")
+      }));
   }
 }
 

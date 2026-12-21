@@ -12,6 +12,7 @@ import { MigrationResult, resumeMigratorWorkflow, runMigratorWorkflow } from "./
 import { DockerSandboxRunner } from "./sandbox/runner.js";
 import { DockerLockfileRegenerator } from "./boundary/lockfileRules.js";
 import { runPin } from "./crew/pinPr.js";
+import { runRemediation } from "./crew/remediate.js";
 import { resumeScoutWorkflow, runScoutWorkflow, writeScoutResult } from "./crew/scoutWorkflow.js";
 import { GhCliClient } from "./github/gh.js";
 import { ScoredJob } from "./scout/scoreRisk.js";
@@ -472,6 +473,32 @@ export async function main() {
       console.error(`Verify failed: ${sanitizeTerminalOutput(msg)}`);
       process.exit(1);
     }
+  } else if (command === "remediate") {
+    const { verification, migration } = options;
+    if (!verification || !migration) {
+      console.error("Error: --verification <file> and --migration <file> are required for remediate command.");
+      process.exit(1);
+    }
+    try {
+      const sandboxRunner = new DockerSandboxRunner();
+      const outcome = await runRemediation({
+        verificationPath: verification,
+        migrationPath: migration,
+        gh,
+        store,
+        runsDir,
+        sandboxRunner,
+        lockfileRegenerator: new DockerLockfileRegenerator(sandboxRunner)
+      });
+      console.log(`Remediation: ${outcome.outcome} (${outcome.issueCount} issues, fix head ${outcome.oldHeadSha.slice(0, 7)})`);
+      if (outcome.newHeadSha) console.log(`New fix head: ${outcome.newHeadSha}\nNext: brownout verify --migration ${sanitizeTerminalOutput(migration)}`);
+      if (outcome.reason) console.log(`Reason: ${sanitizeTerminalOutput(outcome.reason)}`);
+      if (outcome.outcome === "needs-human") process.exitCode = 2;
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.error(`Remediate failed: ${sanitizeTerminalOutput(msg)}`);
+      process.exit(1);
+    }
   } else if (command === "guard") {
     const { verification, migration, canary } = options;
     if (!verification || !migration || !canary) {
@@ -510,6 +537,7 @@ export async function main() {
     console.log(`  brownout migrate --diagnosis <file> [--tirion-timeout ${RUN_LIMIT_SECS}] [--max-attempts ${DEFAULT_MAX_ATTEMPTS}] [--fresh]`);
     console.log("  brownout pin --canary <path-to-canary-result.json> [--image <label>]");
     console.log("  brownout verify --migration <file> [--from <label>] [--poll-seconds 30] [--timeout-minutes 90] [--gate-timeout-minutes 20]");
+    console.log("  brownout remediate --verification <file> --migration <file>");
     console.log("  brownout guard --verification <file> --migration <file> --canary <file> [--comment]");
     console.log("  brownout resume --run <runId>");
     console.log("  brownout night [--hours 7] [--interval-minutes 30] [--max-usd 1.00] [--from <label>] [--to ubuntu-26.04] [--new] [--slack]");

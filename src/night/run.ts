@@ -300,6 +300,15 @@ class Night {
         if (!output) return "failed";
         work.done[stage] = output;
         this.state.inFlight = undefined;
+        const migration = work.done.migrate?.file;
+        if (stage === "verify" && migration) {
+          // A remediation moves the head of the fix branch; the work stays valid for the new head.
+          try {
+            work.fixHead = await this.options.stages.fixHead(repo, migration);
+          } catch (err: unknown) {
+            return this.fail(repo, "probe", err);
+          }
+        }
         this.save();
         const next = STAGES[STAGES.indexOf(stage) + 1];
         if (!output.usable && next) this.skip(repo, next, `${stage} gave no usable result: ${output.detail}`);
