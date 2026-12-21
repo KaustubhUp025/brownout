@@ -192,6 +192,8 @@ export interface MigrationResult {
   violations?: string[];
   tirionSummary?: string;
   tirionReason?: string;
+  /** Set when a Brownout command, not the migrator, made the change (for example "brownout pin"). */
+  madeBy?: string;
 }
 
 export async function setupSandboxRunner(sandboxRunner: SandboxRunner, ledger: Ledger): Promise<void> {

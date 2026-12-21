@@ -11,6 +11,7 @@ import { SonarCloudClient } from "./verifier/sonar.js";
 import { MigrationResult, resumeMigratorWorkflow, runMigratorWorkflow } from "./crew/migratorWorkflow.js";
 import { DockerSandboxRunner } from "./sandbox/runner.js";
 import { DockerLockfileRegenerator } from "./boundary/lockfileRules.js";
+import { runPin } from "./crew/pinPr.js";
 import { resumeScoutWorkflow, runScoutWorkflow, writeScoutResult } from "./crew/scoutWorkflow.js";
 import { GhCliClient } from "./github/gh.js";
 import { ScoredJob } from "./scout/scoreRisk.js";
@@ -179,6 +180,16 @@ function reportMigratorExit(
     console.error(`${label} failed: ${sanitizeTerminalOutput(reason)}`);
     process.exitCode = code;
   }
+}
+
+function printPinResult(result: MigrationResult, outFile: string, reused: boolean) {
+  const file = sanitizeTerminalOutput(outFile);
+  console.log(reused ? "Reused the branch and pull request of an earlier run." : "Opened a pin-only draft pull request.");
+  console.log(`Draft PR: ${sanitizeTerminalOutput(result.prUrl)}`);
+  console.log(`Migration file: ${file}`);
+  console.log("Next:");
+  console.log(`  brownout verify --migration ${file}`);
+  console.log(`  brownout guard --verification <verification file> --migration ${file} --canary <canary file>`);
 }
 
 function printVerification({ result, outFile }: VerifierOutcome) {
@@ -419,6 +430,21 @@ export async function main() {
       console.error(`Migrate failed: ${sanitizeTerminalOutput(msg)}`);
       process.exit(1);
     }
+  } else if (command === "pin") {
+    const canaryPath = options.canary;
+    if (!canaryPath) {
+      console.error("Error: --canary <path-to-canary-result.json> is required for pin command.");
+      process.exit(1);
+    }
+
+    try {
+      const outcome = await runPin({ canaryPath, image: options.image, gh, runsDir });
+      printPinResult(outcome.result, outcome.outFile, outcome.reused);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.error(`Pin failed: ${sanitizeTerminalOutput(msg)}`);
+      process.exit(1);
+    }
   } else if (command === "verify") {
     const migrationPath = options.migration;
     if (!migrationPath) {
@@ -482,6 +508,7 @@ export async function main() {
     console.log("  brownout canary --repo <owner/name> --to <label> [--from <label>] [--poll-seconds 30] [--timeout-minutes 90]");
     console.log("  brownout diagnose --canary <path-to-canary-result.json> [--method auto|llm]");
     console.log(`  brownout migrate --diagnosis <file> [--tirion-timeout ${RUN_LIMIT_SECS}] [--max-attempts ${DEFAULT_MAX_ATTEMPTS}] [--fresh]`);
+    console.log("  brownout pin --canary <path-to-canary-result.json> [--image <label>]");
     console.log("  brownout verify --migration <file> [--from <label>] [--poll-seconds 30] [--timeout-minutes 90] [--gate-timeout-minutes 20]");
     console.log("  brownout guard --verification <file> --migration <file> --canary <file> [--comment]");
     console.log("  brownout resume --run <runId>");

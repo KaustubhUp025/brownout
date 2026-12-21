@@ -24,6 +24,7 @@ Build first, then run `node dist/cli.js <command>`. Run it without a command for
 | `canary --repo <owner/name> --to ubuntu-26.04` | Runs the unchanged code on both images and compares the jobs |
 | `diagnose --canary <file>` | Names the cause of each regression, with log lines as evidence |
 | `migrate --diagnosis <file>` | Has Tirion write a fix in a Docker sandbox and opens a draft pull request |
+| `pin --canary <file> [--image <label>]` | Opens a pin-only draft pull request and writes a migration file for it, so the Guard can judge a pin; no agent, no Docker |
 | `verify --migration <file>` | Runs the fix on both images and reads the SonarQube gate |
 | `guard --verification <file> --migration <file> --canary <file>` | Decides pass, review or block by fixed rules; it never merges |
 | `night [--hours 7] [--max-usd 1.00]` | Runs all stages until a deadline and continues after a crash |

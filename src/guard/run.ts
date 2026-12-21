@@ -22,6 +22,8 @@ export interface GuardRecord extends GuardDecision {
   baseSha: string;
   fixSha: string;
   decidedAt: string;
+  /** How the migration was made, when it was not the migrator (for example "brownout pin"). */
+  madeBy?: string;
 }
 
 export interface RunGuardOptions {
@@ -54,6 +56,7 @@ export async function runGuard(options: RunGuardOptions): Promise<{ record: Guar
     baseSha: migration.baseSha,
     fixSha: verification.fixSha,
     decidedAt: new Date().toISOString(),
+    ...(migration.madeBy ? { madeBy: migration.madeBy } : {}),
     ...decision
   };
 
@@ -75,6 +78,7 @@ export function renderTable(record: GuardRecord): string {
     `${"CHECK".padEnd(18)} | ${"STATUS".padEnd(6)} | DETAIL`,
     "-".repeat(90),
     ...rows,
+    ...(record.madeBy ? [`Made by: ${sanitizeTerminalOutput(record.madeBy)}`] : []),
     `Verdict: ${record.verdict.toUpperCase()}`
   ].join("\n");
 }
@@ -94,6 +98,7 @@ export function renderReceipt(record: GuardRecord): string {
     RECEIPT_MARKER,
     `### Brownout Merge Guard: ${record.verdict.toUpperCase()}`,
     `Fix SHA \`${record.fixSha}\`, decided ${record.decidedAt}. This comment does not approve or merge anything.`,
+    ...(record.madeBy ? [`Migration made by: ${markdownCell(record.madeBy)}.`] : []),
     "",
     "| Check | Status | Detail |",
     "| --- | --- | --- |",

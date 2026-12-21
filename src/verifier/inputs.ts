@@ -5,7 +5,7 @@ import type { GitHubClient, PullRequest } from "../github/gh.js";
 import { resolveInputFile } from "../util/safePath.js";
 
 export const SHA_PATTERN = /^[0-9a-f]{40}$/;
-const REPO_PATTERN = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+export const REPO_PATTERN = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 const LABEL_PATTERN = /^[a-z0-9][a-z0-9.-]{0,60}$/;
 
 export function assertImageLabel(label: string): string {
