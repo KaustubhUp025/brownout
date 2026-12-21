@@ -50,6 +50,9 @@ for WeMakeDevs **Night Shift** (rubric: https://www.wemakedevs.org/hackathons/ni
 - Never set or use `ANTHROPIC_API_KEY`, and never put the plan login in the sandbox.
 - `SONAR_TOKEN` is needed by `verify` and by a night with a budget. `BROWNOUT_WEBHOOK_URL` is only for `--slack`.
 - **Limit: $5 for all of the work, tests and the night together.** About $0.014 has been spent so far.
+  On 2026-12-21 the user said to spend **all of what is left (~$4.98) on testing today, with no reserve**;
+  more money will be added later. Per-fix cap `--max-usd 0.25`; the night's `--max-usd` is what is left after
+  the first paid fix.
   Ask before every paid run, and report the cost of each.
 
 ## 3. State on 2026-12-21
@@ -202,8 +205,8 @@ green fill the night with real CI work at no model cost; do not pad with sleeps.
 
 1. The overnight run: Gemini (2026-12-21) advises starting it **tonight** after a short dry run, with the
    kill -9 done live 45-60 min in, and Dec 22 kept as a backup night. Decided: the paid fix first on Linux,
-   then the night tonight if it works (section 8). Open: the `night --max-usd` total for tonight (Gemini: about
-   half of what is left).
+   then the night tonight if it works (section 8). The night's `--max-usd` is what is left after the
+   first paid fix (section 2).
 
 ## 8. Decisions
 
@@ -223,7 +226,9 @@ green fill the night with real CI work at no model cost; do not pad with sleeps.
 
 ### 2026-12-21, evening
 1. Free fleet work on the Windows laptop; the paid fix and the kill/resume test on the Linux laptop (free today).
-2. Night money: `--max-usd 0.25` per run, keep **$1.50** in reserve.
+2. Night money: `--max-usd 0.25` per run. (First: keep $1.50 in reserve; revised the same evening: spend all
+   that is left on testing today, more money later.)
+7. The kill -9 / resume test happens inside the real night, 45-60 minutes in, while the user is awake.
 3. Every fork the canary confirms broken gets SonarQube and `ready-setup` (done for motion-render and quote-selection).
 4. apitap and crx-gcal-url-opener: no setup, canary-only night load (they show Brownout refusing to blame the runner).
 5. Lightning: re-run once; it hung again, so it is quarantined and removed from the config (Gemini agreed: a known
