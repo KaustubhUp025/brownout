@@ -1,0 +1,33 @@
+{
+  "repo": "KaustubhUp025/playwright",
+  "baseSha": "6aecabf5570cce063963326691b29b8ac7a2f121",
+  "sha7": "6aecabf",
+  "from": "ubuntu-24.04",
+  "to": "ubuntu-26.04",
+  "timestamp": "2026-12-21T13:05:53.788Z",
+  "canaryPrUrl": "https://github.com/KaustubhUp025/playwright/pull/1",
+  "controlPrUrl": "https://github.com/KaustubhUp025/playwright/pull/2",
+  "canaryRunUrl": "https://github.com/KaustubhUp025/playwright/actions/runs/50806722223",
+  "controlRunUrl": "https://github.com/KaustubhUp025/playwright/actions/runs/50806722316",
+  "jobs": [
+    {
+      "workflowName": "ci",
+      "name": "test",
+      "verdict": "pass",
+      "canary": {
+        "workflowName": "ci",
+        "name": "test",
+        "conclusion": "success",
+        "durationS": 40,
+        "url": "https://github.com/KaustubhUp025/playwright/actions/runs/50806722223/job/156794263973"
+      },
+      "control": {
+        "workflowName": "ci",
+        "name": "test",
+        "conclusion": "success",
+        "durationS": 43,
+        "url": "https://github.com/KaustubhUp025/playwright/actions/runs/50806722316/job/156794264119"
+      }
+    }
+  ]
+}

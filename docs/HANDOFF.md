@@ -77,18 +77,21 @@ on five checks with no pin-specific rule (`runs/2026-12-21/`). `ready-setup` on 
 night with a budget, the pull-the-plug test.
 
 **The fleet** (`brownout.config.json`), forked 2026-12-21, Actions on. Playwright before **1.61.0** does
-not know ubuntu-26.04 (checked in `playwright-core`'s own bundle), so these are expected to break; the canary
-decides.
+not know ubuntu-26.04 (checked in `playwright-core`'s own bundle). Canaried for real on 2026-12-21 evening
+(`runs/2026-12-21/canary-*.json`, `diagnosis-*.json`, `logs/`):
 
-| Fork | Locked Playwright | Expected | Notes |
-|---|---|---|---|
-| `keep-a-changelog` | 1.60.0 | broken (proven) | base `08d0df5`; canary #3, control #4, pin #5 |
-| `motion-render` | playwright-core 1.56.1 | broken | default `master`; workflow pins `ubuntu-24.04`; issue #46 upstream |
-| `quote-selection` | 1.60.0 | broken | |
-| `Lightning` | 1.50.1 | broken | default `master`; a CLA workflow will fail on forks (no secret), ignore it |
-| `apitap` | 1.58.1 | broken | |
-| `crx-gcal-url-opener` | 1.49.0 | broken | |
-| `playwright` (mswjs) | 1.63.0 | **healthy control** | no npm lockfile; never gets a fix |
+| Fork | Locked Playwright | Canary 24.04 → 26.04 | Fix target | Set up (app access, SonarQube, `ready-setup`) |
+|---|---|---|---|---|
+| `keep-a-changelog` | 1.60.0 | environment regression | **yes** (first paid fix) | yes |
+| `motion-render` | playwright-core 1.56.1 | environment regression (`b941b52`, 2 jobs) | **yes** | yes |
+| `quote-selection` | 1.60.0 | environment regression (`2779532`) | **yes** | yes |
+| `Lightning` | 1.50.1 | incomplete: 24.04 hung 60 min installing browsers, 26.04 Playwright OS error | open (section 7) | no |
+| `apitap` | 1.58.1 | both fail: a date-dependent unit test on 24.04; Playwright OS error hidden behind it on 26.04 | no (proposed) | no |
+| `crx-gcal-url-opener` | 1.49.0 | both fail: `e2e` config imports a type as a value (code bug) | no (proposed) | no |
+| `playwright` (mswjs) | 1.63.0 | pass on both: **healthy control** | never | no |
+
+Both-fail and incomplete repos stop after the canary in `night` (`src/night/stages.ts`, no
+environment-regression job), so they cost no model money.
 
 `KaustubhUp025/u-elements` was forked too but is not a target: its Playwright workflow is disabled.
 
@@ -104,6 +107,11 @@ decides.
   the fork's `main` moves.
 - `brownout/guard` is posted with the user's token, so it cannot be pinned to an app like the SonarQube
   check (integration 12526); it is tied to the commit, and arming passes `expectedHeadOid`.
+- **Before `ready-setup`, add the fork to the SonarQubeCloud GitHub App's repository access**
+  (GitHub settings → Applications → SonarQubeCloud; the user enters a sudo code). Otherwise GitHub refuses the
+  ruleset with "Invalid integration ids" (HTTP 422). Importing the project in SonarQube Cloud does not add it.
+- `canary` takes the base branch from `--ref` (default `main`), not from `brownout.config.json`: pass
+  `--ref master` for `motion-render` and `Lightning`. `--from ubuntu-24.04` works for motion-render's pin.
 - Right after `ready-setup` turns on auto-merge, GitHub may still read the old value for a few seconds,
   so a second run can print "turned on Allow auto-merge" again. Harmless.
 
@@ -157,7 +165,7 @@ node dist/cli.js migrate --fresh --diagnosis runs/2026-12-18/diagnosis-KaustubhU
 - If a run fails, read the ledger: a refused command is now recorded by name.
 - Commit the new `runs/` files through a PR (the usual green gate). Report the cost.
 
-### 6.2 The fleet: canary all targets (free)
+### 6.2 The fleet: canary all targets (free) — done 2026-12-21 except Lightning (see section 3)
 
 - `canary --repo <fork> --to ubuntu-26.04` for each fork in section 3 (motion-render needs `--from ubuntu-24.04`
   because of its pin; check that this works). GitHub Actions minutes only, no model money.
@@ -192,11 +200,11 @@ green fill the night with real CI work at no model cost; do not pad with sleeps.
 
 ## 7. Questions for the user before the next session's work
 
-1. The overnight run: still Dec 21 to 22, or Dec 22 to 23 now that the paid fix is not done yet?
-   Trade-off: a later night leaves no spare night if it fails.
-2. Per-run `--max-usd` for the night, and how much of the $5 to keep in reserve.
-3. Which broken forks get SonarQube imports and `ready-setup`: all five, or only the first two or three that
-   the canary confirms?
+1. The overnight run: Gemini (2026-12-21) advises starting it **tonight** after a short dry run, with the
+   kill -9 done live 45-60 min in, and Dec 22 kept as a backup night. The user has not decided yet.
+2. apitap and crx-gcal-url-opener fail on both images: skip their setup and keep them canary-only? (proposed: yes)
+3. Lightning: re-run its canary once (free, the 24.04 hang looks transient; upstream ran the same commit green
+   in 3 minutes) or leave it canary-only?
 
 ## 8. Decisions
 
@@ -213,3 +221,8 @@ green fill the night with real CI work at no model cost; do not pad with sleeps.
    `ready/<label>` only when SonarQube and `brownout/guard` pass; the fork's `main` stays human.
 3. **Fleet:** 6 to 8 forks (section 3).
 4. **Upstream PR:** keep the offer, with the user's approval of text and diff.
+
+### 2026-12-21, evening
+1. Free fleet work on the Windows laptop; the paid fix and the kill/resume test on the Linux laptop (free today).
+2. Night money: `--max-usd 0.25` per run, keep **$1.50** in reserve.
+3. Every fork the canary confirms broken gets SonarQube and `ready-setup` (done for motion-render and quote-selection).

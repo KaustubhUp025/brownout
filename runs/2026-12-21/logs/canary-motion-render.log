@@ -1,0 +1,23 @@
+﻿Running canary workflow for KaustubhUp025/motion-render (ubuntu-24.04 -> ubuntu-26.04)...
+node : (node:26508) [OMEGA_WORKFLOW_TOOL_JOURNAL_ABSENT] Warning: tool calls re-run on resume: no durable tool 
+journal. Set up a tool journal, or move effects after the last workflowInterrupt() call; see 
+https://docs.futureagi.com/docs/omega/orchestration/workflows-execution#pause-inside-a-tool-step
+At line:1 char:587
++ ... tch {} } }; node dist/cli.js canary --repo KaustubhUp025/motion-rende ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ((node:26508) [O...ide-a-tool-step:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+=== Canary Execution Results ===
+Repo: KaustubhUp025/motion-render (base: b941b52)
+From: ubuntu-24.04 -> To: ubuntu-26.04
+
+WORKFLOW        | JOB             | VERDICT                 | CONTROL (ubuntu-24.04)   | CANARY (ubuntu-26.04)
+--------------------------------------------------------------------------------------------------------------
+CI              | skills-ref      | PASS                    | success (18s)            | success (8s)
+CI              | node-suite      | ENVIRONMENT-REGRESSION  | success (272s)           | failure (74s)
+CI              | standalone-skill | ENVIRONMENT-REGRESSION  | success (66s)            | failure (15s)
+================================
+

@@ -1,0 +1,9 @@
+{
+  "repo": "KaustubhUp025/Lightning",
+  "baseSha": "ae4c0e25141e4986f0bd5ee34e5c25dea86aee70",
+  "sha7": "ae4c0e2",
+  "from": "ubuntu-24.04",
+  "to": "ubuntu-26.04",
+  "canaryResultPath": "runs/2026-12-21/canary-KaustubhUp025-Lightning-ae4c0e2.json",
+  "diagnoses": []
+}

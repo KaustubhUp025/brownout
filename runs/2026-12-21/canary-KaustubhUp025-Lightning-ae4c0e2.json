@@ -1,0 +1,73 @@
+{
+  "repo": "KaustubhUp025/Lightning",
+  "baseSha": "ae4c0e25141e4986f0bd5ee34e5c25dea86aee70",
+  "sha7": "ae4c0e2",
+  "from": "ubuntu-24.04",
+  "to": "ubuntu-26.04",
+  "timestamp": "2026-12-21T13:53:55.384Z",
+  "canaryPrUrl": "https://github.com/KaustubhUp025/Lightning/pull/1",
+  "controlPrUrl": "https://github.com/KaustubhUp025/Lightning/pull/2",
+  "canaryRunUrl": "https://github.com/KaustubhUp025/Lightning/actions/runs/50804939904",
+  "controlRunUrl": "https://github.com/KaustubhUp025/Lightning/actions/runs/50804940361",
+  "jobs": [
+    {
+      "workflowName": "PR Validation",
+      "name": "test-and-build (20.x)",
+      "verdict": "pass",
+      "canary": {
+        "workflowName": "PR Validation",
+        "name": "test-and-build (20.x)",
+        "conclusion": "success",
+        "durationS": 47,
+        "url": "https://github.com/KaustubhUp025/Lightning/actions/runs/50804939904/job/156788182205"
+      },
+      "control": {
+        "workflowName": "PR Validation",
+        "name": "test-and-build (20.x)",
+        "conclusion": "success",
+        "durationS": 56,
+        "url": "https://github.com/KaustubhUp025/Lightning/actions/runs/50804940596/job/156788184517"
+      }
+    },
+    {
+      "workflowName": "PR Validation",
+      "name": "test-and-build (22.x)",
+      "verdict": "pass",
+      "canary": {
+        "workflowName": "PR Validation",
+        "name": "test-and-build (22.x)",
+        "conclusion": "success",
+        "durationS": 40,
+        "url": "https://github.com/KaustubhUp025/Lightning/actions/runs/50804939904/job/156788182709"
+      },
+      "control": {
+        "workflowName": "PR Validation",
+        "name": "test-and-build (22.x)",
+        "conclusion": "success",
+        "durationS": 43,
+        "url": "https://github.com/KaustubhUp025/Lightning/actions/runs/50804940596/job/156788185023"
+      }
+    },
+    {
+      "workflowName": "Playwright Tests",
+      "name": "test",
+      "verdict": "incomplete",
+      "canary": {
+        "workflowName": "Playwright Tests",
+        "name": "test",
+        "conclusion": "failure",
+        "durationS": 28,
+        "url": "https://github.com/KaustubhUp025/Lightning/actions/runs/50804939849/job/156788182381",
+        "failedStep": "Install Playwright Browsers",
+        "logExcerptPath": ".brownout-state\\canary-v2-KaustubhUp025-Lightning-ae4c0e2-ubuntu-24.04--ubuntu-26.04\\logs\\canary-Playwright-Tests-test.log"
+      },
+      "control": {
+        "workflowName": "Playwright Tests",
+        "name": "test",
+        "conclusion": "cancelled",
+        "durationS": 3616,
+        "url": "https://github.com/KaustubhUp025/Lightning/actions/runs/50804940361/job/156788183909"
+      }
+    }
+  ]
+}

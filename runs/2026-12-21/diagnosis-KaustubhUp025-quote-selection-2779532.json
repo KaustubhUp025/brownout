@@ -1,0 +1,96 @@
+{
+  "repo": "KaustubhUp025/quote-selection",
+  "baseSha": "27795321cc2e38129d4fbbed64fed2324fcf866c",
+  "sha7": "2779532",
+  "from": "ubuntu-24.04",
+  "to": "ubuntu-26.04",
+  "canaryResultPath": "runs/2026-12-21/canary-KaustubhUp025-quote-selection-2779532.json",
+  "diagnoses": [
+    {
+      "workflow": "Node CI",
+      "job": "build (24.x)",
+      "failedStep": "Run npx playwright install chromium",
+      "component": "playwright",
+      "kind": "os-support",
+      "method": "signature",
+      "confidence": 0.95,
+      "evidence": [
+        "2026-12-21T12:54:20.5422231Z Error: ERROR: Playwright does not support chromium on ubuntu26.04-x64"
+      ],
+      "manifestRef": "https://github.com/actions/runner-images/issues/14226",
+      "signatureId": "playwright-unsupported-os",
+      "sourceUrl": "https://github.com/olivierlacan/keep-a-changelog/issues/763",
+      "fixSurface": [
+        {
+          "path": "package.json",
+          "line": 37,
+          "declared": "\"playwright\": \"^1.60.0\",",
+          "kind": "dependency"
+        },
+        {
+          "path": "package-lock.json",
+          "line": 17,
+          "declared": "\"playwright\": \"^1.60.0\", (version 1.60.0)",
+          "kind": "dependency"
+        },
+        {
+          "path": "package-lock.json",
+          "line": 972,
+          "declared": "\"playwright\": \"*\", (version 1.60.0)",
+          "kind": "dependency"
+        },
+        {
+          "path": "package-lock.json",
+          "line": 976,
+          "declared": "\"playwright\": { (version 1.60.0)",
+          "kind": "dependency"
+        },
+        {
+          "path": "package-lock.json",
+          "line": 4061,
+          "declared": "\"node_modules/playwright\": { (version 1.60.0)",
+          "kind": "dependency"
+        },
+        {
+          "path": "package-lock.json",
+          "line": 4068,
+          "declared": "\"playwright-core\": \"1.60.0\" (version 1.60.0)",
+          "kind": "dependency"
+        },
+        {
+          "path": "package-lock.json",
+          "line": 4080,
+          "declared": "\"node_modules/playwright-core\": { (version 1.60.0)",
+          "kind": "dependency"
+        },
+        {
+          "path": "package-lock.json",
+          "line": 8084,
+          "declared": "\"playwright-core\": { (version 1.60.0)",
+          "kind": "dependency"
+        },
+        {
+          "path": ".github/workflows/nodejs.yml",
+          "line": 33,
+          "declared": "- run: npx playwright install chromium",
+          "kind": "run-step"
+        },
+        {
+          "path": ".github/workflows/publish.yml",
+          "line": 22,
+          "declared": "- run: npx playwright install chromium",
+          "kind": "run-step"
+        },
+        {
+          "path": ".github/workflows/release.yml",
+          "line": 28,
+          "declared": "- run: npx playwright install chromium",
+          "kind": "run-step"
+        }
+      ],
+      "candidatePackage": "playwright",
+      "candidateVersion": "1.66.1",
+      "markdownSummary": "### Diagnosis: Node CI / build (24.x)\n- **Verdict**: Environment Regression (ubuntu-24.04 -> ubuntu-26.04)\n- **Component**: `playwright` (`os-support`)\n- **Method**: signature (confidence: 0.95)\n- **Evidence**:\n  > 2026-12-21T12:54:20.5422231Z Error: ERROR: Playwright does not support chromium on ubuntu26.04-x64\n- **Fix Surface**:\n- `package.json:37` (dependency): `\"playwright\": \"^1.60.0\",`\n- `package-lock.json:17` (dependency): `\"playwright\": \"^1.60.0\", (version 1.60.0)`\n- `package-lock.json:972` (dependency): `\"playwright\": \"*\", (version 1.60.0)`\n- `package-lock.json:976` (dependency): `\"playwright\": { (version 1.60.0)`\n- `package-lock.json:4061` (dependency): `\"node_modules/playwright\": { (version 1.60.0)`\n- `package-lock.json:4068` (dependency): `\"playwright-core\": \"1.60.0\" (version 1.60.0)`\n- `package-lock.json:4080` (dependency): `\"node_modules/playwright-core\": { (version 1.60.0)`\n- `package-lock.json:8084` (dependency): `\"playwright-core\": { (version 1.60.0)`\n- `.github/workflows/nodejs.yml:33` (run-step): `- run: npx playwright install chromium`\n- `.github/workflows/publish.yml:22` (run-step): `- run: npx playwright install chromium`\n- `.github/workflows/release.yml:28` (run-step): `- run: npx playwright install chromium`\n- **Candidate Version**: `1.66.1` of `playwright`"
+    }
+  ]
+}

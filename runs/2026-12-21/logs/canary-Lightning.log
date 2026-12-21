@@ -1,0 +1,24 @@
+﻿Running canary workflow for KaustubhUp025/Lightning (ubuntu-24.04 -> ubuntu-26.04)...
+Resuming existing canary run: canary:v2:KaustubhUp025/Lightning:ae4c0e2:ubuntu-24.04->ubuntu-26.04
+node : (node:17240) [OMEGA_WORKFLOW_TOOL_JOURNAL_ABSENT] Warning: tool calls re-run on resume: no durable tool 
+journal. Set up a tool journal, or move effects after the last workflowInterrupt() call; see 
+https://docs.futureagi.com/docs/omega/orchestration/workflows-execution#pause-inside-a-tool-step
+At line:1 char:587
++ ... tch {} } }; node dist/cli.js canary --repo KaustubhUp025/Lightning -- ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ((node:17240) [O...ide-a-tool-step:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+=== Canary Execution Results ===
+Repo: KaustubhUp025/Lightning (base: ae4c0e2)
+From: ubuntu-24.04 -> To: ubuntu-26.04
+
+WORKFLOW        | JOB             | VERDICT                 | CONTROL (ubuntu-24.04)   | CANARY (ubuntu-26.04)
+--------------------------------------------------------------------------------------------------------------
+PR Validation   | test-and-build (20.x) | PASS                    | success (56s)            | success (47s)
+PR Validation   | test-and-build (22.x) | PASS                    | success (43s)            | success (40s)
+Playwright Tests | test            | INCOMPLETE              | cancelled (3616s)        | failure (28s)
+================================
+

@@ -1,0 +1,21 @@
+﻿Running canary workflow for KaustubhUp025/playwright (ubuntu-24.04 -> ubuntu-26.04)...
+node : (node:19004) [OMEGA_WORKFLOW_TOOL_JOURNAL_ABSENT] Warning: tool calls re-run on resume: no durable tool 
+journal. Set up a tool journal, or move effects after the last workflowInterrupt() call; see 
+https://docs.futureagi.com/docs/omega/orchestration/workflows-execution#pause-inside-a-tool-step
+At line:1 char:587
++ ... tch {} } }; node dist/cli.js canary --repo KaustubhUp025/playwright - ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ((node:19004) [O...ide-a-tool-step:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+=== Canary Execution Results ===
+Repo: KaustubhUp025/playwright (base: 6aecabf)
+From: ubuntu-24.04 -> To: ubuntu-26.04
+
+WORKFLOW        | JOB             | VERDICT                 | CONTROL (ubuntu-24.04)   | CANARY (ubuntu-26.04)
+--------------------------------------------------------------------------------------------------------------
+ci              | test            | PASS                    | success (43s)            | success (40s)
+================================
+
