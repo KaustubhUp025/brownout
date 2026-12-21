@@ -1,0 +1,81 @@
+{
+  "repo": "KaustubhUp025/keep-a-changelog",
+  "prNumber": 5,
+  "baseSha": "08d0df5a7e93b71d902def8be0f0d40025b56289",
+  "fixSha": "110002017d03bdbea5da834d12e81f5d165588cd",
+  "decidedAt": "2026-12-21T09:11:01.408Z",
+  "madeBy": "brownout pin",
+  "verdict": "block",
+  "checks": [
+    {
+      "id": "fix_pr",
+      "status": "pass",
+      "detail": "open at 110002017d03bdbea5da834d12e81f5d165588cd"
+    },
+    {
+      "id": "evidence",
+      "status": "pass",
+      "detail": "migration, verification, canary and PR agree"
+    },
+    {
+      "id": "runs",
+      "status": "block",
+      "detail": "'CI checks' on the new image: failure"
+    },
+    {
+      "id": "jobs_present",
+      "status": "pass",
+      "detail": "3 jobs on both images, including all canary jobs"
+    },
+    {
+      "id": "jobs_success",
+      "status": "block",
+      "detail": "'CI checks / axe' on the new image: failure"
+    },
+    {
+      "id": "regression_fixed",
+      "status": "block",
+      "detail": "regressed job 'CI checks / axe' did not pass"
+    },
+    {
+      "id": "sonar_gate",
+      "status": "pass",
+      "detail": "OK for 110002017d03bdbea5da834d12e81f5d165588cd"
+    },
+    {
+      "id": "allowed_files",
+      "status": "block",
+      "detail": "workflow.agent-edit-forbidden: Any change under .github/ is forbidden ('.github/workflows/ci.yml').; workflow.agent-edit-forbidden: Any change under .github/ is forbidden ('.github/workflows/css-lint.yml').; workflow.agent-edit-forbidden: Any change under .github/ is forbidden ('.github/workflows/deploy.yml').; workflow.agent-edit-forbidden: Any change under .github/ is forbidden ('.github/workflows/release.yml')."
+    },
+    {
+      "id": "no_github_changes",
+      "status": "block",
+      "detail": "'.github/workflows/ci.yml' is under .github/; '.github/workflows/css-lint.yml' is under .github/; '.github/workflows/deploy.yml' is under .github/; '.github/workflows/release.yml' is under .github/"
+    },
+    {
+      "id": "tests_intact",
+      "status": "pass",
+      "detail": "no test removed, skipped or weakened"
+    },
+    {
+      "id": "package_json",
+      "status": "pass",
+      "detail": "package.json unchanged"
+    },
+    {
+      "id": "lockfile_audit",
+      "status": "pass",
+      "detail": "package-lock.json unchanged"
+    },
+    {
+      "id": "diff_size",
+      "status": "pass",
+      "detail": "4 files, 12 lines outside the lockfile"
+    },
+    {
+      "id": "review_rules",
+      "status": "pass",
+      "detail": "no rule asks for a human"
+    }
+  ]
+}

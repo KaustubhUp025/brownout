@@ -1,0 +1,25 @@
+{
+  "repo": "KaustubhUp025/keep-a-changelog",
+  "baseSha": "08d0df5a7e93b71d902def8be0f0d40025b56289",
+  "sha7": "08d0df5",
+  "branchName": "brownout/pin-ubuntu-24.04-08d0df5",
+  "prUrl": "https://github.com/KaustubhUp025/keep-a-changelog/pull/5",
+  "prNumber": 5,
+  "component": "runner-image",
+  "to": "ubuntu-26.04",
+  "tier": "human-review",
+  "tierReasons": [
+    "pin-only pull request made to show the Guard's decision"
+  ],
+  "tirionCostUsdMicros": 0,
+  "changedFiles": [
+    ".github/workflows/ci.yml",
+    ".github/workflows/css-lint.yml",
+    ".github/workflows/deploy.yml",
+    ".github/workflows/release.yml"
+  ],
+  "summary": "No agent made this change. brownout pin changed runs-on to 'ubuntu-24.04' in 4 workflow file(s) so the Guard can judge a pin-only pull request. It fixes nothing; do not merge it.",
+  "migratedAt": "2026-12-21T09:07:15.951Z",
+  "outcome": "done",
+  "madeBy": "brownout pin"
+}

@@ -1,0 +1,122 @@
+{
+  "repo": "KaustubhUp025/keep-a-changelog",
+  "prNumber": 5,
+  "prUrl": "https://github.com/KaustubhUp025/keep-a-changelog/pull/5",
+  "baseSha": "08d0df5a7e93b71d902def8be0f0d40025b56289",
+  "fixSha": "110002017d03bdbea5da834d12e81f5d165588cd",
+  "sha7": "1100020",
+  "from": "ubuntu-24.04",
+  "to": "ubuntu-26.04",
+  "commits": {
+    "old": {
+      "sha": "3747febfc1bf38abcf3791a15429f450a31b3f9a",
+      "branch": "tm/verify/1100020/ubuntu-24.04",
+      "prNumber": 7,
+      "prUrl": "https://github.com/KaustubhUp025/keep-a-changelog/pull/7"
+    },
+    "new": {
+      "sha": "e5843403350c318368a31b814872a246c2b094de",
+      "branch": "tm/verify/1100020/ubuntu-26.04",
+      "prNumber": 6,
+      "prUrl": "https://github.com/KaustubhUp025/keep-a-changelog/pull/6"
+    }
+  },
+  "runs": {
+    "new": [
+      {
+        "id": 50766594837,
+        "name": "CSS Lint",
+        "headSha": "e5843403350c318368a31b814872a246c2b094de",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/KaustubhUp025/keep-a-changelog/actions/runs/50766594837"
+      },
+      {
+        "id": 50766594289,
+        "name": "CI checks",
+        "headSha": "e5843403350c318368a31b814872a246c2b094de",
+        "status": "completed",
+        "conclusion": "failure",
+        "url": "https://github.com/KaustubhUp025/keep-a-changelog/actions/runs/50766594289"
+      }
+    ],
+    "old": [
+      {
+        "id": 50766606581,
+        "name": "CI checks",
+        "headSha": "3747febfc1bf38abcf3791a15429f450a31b3f9a",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/KaustubhUp025/keep-a-changelog/actions/runs/50766606581"
+      },
+      {
+        "id": 50766606459,
+        "name": "CSS Lint",
+        "headSha": "3747febfc1bf38abcf3791a15429f450a31b3f9a",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/KaustubhUp025/keep-a-changelog/actions/runs/50766606459"
+      }
+    ]
+  },
+  "jobs": {
+    "old": [
+      {
+        "workflowName": "CI checks",
+        "name": "axe",
+        "conclusion": "success",
+        "durationS": 132,
+        "url": "https://github.com/KaustubhUp025/keep-a-changelog/actions/runs/50766606581/job/156658773317"
+      },
+      {
+        "workflowName": "CI checks",
+        "name": "test (3.3)",
+        "conclusion": "success",
+        "durationS": 84,
+        "url": "https://github.com/KaustubhUp025/keep-a-changelog/actions/runs/50766606581/job/156658773741"
+      },
+      {
+        "workflowName": "CSS Lint",
+        "name": "stylelint",
+        "conclusion": "success",
+        "durationS": 15,
+        "url": "https://github.com/KaustubhUp025/keep-a-changelog/actions/runs/50766606459/job/156658772507"
+      }
+    ],
+    "new": [
+      {
+        "workflowName": "CSS Lint",
+        "name": "stylelint",
+        "conclusion": "success",
+        "durationS": 12,
+        "url": "https://github.com/KaustubhUp025/keep-a-changelog/actions/runs/50766594837/job/156658733428"
+      },
+      {
+        "workflowName": "CI checks",
+        "name": "test (3.3)",
+        "conclusion": "success",
+        "durationS": 81,
+        "url": "https://github.com/KaustubhUp025/keep-a-changelog/actions/runs/50766594289/job/156658731213"
+      },
+      {
+        "workflowName": "CI checks",
+        "name": "axe",
+        "conclusion": "failure",
+        "durationS": 66,
+        "url": "https://github.com/KaustubhUp025/keep-a-changelog/actions/runs/50766594289/job/156658731814",
+        "failedStep": "Install Playwright Chromium",
+        "logExcerptPath": ".brownout-state\\verify-v1-KaustubhUp025-keep-a-changelog-110002017d03bdbea5da834d12e81f5d165588cd-ubuntu-24.04--ubuntu-26.04\\logs\\new-CI-checks-axe.log"
+      }
+    ]
+  },
+  "gate": {
+    "projectKey": "KaustubhUp025_keep-a-changelog",
+    "pullRequest": 5,
+    "status": "OK",
+    "analysedSha": "110002017d03bdbea5da834d12e81f5d165588cd",
+    "analysisDate": "2026-12-21T09:07:22+0000",
+    "checkedAt": "2026-12-21T09:10:43.358Z"
+  },
+  "startedAt": "2026-12-21T09:07:31.645Z",
+  "completedAt": "2026-12-21T09:10:44.056Z"
+}

@@ -140,6 +140,17 @@ Run `migrate --fresh` on the Linux laptop, then review the diff. Check that a se
 again nor opens another PR. Then run `verify` and `guard` on it. Also show the Guard blocking a PR that
 only pins ubuntu-24.04.
 
+Done so far:
+- Before paying, rendering the task for the real diagnosis showed it would ask the agent for
+  `@axe-core/playwright@^1.66.1`, a version that does not exist. The diagnosis now names the package the
+  candidate version belongs to, and `playwright-core` is found too (PR #17).
+- `brownout pin --canary <file>` (PR #18) opens a draft PR that only pins `runs-on`, and writes a migration
+  file marked `madeBy: "brownout pin"`. The Guard has no pin-specific code. The pin PR on the fork is
+  `keep-a-changelog#5`; its files are under `runs/2026-12-21/`.
+  Verified on both images: every job passes on 24.04, `CI checks / axe` still fails on 26.04. **Guard: BLOCK**
+  on five checks (runs, jobs_success, regression_fixed, allowed_files, no_github_changes).
+- The paid `migrate` runs on the Linux laptop; the user runs it and pastes the output.
+
 ### 6.3 Show impact beyond one repo (approved by the user)
 
 - **Fork two more projects** into `KaustubhUp025`, with draft PRs on the forks only:
