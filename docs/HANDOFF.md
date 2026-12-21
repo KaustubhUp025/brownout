@@ -85,7 +85,7 @@ not know ubuntu-26.04 (checked in `playwright-core`'s own bundle). Canaried for 
 | `keep-a-changelog` | 1.60.0 | environment regression | **yes** (first paid fix) | yes |
 | `motion-render` | playwright-core 1.56.1 | environment regression (`b941b52`, 2 jobs) | **yes** | yes |
 | `quote-selection` | 1.60.0 | environment regression (`2779532`) | **yes** | yes |
-| `Lightning` | 1.50.1 | incomplete: 24.04 hung 60 min installing browsers, 26.04 Playwright OS error | open (section 7) | no |
+| `Lightning` | 1.50.1 | incomplete: 24.04 hung in "Install Playwright Browsers" on 2 of 2 attempts (run 50804940361), 26.04 Playwright OS error | **quarantined: removed from `brownout.config.json`** | no |
 | `apitap` | 1.58.1 | both fail: a date-dependent unit test on 24.04; Playwright OS error hidden behind it on 26.04 | no (proposed) | no |
 | `crx-gcal-url-opener` | 1.49.0 | both fail: `e2e` config imports a type as a value (code bug) | no (proposed) | no |
 | `playwright` (mswjs) | 1.63.0 | pass on both: **healthy control** | never | no |
@@ -201,10 +201,9 @@ green fill the night with real CI work at no model cost; do not pad with sleeps.
 ## 7. Questions for the user before the next session's work
 
 1. The overnight run: Gemini (2026-12-21) advises starting it **tonight** after a short dry run, with the
-   kill -9 done live 45-60 min in, and Dec 22 kept as a backup night. The user has not decided yet.
-2. apitap and crx-gcal-url-opener fail on both images: skip their setup and keep them canary-only? (proposed: yes)
-3. Lightning: re-run its canary once (free, the 24.04 hang looks transient; upstream ran the same commit green
-   in 3 minutes) or leave it canary-only?
+   kill -9 done live 45-60 min in, and Dec 22 kept as a backup night. Decided: the paid fix first on Linux,
+   then the night tonight if it works (section 8). Open: the `night --max-usd` total for tonight (Gemini: about
+   half of what is left).
 
 ## 8. Decisions
 
@@ -226,3 +225,7 @@ green fill the night with real CI work at no model cost; do not pad with sleeps.
 1. Free fleet work on the Windows laptop; the paid fix and the kill/resume test on the Linux laptop (free today).
 2. Night money: `--max-usd 0.25` per run, keep **$1.50** in reserve.
 3. Every fork the canary confirms broken gets SonarQube and `ready-setup` (done for motion-render and quote-selection).
+4. apitap and crx-gcal-url-opener: no setup, canary-only night load (they show Brownout refusing to blame the runner).
+5. Lightning: re-run once; it hung again, so it is quarantined and removed from the config (Gemini agreed: a known
+   60-minute hang per cycle would delay the real targets). Mention it once in the README and the report.
+6. Night order: on Linux, the paid fix on keep-a-changelog first (migrate → verify → guard), then the night tonight.

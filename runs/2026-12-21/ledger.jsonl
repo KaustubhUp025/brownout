@@ -566,3 +566,7 @@
 {"ts":"2026-12-21T16:55:14.926Z","runId":"ready-setup:KaustubhUp025/motion-render:ubuntu-26.04","step":"ready_setup","event":"started","data":{"repo":"KaustubhUp025/motion-render","branch":"ready/ubuntu-26.04","contexts":["brownout/guard","SonarCloud Code Analysis"]}}
 {"ts":"2026-12-21T16:55:17.545Z","runId":"ready-setup:KaustubhUp025/motion-render:ubuntu-26.04","step":"ready_setup","event":"ruleset.created","data":{"repo":"KaustubhUp025/motion-render","id":30139167,"contexts":["brownout/guard","SonarCloud Code Analysis"]}}
 {"ts":"2026-12-21T16:55:17.546Z","runId":"ready-setup:KaustubhUp025/motion-render:ubuntu-26.04","step":"ready_setup","event":"completed","data":{"repo":"KaustubhUp025/motion-render","changes":["created ruleset brownout-ready (checks: brownout/guard, SonarCloud Code Analysis)"]}}
+{"ts":"2026-12-21T18:04:15.087Z","runId":"canary:v2:KaustubhUp025/Lightning:ae4c0e2:ubuntu-24.04->ubuntu-26.04","step":"workflow","event":"resumed","data":{"superstep":8}}
+{"ts":"2026-12-21T18:04:15.121Z","runId":"canary:v2:KaustubhUp025/Lightning:ae4c0e2:ubuntu-24.04->ubuntu-26.04","step":"omega","event":"workflow.started","data":{}}
+{"ts":"2026-12-21T18:04:15.124Z","runId":"canary:v2:KaustubhUp025/Lightning:ae4c0e2:ubuntu-24.04->ubuntu-26.04","step":"omega","event":"workflow.finished","data":{}}
+{"ts":"2026-12-21T18:04:15.126Z","runId":"canary:v2:KaustubhUp025/Lightning:ae4c0e2:ubuntu-24.04->ubuntu-26.04","step":"workflow","event":"completed","data":{"status":"succeeded"}}
