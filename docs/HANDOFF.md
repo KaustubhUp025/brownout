@@ -1,8 +1,11 @@
 # Brownout: handoff for the next Claude session
 
-Updated 2026-12-20, evening. Read all of it before acting. The hackathon deadline is
+Updated 2026-12-21, evening. Read all of it before acting. The hackathon deadline is
 **Wed 2026-12-23 23:59 IST**. This file is public: keep keys, account details, emails and local paths
 out of it.
+
+**The next session runs on the user's Linux laptop.** Its job is section 6.1, the first paid run, then
+6.2 to 6.4 in order. Ask the questions in section 7 first.
 
 ## 1. What Brownout is and the rules you must keep
 
@@ -10,7 +13,7 @@ Brownout tests a repo's **unchanged `main`** against the **next** GitHub Actions
 (ubuntu-24.04 → ubuntu-26.04). It decides whether a failure comes from the environment or the code,
 and has **Tirion** write a forward, dual-compatible fix. The **SonarQube Cloud gate** and our own
 deterministic **Merge Guard** judge that fix, and a morning report says what happened. It is an entry
-for WeMakeDevs **Night Shift**.
+for WeMakeDevs **Night Shift** (rubric: https://www.wemakedevs.org/hackathons/nightshift, section "Judging").
 
 - **Tirion writes the product code. You write the prompts and specs** (`prompts/NN-*.md`) and verify
   the result. Do not hand-write code in `src/` or `test/` unless the user explicitly says so; if they
@@ -21,177 +24,192 @@ for WeMakeDevs **Night Shift**.
 - Agents run on **Omega** (`@future-agi/omega-core`).
 - The SonarQube gate must stay green on `main`, and must never be weakened.
 - The submission needs a 6h+ unattended run log in `runs/`, a pull-the-plug test, a demo video of 3
-  minutes or less, and a public repo with a licence and no secrets. Faked logs or a staged demo mean
-  disqualification.
+  minutes or less, a public repo with a licence and no secrets, and the feedback form. Faked logs or a
+  staged demo mean disqualification.
 - **Secrets:** never print, paste or commit secret values. The user enters keys, passwords and 2FA
   codes, and buys credits, themselves.
 - **GitHub:** the user allowed pushing branches, opening PRs on `brownout`, fast-forwarding `main`
-  when green, and draft fix PRs on the forks. On 2026-12-20 they also approved the items in section 6.
-  Nothing is merged on a fork. Ask before anything else that is visible to others, costs money or
-  changes settings.
-- **Never touch upstream `olivierlacan/*`.** Only the fork `KaustubhUp025/keep-a-changelog`. For any
-  other upstream repo, the user must approve the exact text and diff before anything is posted.
+  when green, draft fix PRs on the forks, and on forks that get a real fix PR: `ready-setup` (a
+  `ready/<label>` branch, "Allow auto-merge", and the `brownout-ready` ruleset). Brownout only **arms**
+  GitHub's auto-merge into `ready/<label>`; it never merges, and nothing is merged into a fork's `main`.
+  Ask before anything else that is visible to others, costs money or changes settings.
+- **Never touch upstream repos** (`olivierlacan/*`, `umiyosh/*`, `github/*` and the others behind our
+  forks). Work only on the `KaustubhUp025/*` forks. An upstream PR needs the user's approval of the
+  exact text and diff first.
 - **Merge to `main`** only by fast-forward, after PR CI (no skipped tests) **and** the SonarQube gate
-  are green for that exact commit. Then check `main` again.
+  are green for that exact commit. Then check `main` again. **Write the check as an explicit `if`:**
+  on 2026-12-21 a script relying on `set -e` pushed a red-gate commit to `main` (fixed forward in PR #22).
 
-## 2. Models and keys
+## 2. Models, keys and money
 
 | Use | Model | Access |
 |---|---|---|
 | Building Brownout with Tirion | Claude Sonnet 5.5 | the user's Claude plan |
-| Brownout itself: sandboxed Tirion and the Diagnoser fallback | Claude Haiku 5.5 | prepaid API key in `BROWNOUT_ANTHROPIC_KEY` |
+| Brownout itself: sandboxed Tirion, Diagnoser fallback, one hint per fix | Claude Haiku 5.5 | prepaid API key in `BROWNOUT_ANTHROPIC_KEY` |
 
 - Never set or use `ANTHROPIC_API_KEY`, and never put the plan login in the sandbox.
-- `SONAR_TOKEN` is needed by `verify` and by a night with a budget. `BROWNOUT_WEBHOOK_URL` is only for
-  `--slack`.
-- **Limit: $5 for all of the work, tests and the night together.** About $0.014 has been spent on this key so
-  far. Ask before every paid run, and report the cost of each.
+- `SONAR_TOKEN` is needed by `verify` and by a night with a budget. `BROWNOUT_WEBHOOK_URL` is only for `--slack`.
+- **Limit: $5 for all of the work, tests and the night together.** About $0.014 has been spent so far.
+  Ask before every paid run, and report the cost of each.
 
-## 3. State on 2026-12-20
+## 3. State on 2026-12-21
 
-Everything below is on `main`.
+Everything below is on `main` (green: 463 tests, gate OK).
 
 | Command | What it does |
 |---|---|
 | `scout`, `canary`, `diagnose` | find jobs at risk, run them on both images, name the cause |
-| `migrate` | sandboxed Tirion writes the fix; boundary check; draft PR |
-| `verify` | runs the fix on both images and reads the SonarQube gate |
-| `guard` | deterministic verdict: pass, review or block; never merges |
+| `migrate` | sandboxed Tirion writes the fix under a supervisor; boundary check; draft PR (into `ready/<to>` if it exists) |
+| `verify` | runs the fix on both images and reads the SonarQube gate; on a red gate also its issues |
+| `remediate` | one Tirion run per fix on the SonarQube issues of a red gate, then verify again |
+| `guard` | deterministic verdict; posts the `brownout/guard` status; on pass, arms auto-merge into `ready/` only |
+| `ready-setup` | on a fork: `ready/<label>`, "Allow auto-merge", no-bypass ruleset requiring both keys |
+| `pin` | a pin-only draft PR plus its migration file, so the Guard can judge a pin |
 | `night` | runs all of it until a deadline, with resume, heartbeat and spending limit |
-| `report` | Markdown and HTML from the ledger; optional Slack summary |
+| `report` | Markdown and HTML from the ledger, with the "two keys" line per fix; optional Slack |
 
-**Verified for real:** scout, canary and diagnose on the fork; sandboxed Tirion on Haiku, which once made the
-right Playwright upgrade (an early rule in our boundary check then rejected it; that rule is fixed); a short night (under a minute) with a $0 limit, which reused the saved canary.
+**Done for real:** scout, canary and diagnose on `keep-a-changelog`; the **pin-only PR** (`keep-a-changelog#5`):
+`verify` showed every job green on 24.04 and `CI checks / axe` still red on 26.04, and the **Guard blocked it**
+on five checks with no pin-specific rule (`runs/2026-12-21/`). `ready-setup` on `keep-a-changelog`
+(rules: https://github.com/KaustubhUp025/keep-a-changelog/rules).
 
-**Never run for real yet:** pushing a fix branch and opening its PR, `verify`, `guard`, and a night with
-a budget. Tests cover them with a fake GitHub, agent and SonarQube.
+**Never run for real yet:** a paid `migrate` (the first real fix PR), `remediate`, arming auto-merge, a
+night with a budget, the pull-the-plug test.
 
-The target's `axe` job fails on ubuntu-26.04 because Playwright 1.60 does not support it. Base SHA:
-`08d0df5a7e93b71d902def8be0f0d40025b56289`. Canary PR #3, control PR #4.
+**The fleet** (`brownout.config.json`), forked 2026-12-21, Actions on. Playwright before **1.61.0** does
+not know ubuntu-26.04 (checked in `playwright-core`'s own bundle), so these are expected to break; the canary
+decides.
+
+| Fork | Locked Playwright | Expected | Notes |
+|---|---|---|---|
+| `keep-a-changelog` | 1.60.0 | broken (proven) | base `08d0df5`; canary #3, control #4, pin #5 |
+| `motion-render` | playwright-core 1.56.1 | broken | default `master`; workflow pins `ubuntu-24.04`; issue #46 upstream |
+| `quote-selection` | 1.60.0 | broken | |
+| `Lightning` | 1.50.1 | broken | default `master`; a CLA workflow will fail on forks (no secret), ignore it |
+| `apitap` | 1.58.1 | broken | |
+| `crx-gcal-url-opener` | 1.49.0 | broken | |
+| `playwright` (mswjs) | 1.63.0 | **healthy control** | no npm lockfile; never gets a fix |
+
+`KaustubhUp025/u-elements` was forked too but is not a target: its Playwright workflow is disabled.
 
 ### Known limits
 
+- `migrate` regenerates npm lockfiles only (no pnpm or yarn).
 - The npm guard in the sandbox checks arguments, not `.npmrc` or environment variables.
 - Commands run by the agent share a container with the model key. The proxy allows only the model API
   and the npm registry.
-- A script can rewrite Tirion's settings files in the container. CI shows that Tirion still refuses
-  the added permission in that run.
 - If the process dies while the agent is running, that migration is not repeated in the same night; it
   is reported as `needs-human`.
-- From the outside review whose other findings step 10 fixed: the Guard does not notice removed
-  dependencies or emptied test bodies; `verify` and `guard` fail if the fork's `main` moves; a
-  migration that used up its agent runs keeps failing until the base changes or `--fresh` is passed;
-  `migrate` without a key fails late.
-- `npm audit` reports vulnerabilities in vitest (development only). The fix is a major upgrade.
+- The Guard does not notice removed dependencies or emptied test bodies; `verify` and `guard` fail if
+  the fork's `main` moves.
+- `brownout/guard` is posted with the user's token, so it cannot be pinned to an app like the SonarQube
+  check (integration 12526); it is tied to the commit, and arming passes `expectedHeadOid`.
+- Right after `ready-setup` turns on auto-merge, GitHub may still read the old value for a few seconds,
+  so a second run can print "turned on Allow auto-merge" again. Harmless.
 
-## 4. How to run Tirion (headless, Windows)
+## 4. Running Tirion to build Brownout (Windows laptop)
 
 ```powershell
 $env:Path = [Environment]::GetEnvironmentVariable('Path','User') + ';' + $env:Path
 $env:TIRION_BUILD_PROVIDER_PROFILE = 'claude_code'
 tirion --prompt "@prompts/NN-name.md" --build-base-model claude-sonnet-5-5 --mode build --access workspace `
-  --max-model-requests 60 --timeout 570 --format jsonl --result-file "<out>\result.json" `
+  --max-model-requests 80 --timeout 560 --format jsonl --result-file "<out>\result.json" `
   -o "<out>\final.md" > "<out>\stream.jsonl" 2> "<out>\stderr.log"
 ```
 
 - Leave out `--build-provider-profile`. The dollar amounts it prints are estimates, not charges.
-- Resume a stopped session with `--resume sess_<id> --no-resume-picker`. The id is in `stderr.log`.
-- The Windows laptop has 8 GB of memory: one Tirion run at a time, and `vitest --maxWorkers=1`.
-  Background jobs get stopped when memory is low; run Tirion in the foreground and resume its session.
-- Docker tests run in CI only. Real migrations run on the user's Linux laptop.
+- Put the task in a prompt file; PowerShell 5.1 breaks quotes inside a `--prompt "..."` string.
+- **8 GB laptop:** tell Tirion in the spec not to run vitest; run the tests yourself between Tirion runs.
+  When Tirion starts a test run, Claude Code behind it dies ("Claude Code stopped before it answered").
+  If a resumed session keeps failing, start a fresh one that names the remaining work.
+- Tirion keeps writing `.sort()` without a compare function (SonarQube S2871, a gate failure). Say so in specs
+  and check with `grep -rnE "\.sort\(\)" src` before pushing.
 
 ## 5. Lessons
 
-- **Check every claim.** Tirion has claimed fixes it never applied, invented data, reopened closed
-  holes under new names and written tests that did not check what their name said.
+- **Check every claim.** Tirion has claimed fixes it never applied, invented data and written tests that did
+  not check what their name said. Rendering the real task before paying found a wrong package name (PR #17).
 - **Give it the root cause**, with exact files and messages from the logs. Batch related fixes.
-- **Run the real thing early and cheaply.** A free two-minute night found three problems that every
-  test had missed: newer `gh` versions refuse logs with colour codes, old canaries had no log excerpt,
-  and ledgers contained local paths.
-- Linux and Windows differ in paths and permissions. A local pass is not enough.
+- **Run the real thing early and cheaply.** Free runs keep finding what tests miss.
+- Linux and Windows differ: on Linux, Tirion allows unquoted and wrapped npm commands that Windows refuses.
 
 ## 6. What's left, in order
 
-### 6.1 Supervisor for the sandboxed agent: built
+### 6.1 Next session, on the Linux laptop: the first paid fix (ask first)
 
-One refused command used to end a paid run, and the ledger did not say which one. Specs: `prompts/11*.md`.
+Prerequisites: Docker without sudo, Node 22.18+, a signed-in `gh`, `BROWNOUT_ANTHROPIC_KEY` and
+`SONAR_TOKEN` set by the user, the laptop on mains power.
 
-- **Watch** (`src/sandbox/agentWatch.ts`): a run is stopped after 180 s without an event (announced provider
-  waits do not count), after one command over 180 s, or at the third identical command in a row with no file
-  change. Limit per run: 10 minutes. In 48 real runs the longest silence was 135 s and the longest command 96 s.
-- **Report** (`sandbox/run-agent.cjs`): Tirion's output never names a refused command; its session log does. The
-  wrapper puts it into the ledger. The host treats that report as untrusted text.
-- **Supervisor** (`src/migrator/supervise.ts`, `supervisor.ts`): plain rules name the failure, and the next run's task
-  gets a correction. At most 4 runs per fix, also after a crash; it stops when the same failure comes twice in
-  a row, and waits 60, 120 and 240 s after provider failures. At most one Haiku question per fix, only for a
-  failure no rule explains; the answer goes into the task text and nowhere else.
-- **Money:** the budget is checked before every run and before that question. A run without a reported cost
-  counts as $0.01 per model request, at least $0.05.
-- **Network rules:** only `npm install`, `ci`, `clean-install`, `view`, `v`, `info`, `show`, `update` and `up`. Not `npm *`:
-  that would give the network to `npm run` scripts, which the agent can write.
+```bash
+git switch main && git pull --ff-only && npm ci && npm run build
+node dist/cli.js migrate --fresh --diagnosis runs/2026-12-18/diagnosis-KaustubhUp025-keep-a-changelog-08d0df5.json
+```
 
-It has **not run with the paid model yet**. We still do not know which command ended the fifth paid run. Linux
-allows every wrapped or unquoted npm command that Windows refuses, so test permissions on Linux (the CI step
-prints the decisions). `npm ci` and `npm info` were refused under the old rules and are allowed now.
+- `migrate` builds the sandbox and proxy images itself. Expected cost: cents; it has no dollar limit of its own,
+  only the 4-run cap.
+- The fix PR must target `ready/ubuntu-26.04`. Review its diff: only `package.json` and `package-lock.json`,
+  `@playwright/test` (and `@axe-core/playwright` only if needed) at 1.61.0 or later.
+- Run it again without `--fresh`: it must neither pay nor open a second PR.
+- Then `verify --migration <file>`; if the gate is red, `remediate`; then `guard --verification … --migration …
+  --canary runs/2026-12-18/canary-KaustubhUp025-keep-a-changelog-08d0df5.json`. On a pass, check on GitHub that
+  `brownout/guard` is green, auto-merge is armed, and GitHub merges into `ready/ubuntu-26.04` only after the
+  SonarQube check; `main` of the fork must not move.
+- If a run fails, read the ledger: a refused command is now recorded by name.
+- Commit the new `runs/` files through a PR (the usual green gate). Report the cost.
 
-### 6.2 First real fix PR
+### 6.2 The fleet: canary all targets (free)
 
-Run `migrate --fresh` on the Linux laptop, then review the diff. Check that a second run neither pays
-again nor opens another PR. Then run `verify` and `guard` on it. Also show the Guard blocking a PR that
-only pins ubuntu-24.04.
+- `canary --repo <fork> --to ubuntu-26.04` for each fork in section 3 (motion-render needs `--from ubuntu-24.04`
+  because of its pin; check that this works). GitHub Actions minutes only, no model money.
+- `diagnose` the ones that break. For each fork that will get a fix PR: `ready-setup`, and import it into
+  SonarQube Cloud (the user wants Claude to do it through Chrome, from the Windows laptop; stop for passwords,
+  codes and permission screens). Without the import, the required SonarQube check never reports.
 
-Done so far:
-- Before paying, rendering the task for the real diagnosis showed it would ask the agent for
-  `@axe-core/playwright@^1.66.1`, a version that does not exist. The diagnosis now names the package the
-  candidate version belongs to, and `playwright-core` is found too (PR #17).
-- `brownout pin --canary <file>` (PR #18) opens a draft PR that only pins `runs-on`, and writes a migration
-  file marked `madeBy: "brownout pin"`. The Guard has no pin-specific code. The pin PR on the fork is
-  `keep-a-changelog#5`; its files are under `runs/2026-12-21/`.
-  Verified on both images: every job passes on 24.04, `CI checks / axe` still fails on 26.04. **Guard: BLOCK**
-  on five checks (runs, jobs_success, regression_fixed, allowed_files, no_github_changes).
-- The paid `migrate` runs on the Linux laptop; the user runs it and pastes the output.
+### 6.3 Short supervised night and the pull-the-plug test
 
-### 6.3 Show impact beyond one repo (approved by the user)
+Run `night` for about 30 minutes with a small `--max-usd`, kill the process in the middle (`kill -9`), start it
+again, and keep the ledger: finished stages must be skipped and nothing paid twice. This is a submission
+requirement; the judges also run it themselves.
 
-- **Fork two more projects** into `KaustubhUp025`, with draft PRs on the forks only:
-  1. `umiyosh/motion-render` (MIT, `playwright-core` 1.56.1, issue #46). Do this one first.
-  2. `Lazztech/Libre-Closet` (AGPL-3.0, `@playwright/test` ^1.57.0, issue #177). Its lockfile is
-     977 KB, just under our 1 MB limit. It has Docker publish and tag workflows, so read their
-     triggers before enabling Actions.
+### 6.4 The overnight run
 
-  For both, an upgrade to 1.66.1 passes the package and lockfile rules; CI on 26.04 is untested. Both
-  workflows pin ubuntu-24.04. Check that `scout` and `canary` handle an explicit pin, since they have
-  only been tried on one repo. Brownout may not edit workflows, so removing the pin is a separate
-  change made by a person.
-- **SonarQube for the forks:** the user wants Claude to import them into SonarQube Cloud through Chrome.
-  Stop for passwords, codes and permission screens.
-- **Read-only survey, with repo names:** run the diagnosis on about 50 public CI failures, link each log,
-  use neutral wording, and publish the misses too. A pilot on 11 hand-picked repos matched 4, all the
-  Playwright bug: HaysCountyMasterNaturalist, jasonvaughan.com, partwright, Libre-Closet. No match: spring-cloud-alibaba,
-  arcade, gplugins, agent-o-rama, arp142-hana, hpack, TobiasRoland123/work. `sol/hpack` ("cannot find
-  ld") may be a second kind of image break. Don't present the pilot as a rate.
-- **Offer a proven fix upstream as a pull request**, saying that an AI tool made it. The user approves
-  the exact text and diff first. Read the project's contribution rules.
+6 hours or more over the whole fleet, with what is left of the $5 and a per-run `--max-usd`. Keep the laptop
+awake with `systemd-inhibit --what=sleep:idle:handle-lid-switch`. The healthy control and repos that canary
+green fill the night with real CI work at no model cost; do not pad with sleeps.
 
-### 6.4 Auto-merge: not built
+### 6.5 Submission (Dec 23)
 
-The user decided to leave it out; see the decisions below. The README has to list it as future work.
+1. **README:** the "one glance" lines for the judges (both tools, Guard block on the pin PR, the ruleset link,
+   the 6-hour log, the kill and resume, SonarQube issues fixed in the open in this repo's PR history), honest
+   limits, and the framing: runner images change every week and GitHub runs brownouts before cutovers, so this is
+   a nightly fleet chore (check that claim against GitHub's runner-images announcements before writing it).
+2. **Demo video, under 3 minutes**, made by Claude with HyperFrames from real runs only. Order suggested by the
+   Gemini review: the red/green split, the crew diagram, the 6-hour log with kill and resume, the pin PR blocked,
+   the real fix: Tirion diff → SonarQube → Guard → armed → merged into `ready/`, the morning report.
+3. Feedback form, social post, submission.
+4. **Upstream PR:** the user wants to offer a proven fix upstream (decided 2026-12-21, against Gemini's advice).
+   Only after the fix is proven on the fork; the user approves the exact text and diff; say an AI tool made it.
 
-### 6.5 The night and the submission
+## 7. Questions for the user before the next session's work
 
-1. A short supervised night, then the **pull-the-plug test**: kill it in the middle, start it again, and
-   keep the ledger.
-2. **The overnight run**, planned for Dec 21 to 22: 6 hours or more, with what is left of the $5, laptop kept awake with
-   `systemd-inhibit --what=sleep:idle:handle-lid-switch`.
-3. README with honest limits, demo video, social post, feedback form, submission.
+1. The overnight run: still Dec 21 to 22, or Dec 22 to 23 now that the paid fix is not done yet?
+   Trade-off: a later night leaves no spare night if it fails.
+2. Per-run `--max-usd` for the night, and how much of the $5 to keep in reserve.
+3. Which broken forks get SonarQube imports and `ready-setup`: all five, or only the first two or three that
+   the canary confirms?
 
-### Decided by the user on 2026-12-20
+## 8. Decisions
 
-1. Supervisor as in 6.1, after an outside review by Gemini. Its wish for at most 3 runs and no model question
-   was not followed; its risks are covered by tests.
-2. **$5 covers all of the work, tests and the night together.** Ask before each paid run and report its cost.
-3. Auto-merge stays out. The README names it as future work, after the Guard notices removed dependencies and
-   emptied test bodies.
-4. If time runs short, drop Libre-Closet first.
-5. The night: Dec 21 to 22, Linux laptop, on mains power.
-6. Claude makes the demo video with HyperFrames, from real runs only.
+### 2026-12-20
+1. Supervisor as built (4 runs per fix, one Haiku question for unexplained failures).
+2. **$5 covers all of the work, tests and the night together.** Ask before each paid run.
+3. If time runs short, drop Libre-Closet first (it was dropped: replaced by the fleet above).
+4. The night on the Linux laptop, on mains power.
+5. Claude makes the demo video with HyperFrames, from real runs only.
+
+### 2026-12-21, after a Gemini review against the official rubric
+1. **SonarQube remediation loop:** built (PR #20).
+2. **Merge:** "arm, don't merge" (PR #21, #22) replaces "no auto-merge". GitHub merges a fix into
+   `ready/<label>` only when SonarQube and `brownout/guard` pass; the fork's `main` stays human.
+3. **Fleet:** 6 to 8 forks (section 3).
+4. **Upstream PR:** keep the offer, with the user's approval of text and diff.

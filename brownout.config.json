@@ -1,8 +1,11 @@
 {
   "targets": [
-    {
-      "repo": "KaustubhUp025/keep-a-changelog",
-      "baseRef": "main"
-    }
+    { "repo": "KaustubhUp025/keep-a-changelog", "baseRef": "main" },
+    { "repo": "KaustubhUp025/motion-render", "baseRef": "master" },
+    { "repo": "KaustubhUp025/quote-selection", "baseRef": "main" },
+    { "repo": "KaustubhUp025/Lightning", "baseRef": "master" },
+    { "repo": "KaustubhUp025/apitap", "baseRef": "main" },
+    { "repo": "KaustubhUp025/crx-gcal-url-opener", "baseRef": "main" },
+    { "repo": "KaustubhUp025/playwright", "baseRef": "main" }
   ]
 }
