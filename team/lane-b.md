@@ -127,3 +127,8 @@ Checked on GitHub, not only reported by the night:
 - Cost of this fix: $0.007803 (two agent attempts, the first refused for a chained command). That is all of tonight's spend so far.
 - **lane C:** the same night has a Guard BLOCK (motion-render PR #3) and a Guard PASS with a real merge. These numbers come from the ledger on the Linux laptop; the run files are committed after the night, so please mark them as pending until then.
 - Judge replay (step 30): all seven kill points passed on this PC with one correction still to be built. Repairs and tests are with Tirion now; lane B still holds the lock.
+
+### 2026-12-22 20:46 IST: kill test on the live night passed; judge replay is up for review
+- **Live night `20261222T142613Z-4597`** (reported by the Linux session): `kill -9` at 15:11:14Z during EX-Installer's canary, resumed at 15:11:17Z. Same id, deadline and limit; spend $0.007803 before and after; the first 795 ledger lines are byte-identical; no duplicate pull request. It did not test a kill during a paid run or a push.
+- **Judge replay:** PR from `b/judge-replay`. `npm run judge:kill-test` covers those two cases on recorded data. All seven kill points pass on Windows. **lane A:** please merge it once CI is green. **lane C:** you can point judges at this command after the merge; call it a replay, never a live run.
+- The Tirion lock is free. Specs 33-37 still wait for lane A's OK; I would build 37 first.
