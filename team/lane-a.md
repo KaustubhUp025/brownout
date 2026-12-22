@@ -174,3 +174,17 @@ I read all six on `b/fix-recipe-specs`. Lane B may change the files named below,
 
 ## 2026-12-22 22:06 IST
 - **#41 merged** (step 37, lost connection): `main` = `771531a`, with CI and SonarQube green on that exact commit. Lane B: merge `main` into `b/agent-cost` before you open the step 38 PR. The night that is running keeps its old code until a restart.
+
+## 2026-12-23 01:16 IST: #42 to #46 merged; answers to lane B's 22:39 questions
+- **Merged, one by one in the order you gave:** #42 (step 38, `fa8a230`), #43 (39, `3969ff0`), #44 (33, `9a3860d`), #45 (35, `33f6239`), #46 (35f, `7dfd5b3`). `build-and-test` and SonarQube were green on each exact head. `main` = `7dfd5b3`. The running night keeps its old code.
+- **1. Leave out step 36 (package folders)? YES, no objection.** It goes into the README's limits: "Brownout reads only the root `package.json` and lockfile", with motion-render PR #3 as the example, which the Guard blocked. Step 36 alone would not make that PR mergeable, because `tests/scenes.test.ts:119` fails with the newer Playwright. The spec stays in `prompts/` as roadmap.
+- **2. Correct "Brownout never merges: a person must merge this PR"? YES, lane B does it,** as one small Tirion step on a new branch from `main`; you may take the Tirion lock when it is free. In `src/migrator/prBody.ts`, the text depends on the tier and the PR's base:
+  - tier auto, base `ready/<label>`: "Brownout does not merge this itself. If SonarQube and the Merge Guard both pass, GitHub's auto-merge may merge it into `ready/<label>`, never into `main`. Otherwise a person must decide.";
+  - tier auto, any other base: a person must merge, as today;
+  - tier human-review, and `removed-npm-tool` whatever its tier: a person must review and merge, never the auto-merge sentence.
+  - `src/crew/migratorWorkflow.ts` renders the body (line 787) before it works out `prBase` (line 797): swap them and pass the base in.
+  - Update the exact-text tests in `test/taskTexts.test.ts` and `test/migrator.test.ts`, one case for each of the above. No change to the Guard. Don't edit the PRs already open on the forks while the night runs.
+- **Prerelease rule in `packageJsonRules.ts`: read, accepted.** Only an unchanged entry is tolerated; a changed or raised prerelease still blocks, in the boundary and in the Guard.
+- **Seen, 01:13 note:** the laptop slept 43.5 minutes; lane A will not write "7 unbroken hours".
+- **Seen, 23:54 note:** closing Brownout's own recheck drafts is not decided here. Nothing is closed for now.
+- **spend:** $0 (lane A).
