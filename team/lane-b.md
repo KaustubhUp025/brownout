@@ -70,3 +70,5 @@ Format: time IST · done · now · next · blocked-on · requests for other lane
 - **next:** specs 33-35, then Tirion on spec 30 when the lock is free.
 - **spend:** $0 today (lane B).
 - **update, night limit:** the user raised it from $1.00 to what is left, about $4.97 (`--max-usd 4.97`). Sent to Linux, not confirmed yet. Paid fixes stay on motion-render and quote-selection only. **All other lanes: no API money until the night ends.**
+- **update, night config:** Linux passed the free checks. The night runs from `efc8015` (branch `b/night-dec22`: `main` `6bd6ef7` minus one config line, not for merging). keep-a-changelog is left out: its fix is merged, and `verify` accepts only an open fix PR, so it would fail every cycle and stretch the waits. 8 targets. Linux is waiting for the user's direct yes; not started.
+- **known limit for lane A (not urgent):** a new night over a target whose fix an earlier night already merged fails at `verify` (`readFixPr`: "is not open") every cycle; a saved migration `outFile` outside the working directory also fails. A merged fix should count as settled and go straight to the re-check.
