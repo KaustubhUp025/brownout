@@ -88,6 +88,9 @@ export interface CheckRun {
   conclusion: string | null;
   /** The GitHub App that reported it. */
   appId: number | null;
+  /** What the app wrote on the run; absent when it wrote nothing. */
+  outputTitle?: string;
+  outputSummary?: string;
 }
 
 /** The latest status of one context on a commit. */
@@ -575,7 +578,9 @@ export class GhCliClient implements GitHubClient {
       name: String(run.name),
       status: String(run.status),
       conclusion: typeof run.conclusion === "string" ? run.conclusion : null,
-      appId: typeof run.app?.id === "number" ? run.app.id : null
+      appId: typeof run.app?.id === "number" ? run.app.id : null,
+      ...(typeof run.output?.title === "string" ? { outputTitle: run.output.title } : {}),
+      ...(typeof run.output?.summary === "string" ? { outputSummary: run.output.summary } : {})
     }));
   }
 

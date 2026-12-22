@@ -14,9 +14,11 @@ export interface NightCost {
 }
 
 /** One agent run or model call: its reported cost, 0 when there is none, and what counts then. */
-interface Paid {
+export interface Paid {
   usd: number;
   assumedUsd: number;
+  start: NightRecord;
+  end?: NightRecord;
 }
 
 /** A start and its end share this; an agent run is told from the others of its migration by `attempt`. */
@@ -35,17 +37,21 @@ function price(paid: Paid, { data }: NightRecord): void {
   if (assumedUsd > 0) paid.assumedUsd = assumedUsd;
 }
 
-function paidRuns(records: NightRecord[]): Paid[] {
+/** Every paid run of `records`, each with the line that started it and the line that ended it. */
+export function paidRuns(records: NightRecord[]): Paid[] {
   const runs: Paid[] = [];
   const open = new Map<string, Paid>();
   for (const record of records) {
     if (isStart(record)) {
-      const paid = { usd: 0, assumedUsd: UNKNOWN_COST_USD };
+      const paid: Paid = { usd: 0, assumedUsd: UNKNOWN_COST_USD, start: record };
       runs.push(paid);
       open.set(keyOf(record), paid);
     } else if (isEnd(record)) {
       const paid = open.get(keyOf(record));
-      if (paid) price(paid, record);
+      if (paid) {
+        price(paid, record);
+        paid.end = record;
+      }
     }
   }
   return runs;

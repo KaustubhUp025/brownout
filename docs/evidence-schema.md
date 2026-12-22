@@ -158,6 +158,7 @@ Drill counts never add into real counts; `guardBlocks` keeps them apart.
 | `gate` | `"OK" \| "ERROR" \| null` | SonarQube on that commit |
 | `failingRules` | string[] | |
 | `fixCommit` | sha \| null | the commit that made the gate green |
+| `reason` | string \| null | why a GitHub read failed (then `pr` and `gate` are `null`); `null` when every read worked |
 | `source` | `{ file: "git log", commit }` | |
 
 ### `cost.json`

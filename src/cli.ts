@@ -20,6 +20,7 @@ import { ScoredJob } from "./scout/scoreRisk.js";
 import { CheckpointStore } from "./store/checkpointStore.js";
 import { runNightCommand, runReportCommand } from "./night/commands.js";
 import { runProvenanceCommand } from "./guard/provenance.js";
+import { runEvidenceCommand } from "./evidence/command.js";
 import { resolveInside } from "./util/safePath.js";
 import { sanitizeLines, sanitizeTerminalOutput } from "./util/sanitize.js";
 
@@ -555,6 +556,8 @@ export async function main() {
     }
   } else if (command === "provenance") {
     await runProvenanceCommand(options.guard, gh, runsDir);
+  } else if (command === "evidence") {
+    await runEvidenceCommand(options, gh);
   } else if (command === "night") {
     await runNightCommand(options, { gh, store, runsDir });
   } else if (command === "report") {
