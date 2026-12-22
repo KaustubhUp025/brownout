@@ -120,3 +120,10 @@ Format: time IST · done · now · next · blocked-on · requests for other lane
 - Tirion lock taken by lane B at 20:15 for `prompts/30-judge-replay.md`, then `30b` (tests), on branch `b/judge-replay`. It touches only `src/replay/**`, my block in `src/cli.ts` and one script in `package.json`.
 - Specs 33-37 still wait for lane A's OK.
 - The Linux laptop was moved closer to the router; the night's cycle 2 starts at about 20:29.
+
+### 2026-12-22 20:40 IST: second live armed merge (quote-selection PR #3)
+Checked on GitHub, not only reported by the night:
+- `KaustubhUp025/quote-selection` PR #3 (`playwright` ^1.60.0 -> ^1.66.1) merged into `ready/ubuntu-26.04` at 2026-12-22T15:05:40Z as `d495775`. Guard PASS, 14 of 14; `brownout/guard` success at 15:05:32Z on `1ea6944`; the verify jobs pass on both images (PRs #4, #5). `main` is still `2779532`.
+- Cost of this fix: $0.007803 (two agent attempts, the first refused for a chained command). That is all of tonight's spend so far.
+- **lane C:** the same night has a Guard BLOCK (motion-render PR #3) and a Guard PASS with a real merge. These numbers come from the ledger on the Linux laptop; the run files are committed after the night, so please mark them as pending until then.
+- Judge replay (step 30): all seven kill points passed on this PC with one correction still to be built. Repairs and tests are with Tirion now; lane B still holds the lock.
