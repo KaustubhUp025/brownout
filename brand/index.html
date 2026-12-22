@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="The Brownout CI brand: the plug mark, lockups, colour, the state language, agent colours and type.">
+<title>Brownout CI: brand</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700&family=Onest:wght@400;500&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* Hallmark · shape: Index-First · genre: modern-minimal · theme: Terrazzo (deal 3/3, seed brownout-overnight-tester-next-c5f7·04b153bc·2026-12-22·r0) · job: reference · draw: brand sheet
+ * hero: the mark at size · nav: none · footer: file list · imagery: the marks and chips themselves · signature: the plug at five sizes on paper and ink · terrazzo: off-white
+ * axes: light/geometric-sans/warm · posture: restrained · contrast: pass · fold: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: H, a reference sheet; the mark carries the first screen */
+/* answered 58: a brand reference lists every state and file; the words are the specification */
+@import url("tokens.css");
+@import url("base.css");
+.wrap { padding-block: var(--space-2xl) var(--section-gap-s); display: flex; flex-direction: column; gap: var(--section-gap-s); }
+h1 { font-size: var(--text-display-s); }
+h2 { font-size: var(--text-section); max-width: 18ch; }
+.lead { color: var(--color-ink-2); font-size: var(--text-lg); max-width: 56ch; margin-top: var(--space-md); }
+.sec { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: var(--gap-columns); border-top: var(--rule-bar) solid var(--color-ink); padding-top: var(--space-lg); }
+.sec__head p { color: var(--color-ink-2); margin-top: var(--space-sm); max-width: 40ch; }
+.card { background: var(--color-plate); border: var(--rule-bar) solid var(--color-ink); box-shadow: var(--shadow-card); }
+.slab { background: var(--color-slab); color: var(--color-slab-ink); --color-accent: var(--color-rust-on-slab); }
+.marks { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.marks > div { display: flex; align-items: flex-end; justify-content: center; gap: var(--space-xl); padding: var(--space-xl) var(--space-lg); }
+.marks > div:first-child { color: var(--color-ink); }
+.lockups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-md); }
+.lockups > div { padding: var(--space-lg); display: flex; flex-direction: column; gap: var(--space-sm); }
+.lk { display: flex; align-items: center; gap: var(--space-sm); }
+.lk__name { font-family: var(--font-display); font-weight: 700; font-size: var(--text-xl); letter-spacing: var(--tracking-display); }
+.lk__name span { color: var(--color-accent); }
+.mono { --color-accent: var(--color-ink); }
+.lockups p, .note { font-size: var(--text-sm); color: var(--color-muted); }
+.slab .note, .slab p { color: var(--color-slab-muted); }
+.rules { display: flex; flex-direction: column; gap: var(--space-xs); margin-top: var(--space-md); padding-left: var(--space-lg); color: var(--color-ink-2); }
+.chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+.chip { display: inline-flex; align-items: center; gap: var(--space-xs); padding: var(--space-2xs) var(--space-sm) var(--space-2xs) var(--space-xs); border: var(--rule-hair) solid var(--color-rule); background: var(--color-plate); font-size: var(--text-sm); font-weight: 500; color: var(--color-ink); }
+.chip svg { color: var(--c); flex: none; }
+.chip--drill { background: repeating-linear-gradient(135deg, var(--color-plate) 0 6px, var(--color-paper-2) 6px 8px); }
+.slab .chip { background: var(--color-ink-2); border-color: var(--color-slab-rule); color: var(--color-slab-ink); }
+.slab .chip--drill { background: repeating-linear-gradient(135deg, var(--color-ink-2) 0 6px, var(--color-slab-rule) 6px 8px); }
+.states { display: flex; flex-direction: column; gap: var(--space-md); }
+.states .slab { padding: var(--space-lg); }
+table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+td { padding: var(--space-xs) var(--space-sm) var(--space-xs) 0; border-bottom: var(--rule-hair) solid var(--color-rule); vertical-align: middle; }
+.code { font-family: var(--font-outlier); font-size: var(--text-xs); color: var(--color-ink-2); }
+.agents { list-style: none; margin: 0; padding: var(--space-lg); display: flex; flex-direction: column; gap: var(--space-sm); }
+.agents li { display: grid; grid-template-columns: 14px 7rem minmax(0, 1fr) 2.5rem; align-items: center; gap: var(--space-sm); }
+.sw { width: 14px; height: 14px; background: var(--c); }
+.ag__name { font-weight: 500; }
+.ag__bar { height: 10px; background: var(--c); transform-origin: left; transform: scaleX(var(--w)); border-radius: 0 4px 4px 0; }
+.num { font-family: var(--font-outlier); text-align: right; }
+.colours { display: grid; grid-template-columns: 2fr 3fr 1fr; border: var(--rule-bar) solid var(--color-ink); }
+.colours > div { padding: var(--space-md); min-height: 9rem; display: flex; flex-direction: column; justify-content: flex-end; gap: var(--space-2xs); font-size: var(--text-sm); }
+.c-paper { background: var(--color-paper); }
+.c-ink { background: var(--color-ink); color: var(--color-slab-ink); }
+.c-rust { background: var(--color-accent); color: var(--color-plate); }
+.type { display: flex; flex-direction: column; gap: var(--space-md); }
+.type > div { border-bottom: var(--rule-hair) solid var(--color-rule); padding-bottom: var(--space-md); }
+.t-d { font-family: var(--font-display); font-weight: 700; font-size: var(--text-display-s); line-height: 1; letter-spacing: var(--tracking-display); }
+.t-b { font-size: var(--text-lg); }
+.t-m { font-family: var(--font-outlier); }
+.social img { width: 100%; height: auto; display: block; }
+.files { font-family: var(--font-outlier); font-size: var(--text-sm); columns: 2; }
+a { color: inherit; text-underline-offset: 0.2em; }
+a:hover { text-decoration-color: var(--color-accent); }
+a:active { color: var(--color-accent); }
+a:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+@media (max-width: 60rem) { .sec { grid-template-columns: minmax(0, 1fr); } .lockups { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 40rem) { .marks, .colours { grid-template-columns: minmax(0, 1fr); } .files { columns: 1; } }
+</style>
+</head>
+<body>
+<main class="container wrap">
+  <header>
+    <h1>Brownout CI brand</h1>
+    <p class="lead">One plug, one rust accent, and states that never rely on colour.</p>
+  </header>
+
+  <section class="sec" aria-labelledby="h-mark">
+    <div class="sec__head"><h2 id="h-mark">The plug</h2><p>Two prongs are the two keys. The rust cord sags once. Below 24 pixels use the small drawing.</p></div>
+    <div class="card marks">
+      <div><svg width="160" height="160" viewBox="0 0 48 48" role="img" aria-label="Brownout CI mark"><rect x="14" y="3" width="6" height="11" fill="currentColor"/><rect x="28" y="3" width="6" height="11" fill="currentColor"/><rect x="8" y="13" width="32" height="19" rx="4" fill="currentColor"/><path d="M16 32H32L28.5 38H19.5Z" fill="currentColor"/><path d="M21 38H27V40C27 43.5 30 45 33 45H44V48H33C27.5 48 24 46 24 41.5C24 46 20.5 48 15 48H4V45H15C18 45 21 43.5 21 40Z" fill="var(--color-accent)"/></svg><svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true"><rect x="14" y="3" width="6" height="11" fill="currentColor"/><rect x="28" y="3" width="6" height="11" fill="currentColor"/><rect x="8" y="13" width="32" height="19" rx="4" fill="currentColor"/><path d="M16 32H32L28.5 38H19.5Z" fill="currentColor"/><path d="M21 38H27V40C27 43.5 30 45 33 45H44V48H33C27.5 48 24 46 24 41.5C24 46 20.5 48 15 48H4V45H15C18 45 21 43.5 21 40Z" fill="var(--color-accent)"/></svg><svg width="24" height="24" viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="0.5" width="2.5" height="4" fill="currentColor"/><rect x="9.5" y="0.5" width="2.5" height="4" fill="currentColor"/><rect x="2" y="4" width="12" height="7" rx="1.5" fill="currentColor"/><rect x="6" y="11" width="4" height="5" fill="var(--color-accent)"/></svg><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="0.5" width="2.5" height="4" fill="currentColor"/><rect x="9.5" y="0.5" width="2.5" height="4" fill="currentColor"/><rect x="2" y="4" width="12" height="7" rx="1.5" fill="currentColor"/><rect x="6" y="11" width="4" height="5" fill="var(--color-accent)"/></svg></div>
+      <div class="slab"><svg width="160" height="160" viewBox="0 0 48 48" aria-hidden="true"><rect x="14" y="3" width="6" height="11" fill="currentColor"/><rect x="28" y="3" width="6" height="11" fill="currentColor"/><rect x="8" y="13" width="32" height="19" rx="4" fill="currentColor"/><path d="M16 32H32L28.5 38H19.5Z" fill="currentColor"/><path d="M21 38H27V40C27 43.5 30 45 33 45H44V48H33C27.5 48 24 46 24 41.5C24 46 20.5 48 15 48H4V45H15C18 45 21 43.5 21 40Z" fill="var(--color-accent)"/></svg><svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true"><rect x="14" y="3" width="6" height="11" fill="currentColor"/><rect x="28" y="3" width="6" height="11" fill="currentColor"/><rect x="8" y="13" width="32" height="19" rx="4" fill="currentColor"/><path d="M16 32H32L28.5 38H19.5Z" fill="currentColor"/><path d="M21 38H27V40C27 43.5 30 45 33 45H44V48H33C27.5 48 24 46 24 41.5C24 46 20.5 48 15 48H4V45H15C18 45 21 43.5 21 40Z" fill="var(--color-accent)"/></svg><svg width="24" height="24" viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="0.5" width="2.5" height="4" fill="currentColor"/><rect x="9.5" y="0.5" width="2.5" height="4" fill="currentColor"/><rect x="2" y="4" width="12" height="7" rx="1.5" fill="currentColor"/><rect x="6" y="11" width="4" height="5" fill="var(--color-accent)"/></svg><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="0.5" width="2.5" height="4" fill="currentColor"/><rect x="9.5" y="0.5" width="2.5" height="4" fill="currentColor"/><rect x="2" y="4" width="12" height="7" rx="1.5" fill="currentColor"/><rect x="6" y="11" width="4" height="5" fill="var(--color-accent)"/></svg></div>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="h-lock">
+    <div class="sec__head"><h2 id="h-lock">Lockups</h2><p>The wordmark is Syne 700 with CI in rust. Keep one prong’s width clear on every side.</p></div>
+    <div class="lockups">
+      <div class="card"><div class="lk" role="img" aria-label="Brownout CI"><svg width="44" height="44" viewBox="0 0 48 48" aria-hidden="true"><rect x="14" y="3" width="6" height="11" fill="currentColor"/><rect x="28" y="3" width="6" height="11" fill="currentColor"/><rect x="8" y="13" width="32" height="19" rx="4" fill="currentColor"/><path d="M16 32H32L28.5 38H19.5Z" fill="currentColor"/><path d="M21 38H27V40C27 43.5 30 45 33 45H44V48H33C27.5 48 24 46 24 41.5C24 46 20.5 48 15 48H4V45H15C18 45 21 43.5 21 40Z" fill="var(--color-accent)"/></svg><span class="lk__name">Brownout <span>CI</span></span></div><p>logo.svg and logo.png</p></div>
+      <div class="card slab"><div class="lk" role="img" aria-label="Brownout CI"><svg width="44" height="44" viewBox="0 0 48 48" aria-hidden="true"><rect x="14" y="3" width="6" height="11" fill="currentColor"/><rect x="28" y="3" width="6" height="11" fill="currentColor"/><rect x="8" y="13" width="32" height="19" rx="4" fill="currentColor"/><path d="M16 32H32L28.5 38H19.5Z" fill="currentColor"/><path d="M21 38H27V40C27 43.5 30 45 33 45H44V48H33C27.5 48 24 46 24 41.5C24 46 20.5 48 15 48H4V45H15C18 45 21 43.5 21 40Z" fill="var(--color-accent)"/></svg><span class="lk__name">Brownout <span>CI</span></span></div><p>logo-on-ink.svg and logo-on-ink.png</p></div>
+      <div class="card mono"><div class="lk" role="img" aria-label="Brownout CI"><svg width="44" height="44" viewBox="0 0 48 48" aria-hidden="true"><rect x="14" y="3" width="6" height="11" fill="currentColor"/><rect x="28" y="3" width="6" height="11" fill="currentColor"/><rect x="8" y="13" width="32" height="19" rx="4" fill="currentColor"/><path d="M16 32H32L28.5 38H19.5Z" fill="currentColor"/><path d="M21 38H27V40C27 43.5 30 45 33 45H44V48H33C27.5 48 24 46 24 41.5C24 46 20.5 48 15 48H4V45H15C18 45 21 43.5 21 40Z" fill="var(--color-accent)"/></svg><span class="lk__name">Brownout <span>CI</span></span></div><p>logo-mono.svg, for one-colour print</p></div>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="h-col">
+    <div class="sec__head"><h2 id="h-col">Colour</h2><p>Paper is the report, ink is the night, rust is the fix. Rust appears once per screen.</p></div>
+    <div>
+      <div class="colours">
+        <div class="c-paper"><strong>Paper</strong><span class="code">#f5f1eb</span></div>
+        <div class="c-ink"><strong>Ink</strong><span class="code" style="color: var(--color-slab-muted)">#0f0d0b</span></div>
+        <div class="c-rust"><strong>Rust</strong><span class="code" style="color: inherit">#b14420</span></div>
+      </div>
+      <ul class="rules">
+        <li>Sponsor names are text in ink, never their logos inside ours.</li>
+        <li>Never a gradient, a glow or a second accent.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="h-state">
+    <div class="sec__head"><h2 id="h-state">States</h2><p>Every state is an icon and a word. The words match the code, so the site and the report say the same thing.</p></div>
+    <div class="states">
+      <ul class="chips"><li class="chip" style="--c: var(--state-pass)"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8.5L6.2 12L13.5 4.5" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>pass</li><li class="chip" style="--c: var(--state-review)"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5L14.5 8L8 14.5L1.5 8Z" fill="currentColor"/></svg>review</li><li class="chip" style="--c: var(--state-block)"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5L12.5 12.5M12.5 3.5L3.5 12.5" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>block</li><li class="chip" style="--c: var(--state-pending)"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>pending</li><li class="chip" style="--c: var(--state-regression)"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M0.5 4.5H4.5L8 11.5L11.5 4.5H15.5" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>environment regression</li><li class="chip" style="--c: var(--state-needs-human)"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="4.3" r="3" fill="currentColor"/><path d="M2 15.5C2 11.5 4.5 9 8 9C11.5 9 14 11.5 14 15.5Z" fill="currentColor"/></svg>needs a person</li><li class="chip chip--drill" style="--c: var(--state-drill)"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"/><path d="M1.5 10.5L10.5 1.5M5.5 14.5L14.5 5.5" stroke="currentColor" stroke-width="2"/></svg>drill</li></ul>
+      <div class="card slab"><ul class="chips on-ink"><li class="chip" style="--c: var(--state-pass)"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8.5L6.2 12L13.5 4.5" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>pass</li><li class="chip" style="--c: var(--state-review)"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5L14.5 8L8 14.5L1.5 8Z" fill="currentColor"/></svg>review</li><li class="chip" style="--c: var(--state-block)"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5L12.5 12.5M12.5 3.5L3.5 12.5" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>block</li><li class="chip" style="--c: var(--state-pending)"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>pending</li><li class="chip" style="--c: var(--state-regression)"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M0.5 4.5H4.5L8 11.5L11.5 4.5H15.5" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>environment regression</li><li class="chip" style="--c: var(--state-needs-human)"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="4.3" r="3" fill="currentColor"/><path d="M2 15.5C2 11.5 4.5 9 8 9C11.5 9 14 11.5 14 15.5Z" fill="currentColor"/></svg>needs a person</li><li class="chip chip--drill" style="--c: var(--state-drill)"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"/><path d="M1.5 10.5L10.5 1.5M5.5 14.5L14.5 5.5" stroke="currentColor" stroke-width="2"/></svg>drill</li></ul></div>
+      <table><tbody><tr><td><ul class="chips chips--one"><li class="chip" style="--c: var(--state-pass)"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8.5L6.2 12L13.5 4.5" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>pass</li></ul></td><td class="code">CheckStatus &quot;pass&quot;; SonarQube gate passed; brownout/guard success</td></tr><tr><td><ul class="chips chips--one"><li class="chip" style="--c: var(--state-review)"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5L14.5 8L8 14.5L1.5 8Z" fill="currentColor"/></svg>review</li></ul></td><td class="code">CheckStatus &quot;review&quot;</td></tr><tr><td><ul class="chips chips--one"><li class="chip" style="--c: var(--state-block)"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5L12.5 12.5M12.5 3.5L3.5 12.5" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>block</li></ul></td><td class="code">CheckStatus &quot;block&quot;; SonarQube gate failed</td></tr><tr><td><ul class="chips chips--one"><li class="chip" style="--c: var(--state-pending)"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>pending</li></ul></td><td class="code">brownout/guard pending, before both keys are in</td></tr><tr><td><ul class="chips chips--one"><li class="chip" style="--c: var(--state-regression)"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M0.5 4.5H4.5L8 11.5L11.5 4.5H15.5" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>environment regression</li></ul></td><td class="code">Diagnoser class environment-regression</td></tr><tr><td><ul class="chips chips--one"><li class="chip" style="--c: var(--state-needs-human)"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="4.3" r="3" fill="currentColor"/><path d="M2 15.5C2 11.5 4.5 9 8 9C11.5 9 14 11.5 14 15.5Z" fill="currentColor"/></svg>needs a person</li></ul></td><td class="code">needs-human; also the ready/&lt;label&gt; wait</td></tr><tr><td><ul class="chips chips--one"><li class="chip chip--drill" style="--c: var(--state-drill)"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"/><path d="M1.5 10.5L10.5 1.5M5.5 14.5L14.5 5.5" stroke="currentColor" stroke-width="2"/></svg>drill</li></ul></td><td class="code">evidence kind &quot;drill&quot;; never added into real counts</td></tr></tbody></table>
+      <p class="note">A drill is hatched and labelled, and its counts never join real ones. A sample screen carries a SAMPLE watermark.</p>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="h-agent">
+    <div class="sec__head"><h2 id="h-agent">The crew</h2><p>One colour per Omega workflow, for ledger rails and timelines. Names always sit beside the colour.</p></div>
+    <div>
+      <ul class="card agents"><li><span class="sw" style="--c: var(--agent-scout)"></span><span class="ag__name">scout</span><span class="ag__bar" style="--c: var(--agent-scout); --w: 0.733"></span><span class="num">11</span></li><li><span class="sw" style="--c: var(--agent-canary)"></span><span class="ag__name">canary</span><span class="ag__bar" style="--c: var(--agent-canary); --w: 0.933"></span><span class="num">14</span></li><li><span class="sw" style="--c: var(--agent-diagnoser)"></span><span class="ag__name">diagnoser</span><span class="ag__bar" style="--c: var(--agent-diagnoser); --w: 1.000"></span><span class="num">15</span></li><li><span class="sw" style="--c: var(--agent-migrator)"></span><span class="ag__name">migrator</span><span class="ag__bar" style="--c: var(--agent-migrator); --w: 0.067"></span><span class="num">1</span></li><li><span class="sw" style="--c: var(--agent-verifier)"></span><span class="ag__name">verifier</span><span class="ag__bar" style="--c: var(--agent-verifier); --w: 0.067"></span><span class="num">1</span></li></ul>
+      <p class="note" style="margin-top: var(--space-sm)">Bars are workflow starts in the committed Omega ledgers. Checked for colour-blind separation on paper and on ink.</p>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="h-type">
+    <div class="sec__head"><h2 id="h-type">Type</h2></div>
+    <div class="type">
+      <div class="t-d">Syne 700, heads</div>
+      <div class="t-b">Onest 400 and 500 for reading and labels</div>
+      <div class="t-m">JetBrains Mono for SHAs, checks and spend: 9b75440, $0.0079</div>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="h-social">
+    <div class="sec__head"><h2 id="h-social">Social card</h2><p>1280 by 640, for the GitHub repository and the post.</p></div>
+    <div class="card social"><img src="social-preview.png" alt="Brownout CI social card: Two keys before any fix lands." width="1280" height="640"></div>
+  </section>
+
+  <footer class="sec">
+    <div class="sec__head"><h2>Files</h2></div>
+    <ul class="files">
+      <li><a href="mark.svg">mark.svg</a></li><li><a href="mark-on-ink.svg">mark-on-ink.svg</a></li><li><a href="mark-mono.svg">mark-mono.svg</a></li><li><a href="mark-small.svg">mark-small.svg</a></li>
+      <li><a href="favicon.svg">favicon.svg</a></li><li><a href="avatar.svg">avatar.svg</a></li><li><a href="logo.svg">logo.svg</a></li><li><a href="logo-on-ink.svg">logo-on-ink.svg</a></li>
+      <li><a href="logo-mono.svg">logo-mono.svg</a></li><li><a href="logo.png">logo.png</a></li><li><a href="logo-on-ink.png">logo-on-ink.png</a></li><li><a href="avatar.png">avatar.png</a></li><li><a href="social-preview.png">social-preview.png</a></li><li><a href="tokens.css">tokens.css</a></li><li><a href="tokens.json">tokens.json</a></li>
+    </ul>
+  </footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="description" content="The 1280 by 640 social card for Brownout CI."><title>Brownout CI social card</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700&family=Onest:wght@400;500&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* Hallmark · shape: poster · genre: modern-minimal · theme: Terrazzo · job: share · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: none, a fixed 1280x640 card */
+@import url("tokens.css");
+@import url("base.css");
+html, body { margin: 0; width: 1280px; height: 640px; }
+.card { box-sizing: border-box; width: 1280px; height: 640px; padding: 72px 80px; display: grid; grid-template-columns: 1fr 360px; gap: 48px; background: var(--color-paper); border-bottom: 28px solid var(--color-ink); }
+.l { display: flex; flex-direction: column; justify-content: space-between; }
+.brand { display: flex; align-items: center; gap: var(--space-md); font-family: var(--font-display); font-weight: 700; font-size: 40px; letter-spacing: var(--tracking-display); }
+.brand span { color: var(--color-accent); }
+h1 { font-family: var(--font-display); font-weight: 700; font-size: 84px; line-height: 0.98; letter-spacing: var(--tracking-display); margin: 0; max-width: 11ch; }
+p { margin: 0; font-size: 25px; color: var(--color-ink-2); max-width: 34ch; line-height: 1.4; }
+.r { display: flex; align-items: center; justify-content: center; background: var(--color-ink); color: var(--color-slab-ink); --color-accent: var(--color-rust-on-slab); }
+.url { font-family: var(--font-outlier); font-size: 20px; color: var(--color-muted); }
+</style></head>
+<body><div class="card">
+  <div class="l">
+    <div class="brand"><svg width="56" height="56" viewBox="0 0 48 48" aria-hidden="true"><rect x="14" y="3" width="6" height="11" fill="currentColor"/><rect x="28" y="3" width="6" height="11" fill="currentColor"/><rect x="8" y="13" width="32" height="19" rx="4" fill="currentColor"/><path d="M16 32H32L28.5 38H19.5Z" fill="currentColor"/><path d="M21 38H27V40C27 43.5 30 45 33 45H44V48H33C27.5 48 24 46 24 41.5C24 46 20.5 48 15 48H4V45H15C18 45 21 43.5 21 40Z" fill="var(--color-accent)"/></svg>Brownout <span>CI</span></div>
+    <h1>Two keys before any fix lands.</h1>
+    <p>Omega runs the night, Tirion writes the fix, and SonarQube and the Merge Guard must both pass.</p>
+    <div class="url">github.com/KaustubhUp025/brownout</div>
+  </div>
+  <div class="r"><svg width="240" height="240" viewBox="0 0 48 48" aria-hidden="true"><rect x="14" y="3" width="6" height="11" fill="currentColor"/><rect x="28" y="3" width="6" height="11" fill="currentColor"/><rect x="8" y="13" width="32" height="19" rx="4" fill="currentColor"/><path d="M16 32H32L28.5 38H19.5Z" fill="currentColor"/><path d="M21 38H27V40C27 43.5 30 45 33 45H44V48H33C27.5 48 24 46 24 41.5C24 46 20.5 48 15 48H4V45H15C18 45 21 43.5 21 40Z" fill="var(--color-accent)"/></svg></div>
+</div></body></html>
