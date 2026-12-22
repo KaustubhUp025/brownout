@@ -117,6 +117,19 @@ environment-regression job), so they cost no model money.
   `--ref master` for `motion-render` and `Lightning`. `--from ubuntu-24.04` works for motion-render's pin.
 - Right after `ready-setup` turns on auto-merge, GitHub may still read the old value for a few seconds,
   so a second run can print "turned on Allow auto-merge" again. Harmless.
+- **The Guard's status order (spec 15, 2026-12-22).** GitHub refused to arm keep-a-changelog PR #8 with "Pull request
+  is in clean status", because every required check was already green. The Guard now posts `brownout/guard` =
+  pending before its checks, arms while pending, re-reads the PR to confirm arming (up to 5 reads), then posts
+  success. A pass that cannot be armed posts `error` (`PASS_NOT_ARMED: <reason>`) plus a non-required
+  `brownout/verdict` = success. A block, review or exception posts failure or error first, then disables any armed
+  auto-merge. That GitHub accepts arming while a required **commit status** is pending is documented only
+  indirectly, and one community report (2026-03) saw a 422 there. Lane B's re-run on PR #8 is the live check.
+- **A kill right after success (spec 17).** If the process dies in the milliseconds between posting `success` and
+  writing the Guard record, and GitHub merges before the restart, the resumed Guard finds the PR merged and posts
+  `PASS_NOT_ARMED` on an already-merged commit. The night doesn't poll that PR (the record says not armed). The
+  report reads the real merge from GitHub, and `brownout provenance` records it.
+- **SonarQube Free plan:** pull request analysis may run only for PRs into the main branch. PR #8 into `ready/` was
+  analysed, so check each new fork's first fix PR the same way.
 
 ## 4. Running Tirion to build Brownout (Windows laptop)
 

@@ -2,13 +2,16 @@
 import fs from "node:fs";
 import path from "node:path";
 import { runNight, type NightOptions } from "../../src/night/run.js";
-import type { NightClock, NightStages, StageContext, StageName, StageOutput } from "../../src/night/types.js";
+import type { Provenance } from "../../src/guard/provenance.js";
+import type { NightClock, NightStages, RecheckContext, StageContext, StageName, StageOutput } from "../../src/night/types.js";
 import { CheckpointStore } from "../../src/store/checkpointStore.js";
 import { Ledger } from "../../src/store/ledger.js";
 import { REPO } from "./verifierScenario.js";
 
 export const START = Date.parse("2026-12-20T23:30:00Z");
 export const MINUTE = 60_000;
+export const HEALTHY = "o/healthy";
+export const READY = "ready/ubuntu-26.04";
 
 export class FakeClock implements NightClock {
   private timers = new Set<{ next: number; ms: number; tick: () => void }>();
@@ -49,9 +52,15 @@ export interface World {
   /** Cost of the model call made by the diagnose stage, when it makes one. */
   modelCostUsd?: number;
   /** Stages that throw. */
-  failing: Partial<Record<StageName, string>>;
+  failing: Partial<Record<StageName | "recheck", string>>;
   /** Called while a stage runs, after it has recorded its effects. */
-  during?: (stage: StageName) => Promise<void>;
+  during?: (stage: StageName | "recheck") => Promise<void>;
+  /** Repos whose canary does not find a regression: every job passes, fails on both images, or it throws. */
+  canaries?: Record<string, "pass" | "both-fail" | "error">;
+  /** When set, the Guard arms its fix and GitHub says whether that was merged into `ready/`. */
+  merged?: boolean;
+  /** Conclusion of a re-checked job on the new image; `success` when not set. */
+  recheckTo?: string;
 }
 
 export const newWorld = (): World => ({
@@ -108,18 +117,64 @@ function callModel(world: World, context: StageContext, dir: string): void {
   ledger.append("llm.call", "finished", { attempt: 1, costUsd: world.modelCostUsd });
 }
 
+/** The result file of a stage, with what differs for the repos and fixes a world sets apart. */
+function resultOf(world: World, context: StageContext, name: StageName): unknown {
+  const data = results(world, context)[name] as Record<string, any>;
+  const verdict = world.canaries?.[context.repo];
+  if (name === "canary" && verdict) return { ...data, jobs: data.jobs.map((job: object) => ({ ...job, verdict })) };
+  if (name !== "guard" || world.merged === undefined) return data;
+  const { repo, baseSha } = context;
+  return { ...data, repo, prNumber: 7, baseSha, fixSha: world.fixHead, armed: true };
+}
+
+function provenanceOf(world: World): Provenance {
+  if (world.merged === undefined) return { outcome: "unknown", reason: "no GitHub in this scenario" };
+  if (!world.merged) return { outcome: "waiting", autoMerge: true };
+  return {
+    outcome: "merged",
+    base: READY,
+    headAtMerge: world.fixHead,
+    headMatches: true,
+    checksAtMerge: [],
+    statusesAtMerge: [],
+    sonarPinned: true,
+    guardGreen: true,
+    forkMainUnchanged: true,
+    mergeIntoReady: true
+  };
+}
+
+export const recheckKey = (repo: string, ref: string, sha: string, slot: number) =>
+  `recheck:v1:${repo}:${ref}:${sha.slice(0, 7)}:${slot}`;
+
+/** Like the real stage, runs are started once per run key: a second call for it only picks them up. */
+function scriptedRecheck(world: World, dir: string) {
+  return async (context: RecheckContext, ref: string) => {
+    const runKey = recheckKey(context.repo, ref, context.baseSha, context.slot);
+    if (!effects(dir).includes(`recheck start ${runKey}`)) note(dir, `recheck start ${runKey}`);
+    note(dir, "recheck");
+    await world.during?.("recheck");
+    if (world.failing.recheck) throw new Error(world.failing.recheck);
+    const jobs = [{ name: `CI checks / ${world.regressedJob}`, fromResult: "success", toResult: world.recheckTo ?? "success" }];
+    return { ref, sha: context.baseSha, jobs, file: path.join(context.evidenceDir, "recheck.json") };
+  };
+}
+
 export function scriptedStages(world: World, dir: string): NightStages {
   const stage = (name: StageName) => async (context: StageContext): Promise<StageOutput> => {
     note(dir, name);
     if (name === "migrate" && !world.agentFinished) runAgent(world, context, dir);
     if (name === "diagnose") callModel(world, context, dir);
     await world.during?.(name);
-    const failure = world.failing[name];
+    const verdict = name === "canary" ? world.canaries?.[context.repo] : undefined;
+    const failure = verdict === "error" ? "the canary could not run" : world.failing[name];
     if (failure) throw new Error(failure);
     fs.mkdirSync(context.evidenceDir, { recursive: true });
-    const file = path.join(context.evidenceDir, `${name}-${context.baseSha.slice(0, 7)}.json`);
-    fs.writeFileSync(file, JSON.stringify(results(world, context)[name]), "utf8");
-    return { usable: true, detail: `${name} done`, file };
+    const prefix = world.canaries?.[context.repo] ? `${context.repo.replace("/", "-")}-` : "";
+    const file = path.join(context.evidenceDir, `${prefix}${name}-${context.baseSha.slice(0, 7)}.json`);
+    fs.writeFileSync(file, JSON.stringify(resultOf(world, context, name)), "utf8");
+    // A canary without a regression gives the diagnoser nothing to work with.
+    return { usable: !verdict, detail: `${name} done`, file };
   };
   return {
     run: {
@@ -133,8 +188,9 @@ export function scriptedStages(world: World, dir: string): NightStages {
     baseSha: async () => world.baseSha,
     fixHead: async () => world.fixHead,
     canResumeMigration: () => world.agentFinished === true,
-    // The scripted Guard result arms nothing, so a test that arms brings its own read.
-    readProvenance: async () => ({ outcome: "unknown", reason: "no GitHub in this scenario" })
+    // The scripted Guard result arms nothing unless `merged` is set; a test that needs more brings its own read.
+    readProvenance: async () => provenanceOf(world),
+    recheck: scriptedRecheck(world, dir)
   };
 }
 
@@ -150,10 +206,18 @@ export function nightOptions(dir: string, world: World, overrides: Partial<Night
     hours: 2,
     intervalMinutes: 30,
     maxUsd: 1,
+    recheckHours: 3,
     clock: new FakeClock(),
     ...overrides
   };
 }
+
+/** A target whose fix gets merged, and a healthy one. */
+export const recheckWorld = (): World => ({ ...newWorld(), merged: true, canaries: { [HEALTHY]: "pass" } });
+export const RECHECK_TARGETS = [
+  { repo: REPO, baseRef: "main" },
+  { repo: HEALTHY, baseRef: "main" }
+];
 
 export const startNight = (dir: string, world: World, overrides: Partial<NightOptions> = {}) =>
   runNight(nightOptions(dir, world, overrides));

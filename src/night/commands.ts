@@ -11,6 +11,7 @@ import { safeText } from "../util/redact.js";
 import { resolveInside } from "../util/safePath.js";
 import { assertImageLabel } from "../verifier/inputs.js";
 import { missingPrerequisites } from "./preflight.js";
+import { DEFAULT_RECHECK_HOURS } from "./recheck.js";
 import { NightSettings, runNight } from "./run.js";
 import { workflowStages } from "./stages.js";
 
@@ -35,7 +36,8 @@ export function nightSettings(options: Record<string, string>): NightSettings {
     manifestPath: path.relative(process.cwd(), manifestPath),
     hours: positive("hours", options.hours, 7),
     intervalMinutes: positive("interval-minutes", options["interval-minutes"], 30),
-    maxUsd: positive("max-usd", options["max-usd"], 1, true)
+    maxUsd: positive("max-usd", options["max-usd"], 1, true),
+    recheckHours: positive("recheck-hours", options["recheck-hours"], DEFAULT_RECHECK_HOURS)
   };
 }
 

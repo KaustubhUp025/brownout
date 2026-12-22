@@ -570,7 +570,7 @@ export async function main() {
     console.log("  brownout remediate --verification <file> --migration <file>");
     console.log("  brownout guard --verification <file> --migration <file> --canary <file> [--comment]");
     console.log("  brownout resume --run <runId>");
-    console.log("  brownout night [--hours 7] [--interval-minutes 30] [--max-usd 1.00] [--from <label>] [--to ubuntu-26.04] [--new] [--slack]");
+    console.log("  brownout night [--hours 7] [--interval-minutes 30] [--max-usd 1.00] [--recheck-hours 3] [--from <label>] [--to ubuntu-26.04] [--new] [--slack]");
     console.log("  brownout report --night <id> [--slack]");
     process.exit(command ? 1 : 0);
   }
