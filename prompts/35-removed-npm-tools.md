@@ -1,5 +1,8 @@
 # Step 35: declare the TypeScript that the old image provided, and always ask a human
 
+Built in three runs: **35a** items 1 to 3, **35b** items 4 and 5, **35c** items 6 and 7 and the rest of the tests.
+Each has its own prompt; this file is the full specification.
+
 Needs step 33, not 34. Real case: `KaustubhUp025/dba-master`, branch `pre-fix` (`4b95aab`). `npm run typecheck` calls
 `tsc`, `package.json` does not declare `typescript`, and ubuntu-26.04 no longer installs it globally. Step 32
 diagnoses this and stops with `needsHuman`. Upstream fixed it later by declaring TypeScript itself (`~5.9`), so a
@@ -52,7 +55,8 @@ Tests:
   `overrides`, an existing dependency raised at the same time, a changed `resolved` or `integrity` of an existing
   package, an added package with an install script;
 - **the verdict:** with every other check green it is `review`, no arming call is made, and `brownout/guard` is not
-  `success`. The claims `npm-upgrade` and `removed-npm-tool` on each other's diffs never give `pass` for a new
+  `success`; when GitHub shows auto-merge armed already, the Guard calls `disableAutoMerge` (one test with the fake
+  client's write log). The claims `npm-upgrade` and `removed-npm-tool` on each other's diffs never give `pass` for a new
   dependency.
 
 Give every `.sort()` a compare function (SonarQube S2871). Do not loosen `test/noFakesInSrc.test.ts`. Do not run vitest;
