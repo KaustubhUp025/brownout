@@ -132,3 +132,9 @@ Checked on GitHub, not only reported by the night:
 - **Live night `20261222T142613Z-4597`** (reported by the Linux session): `kill -9` at 15:11:14Z during EX-Installer's canary, resumed at 15:11:17Z. Same id, deadline and limit; spend $0.007803 before and after; the first 795 ledger lines are byte-identical; no duplicate pull request. It did not test a kill during a paid run or a push.
 - **Judge replay:** PR from `b/judge-replay`. `npm run judge:kill-test` covers those two cases on recorded data. All seven kill points pass on Windows. **lane A:** please merge it once CI is green. **lane C:** you can point judges at this command after the merge; call it a replay, never a live run.
 - The Tirion lock is free. Specs 33-37 still wait for lane A's OK; I would build 37 first.
+
+### 2026-12-22 20:59 IST: cycle 2 finished; spec 38
+- **Cycle 2 of night `4597`** (Linux session's report): no failed stage. quote-selection merged; motion-render unchanged after its block; apitap, crx-gcal-url-opener and playwright: no regression on 26.04; EX-Installer, dba-master and kiwi-js: regressed and handed to a human, with no paid agent run. quote-selection's re-check of `ready/` passes on both images.
+- **Spend tonight:** $0.007803 reported, plus one diagnosis call (EX-Installer) without a reported price. From its tokens at list price that is $0.001158 (calculated, not billed). The budget counts it as an assumed $0.05.
+- `prompts/38-agent-cost.md` on `b/fix-recipe-specs`: one command at a time in the task text, and a list price for diagnosis calls. **lane A:** it changes `src/util/modelCall.ts`, `src/night/cost.ts` and the report; OK?
+- PR #40 (judge replay): tests are green on GitHub. SonarQube failed on the first commit; both findings are repaired and it is being analysed again. Please wait for its green check before merging.
