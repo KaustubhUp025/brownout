@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Six solid logo options for Brownout CI, shown large, at 40 and 16 pixels, on paper and on ink, and in the nav lockup.">
+<title>Brownout CI: logo options</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700&family=Onest:wght@400;500&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* Hallmark · shape: Index-First · genre: modern-minimal · theme: Terrazzo (deal 3/3, seed brownout-overnight-tester-next-c5f7·04b153bc·2026-12-22·r0) · job: pick · draw: board
+ * hero: none (a comparison board) · nav: none · footer: none · imagery: the marks themselves · signature: six solid marks at every size side by side · terrazzo: off-white
+ * axes: light/geometric-sans/warm · posture: restrained · contrast: pass · fold: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H3 E4 S4 R4 V4 · weakest: H, a board has no hero by design; the heading and one line carry the first screen */
+@import url("../concept/tokens.css");
+@import url("../concept/base.css");
+:root { --mark-bg: var(--color-plate); }
+.wrap { padding-block: var(--space-2xl) var(--section-gap-s); }
+.top { display: flex; justify-content: space-between; align-items: end; gap: var(--space-xl); flex-wrap: wrap; margin-bottom: var(--space-xl); border-bottom: var(--rule-bar) solid var(--color-ink); padding-bottom: var(--space-lg); }
+.top p { color: var(--color-ink-2); max-width: 52ch; }
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-xl) var(--gap-columns); }
+.card { background: var(--color-plate); border: var(--rule-bar) solid var(--color-ink); box-shadow: var(--shadow-card); }
+.opt { padding: var(--space-lg); display: flex; flex-direction: column; gap: var(--space-md); color: var(--color-ink); }
+.opt__head { display: flex; align-items: baseline; gap: var(--space-sm); }
+.opt__head h2 { font-size: var(--text-xl); max-width: none; }
+.opt__n { font-family: var(--font-outlier); font-weight: 500; color: var(--color-accent); }
+.opt__big { display: flex; justify-content: center; padding-block: var(--space-md); border-bottom: var(--rule-hair) solid var(--color-rule); }
+.opt__row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-sm); }
+.tile { display: flex; align-items: center; justify-content: center; gap: var(--space-lg); padding: var(--space-md); }
+.tile--paper { background: var(--color-paper); color: var(--color-ink); --mark-bg: var(--color-paper); }
+.tile--ink { background: var(--color-ink); color: var(--color-paper); --mark-bg: var(--color-ink); }
+.lockup { display: flex; align-items: center; gap: var(--space-sm); padding-block: var(--space-xs); }
+.brand__name { font-family: var(--font-display); font-weight: 700; font-size: var(--text-xl); letter-spacing: var(--tracking-display); }
+.brand__name span { color: var(--color-accent); }
+.opt p { color: var(--color-ink-2); font-size: var(--text-sm); }
+/* answered 3: six equal option cards are a comparison grid, not icon tiles */
+.opt:active { box-shadow: var(--shadow-card-hover); }
+@media (max-width: 60rem) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 40rem) { .grid { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<main class="container wrap">
+  <div class="top">
+    <h1 style="font-size: var(--text-display-s)">Six solid marks</h1>
+    <p>Each is shown large, at 40 and 16 pixels on paper and on ink, and next to the wordmark. Tell me a number.</p>
+  </div>
+  <div class="grid">
+    <article class="opt card" id="sag">
+      <div class="opt__head"><span class="opt__n num">1</span><h2>Patched sag</h2></div>
+      <div class="opt__big"><svg width="132" height="132" viewBox="0 0 48 48" role="img" aria-label="Patched sag"><path d="M4 4H13C18 4 18 17 24 17C30 17 30 4 35 4H44V44H4Z" fill="currentColor"/><path d="M13 4C18 4 18 17 24 17C30 17 30 4 35 4Z" fill="var(--color-accent)"/></svg></div>
+      <div class="opt__row">
+        <div class="tile tile--paper"><svg width="40" height="40" viewBox="0 0 48 48" aria-hidden="true"><path d="M4 4H13C18 4 18 17 24 17C30 17 30 4 35 4H44V44H4Z" fill="currentColor"/><path d="M13 4C18 4 18 17 24 17C30 17 30 4 35 4Z" fill="var(--color-accent)"/></svg><svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true"><path d="M4 4H13C18 4 18 17 24 17C30 17 30 4 35 4H44V44H4Z" fill="currentColor"/><path d="M13 4C18 4 18 17 24 17C30 17 30 4 35 4Z" fill="var(--color-accent)"/></svg></div>
+        <div class="tile tile--ink"><svg width="40" height="40" viewBox="0 0 48 48" aria-hidden="true"><path d="M4 4H13C18 4 18 17 24 17C30 17 30 4 35 4H44V44H4Z" fill="currentColor"/><path d="M13 4C18 4 18 17 24 17C30 17 30 4 35 4Z" fill="var(--color-accent)"/></svg><svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true"><path d="M4 4H13C18 4 18 17 24 17C30 17 30 4 35 4H44V44H4Z" fill="currentColor"/><path d="M13 4C18 4 18 17 24 17C30 17 30 4 35 4Z" fill="var(--color-accent)"/></svg></div>
+      </div>
+      <div class="lockup"><svg width="36" height="36" viewBox="0 0 48 48" aria-hidden="true"><path d="M4 4H13C18 4 18 17 24 17C30 17 30 4 35 4H44V44H4Z" fill="currentColor"/><path d="M13 4C18 4 18 17 24 17C30 17 30 4 35 4Z" fill="var(--color-accent)"/></svg><span class="brand__name">Brownout <span>CI</span></span></div>
+      <p>A solid block whose top edge sags; the rust patch is Tirion’s fix filling the dip back to level.</p>
+    </article>
+    <article class="opt card" id="lock">
+      <div class="opt__head"><span class="opt__n num">2</span><h2>Two-key lock</h2></div>
+      <div class="opt__big"><svg width="132" height="132" viewBox="0 0 48 48" role="img" aria-label="Two-key lock"><path d="M13 22V15A11 11 0 0 1 35 15V22H29V15A5 5 0 0 0 19 15V22Z" fill="currentColor"/><rect x="7" y="21" width="34" height="24" rx="2" fill="currentColor"/><circle cx="17" cy="30" r="3.4" fill="var(--mark-bg)"/><rect x="15.4" y="31" width="3.2" height="8" fill="var(--mark-bg)"/><circle cx="31" cy="30" r="3.4" fill="var(--color-accent)"/><rect x="29.4" y="31" width="3.2" height="8" fill="var(--color-accent)"/></svg></div>
+      <div class="opt__row">
+        <div class="tile tile--paper"><svg width="40" height="40" viewBox="0 0 48 48" aria-hidden="true"><path d="M13 22V15A11 11 0 0 1 35 15V22H29V15A5 5 0 0 0 19 15V22Z" fill="currentColor"/><rect x="7" y="21" width="34" height="24" rx="2" fill="currentColor"/><circle cx="17" cy="30" r="3.4" fill="var(--mark-bg)"/><rect x="15.4" y="31" width="3.2" height="8" fill="var(--mark-bg)"/><circle cx="31" cy="30" r="3.4" fill="var(--color-accent)"/><rect x="29.4" y="31" width="3.2" height="8" fill="var(--color-accent)"/></svg><svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true"><path d="M13 22V15A11 11 0 0 1 35 15V22H29V15A5 5 0 0 0 19 15V22Z" fill="currentColor"/><rect x="7" y="21" width="34" height="24" rx="2" fill="currentColor"/><circle cx="17" cy="30" r="3.4" fill="var(--mark-bg)"/><rect x="15.4" y="31" width="3.2" height="8" fill="var(--mark-bg)"/><circle cx="31" cy="30" r="3.4" fill="var(--color-accent)"/><rect x="29.4" y="31" width="3.2" height="8" fill="var(--color-accent)"/></svg></div>
+        <div class="tile tile--ink"><svg width="40" height="40" viewBox="0 0 48 48" aria-hidden="true"><path d="M13 22V15A11 11 0 0 1 35 15V22H29V15A5 5 0 0 0 19 15V22Z" fill="currentColor"/><rect x="7" y="21" width="34" height="24" rx="2" fill="currentColor"/><circle cx="17" cy="30" r="3.4" fill="var(--mark-bg)"/><rect x="15.4" y="31" width="3.2" height="8" fill="var(--mark-bg)"/><circle cx="31" cy="30" r="3.4" fill="var(--color-accent)"/><rect x="29.4" y="31" width="3.2" height="8" fill="var(--color-accent)"/></svg><svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true"><path d="M13 22V15A11 11 0 0 1 35 15V22H29V15A5 5 0 0 0 19 15V22Z" fill="currentColor"/><rect x="7" y="21" width="34" height="24" rx="2" fill="currentColor"/><circle cx="17" cy="30" r="3.4" fill="var(--mark-bg)"/><rect x="15.4" y="31" width="3.2" height="8" fill="var(--mark-bg)"/><circle cx="31" cy="30" r="3.4" fill="var(--color-accent)"/><rect x="29.4" y="31" width="3.2" height="8" fill="var(--color-accent)"/></svg></div>
+      </div>
+      <div class="lockup"><svg width="36" height="36" viewBox="0 0 48 48" aria-hidden="true"><path d="M13 22V15A11 11 0 0 1 35 15V22H29V15A5 5 0 0 0 19 15V22Z" fill="currentColor"/><rect x="7" y="21" width="34" height="24" rx="2" fill="currentColor"/><circle cx="17" cy="30" r="3.4" fill="var(--mark-bg)"/><rect x="15.4" y="31" width="3.2" height="8" fill="var(--mark-bg)"/><circle cx="31" cy="30" r="3.4" fill="var(--color-accent)"/><rect x="29.4" y="31" width="3.2" height="8" fill="var(--color-accent)"/></svg><span class="brand__name">Brownout <span>CI</span></span></div>
+      <p>A padlock with two keyholes: SonarQube and the Guard. The rust one has turned.</p>
+    </article>
+    <article class="opt card" id="plug">
+      <div class="opt__head"><span class="opt__n num">3</span><h2>Plug</h2></div>
+      <div class="opt__big"><svg width="132" height="132" viewBox="0 0 48 48" role="img" aria-label="Plug"><rect x="14" y="3" width="6" height="11" fill="currentColor"/><rect x="28" y="3" width="6" height="11" fill="currentColor"/><rect x="8" y="13" width="32" height="19" rx="4" fill="currentColor"/><path d="M16 32H32L28.5 38H19.5Z" fill="currentColor"/><path d="M21 38H27V40C27 43.5 30 45 33 45H44V48H33C27.5 48 24 46 24 41.5C24 46 20.5 48 15 48H4V45H15C18 45 21 43.5 21 40Z" fill="var(--color-accent)"/></svg></div>
+      <div class="opt__row">
+        <div class="tile tile--paper"><svg width="40" height="40" viewBox="0 0 48 48" aria-hidden="true"><rect x="14" y="3" width="6" height="11" fill="currentColor"/><rect x="28" y="3" width="6" height="11" fill="currentColor"/><rect x="8" y="13" width="32" height="19" rx="4" fill="currentColor"/><path d="M16 32H32L28.5 38H19.5Z" fill="currentColor"/><path d="M21 38H27V40C27 43.5 30 45 33 45H44V48H33C27.5 48 24 46 24 41.5C24 46 20.5 48 15 48H4V45H15C18 45 21 43.5 21 40Z" fill="var(--color-accent)"/></svg><svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true"><rect x="14" y="3" width="6" height="11" fill="currentColor"/><rect x="28" y="3" width="6" height="11" fill="currentColor"/><rect x="8" y="13" width="32" height="19" rx="4" fill="currentColor"/><path d="M16 32H32L28.5 38H19.5Z" fill="currentColor"/><path d="M21 38H27V40C27 43.5 30 45 33 45H44V48H33C27.5 48 24 46 24 41.5C24 46 20.5 48 15 48H4V45H15C18 45 21 43.5 21 40Z" fill="var(--color-accent)"/></svg></div>
+        <div class="tile tile--ink"><svg width="40" height="40" viewBox="0 0 48 48" aria-hidden="true"><rect x="14" y="3" width="6" height="11" fill="currentColor"/><rect x="28" y="3" width="6" height="11" fill="currentColor"/><rect x="8" y="13" width="32" height="19" rx="4" fill="currentColor"/><path d="M16 32H32L28.5 38H19.5Z" fill="currentColor"/><path d="M21 38H27V40C27 43.5 30 45 33 45H44V48H33C27.5 48 24 46 24 41.5C24 46 20.5 48 15 48H4V45H15C18 45 21 43.5 21 40Z" fill="var(--color-accent)"/></svg><svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true"><rect x="14" y="3" width="6" height="11" fill="currentColor"/><rect x="28" y="3" width="6" height="11" fill="currentColor"/><rect x="8" y="13" width="32" height="19" rx="4" fill="currentColor"/><path d="M16 32H32L28.5 38H19.5Z" fill="currentColor"/><path d="M21 38H27V40C27 43.5 30 45 33 45H44V48H33C27.5 48 24 46 24 41.5C24 46 20.5 48 15 48H4V45H15C18 45 21 43.5 21 40Z" fill="var(--color-accent)"/></svg></div>
+      </div>
+      <div class="lockup"><svg width="36" height="36" viewBox="0 0 48 48" aria-hidden="true"><rect x="14" y="3" width="6" height="11" fill="currentColor"/><rect x="28" y="3" width="6" height="11" fill="currentColor"/><rect x="8" y="13" width="32" height="19" rx="4" fill="currentColor"/><path d="M16 32H32L28.5 38H19.5Z" fill="currentColor"/><path d="M21 38H27V40C27 43.5 30 45 33 45H44V48H33C27.5 48 24 46 24 41.5C24 46 20.5 48 15 48H4V45H15C18 45 21 43.5 21 40Z" fill="var(--color-accent)"/></svg><span class="brand__name">Brownout <span>CI</span></span></div>
+      <p>The pull-the-plug test as a mark: two prongs for the two keys, and a rust cord that sags once.</p>
+    </article>
+    <article class="opt card" id="b">
+      <div class="opt__head"><span class="opt__n num">4</span><h2>B with two keys</h2></div>
+      <div class="opt__big"><svg width="132" height="132" viewBox="0 0 48 48" role="img" aria-label="B with two keys"><path d="M8 3H27C34.5 3 38.5 7.5 38.5 13C38.5 17 36.5 20 33.5 21.5C37.8 23 41 26.8 41 32C41 39.5 35.5 45 27.5 45H8Z" fill="currentColor"/><circle cx="23" cy="13" r="3.2" fill="var(--mark-bg)"/><rect x="21.5" y="14" width="3" height="5.5" fill="var(--mark-bg)"/><circle cx="24" cy="30" r="3.4" fill="var(--color-accent)"/><rect x="22.4" y="31" width="3.2" height="7" fill="var(--color-accent)"/></svg></div>
+      <div class="opt__row">
+        <div class="tile tile--paper"><svg width="40" height="40" viewBox="0 0 48 48" aria-hidden="true"><path d="M8 3H27C34.5 3 38.5 7.5 38.5 13C38.5 17 36.5 20 33.5 21.5C37.8 23 41 26.8 41 32C41 39.5 35.5 45 27.5 45H8Z" fill="currentColor"/><circle cx="23" cy="13" r="3.2" fill="var(--mark-bg)"/><rect x="21.5" y="14" width="3" height="5.5" fill="var(--mark-bg)"/><circle cx="24" cy="30" r="3.4" fill="var(--color-accent)"/><rect x="22.4" y="31" width="3.2" height="7" fill="var(--color-accent)"/></svg><svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true"><path d="M8 3H27C34.5 3 38.5 7.5 38.5 13C38.5 17 36.5 20 33.5 21.5C37.8 23 41 26.8 41 32C41 39.5 35.5 45 27.5 45H8Z" fill="currentColor"/><circle cx="23" cy="13" r="3.2" fill="var(--mark-bg)"/><rect x="21.5" y="14" width="3" height="5.5" fill="var(--mark-bg)"/><circle cx="24" cy="30" r="3.4" fill="var(--color-accent)"/><rect x="22.4" y="31" width="3.2" height="7" fill="var(--color-accent)"/></svg></div>
+        <div class="tile tile--ink"><svg width="40" height="40" viewBox="0 0 48 48" aria-hidden="true"><path d="M8 3H27C34.5 3 38.5 7.5 38.5 13C38.5 17 36.5 20 33.5 21.5C37.8 23 41 26.8 41 32C41 39.5 35.5 45 27.5 45H8Z" fill="currentColor"/><circle cx="23" cy="13" r="3.2" fill="var(--mark-bg)"/><rect x="21.5" y="14" width="3" height="5.5" fill="var(--mark-bg)"/><circle cx="24" cy="30" r="3.4" fill="var(--color-accent)"/><rect x="22.4" y="31" width="3.2" height="7" fill="var(--color-accent)"/></svg><svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true"><path d="M8 3H27C34.5 3 38.5 7.5 38.5 13C38.5 17 36.5 20 33.5 21.5C37.8 23 41 26.8 41 32C41 39.5 35.5 45 27.5 45H8Z" fill="currentColor"/><circle cx="23" cy="13" r="3.2" fill="var(--mark-bg)"/><rect x="21.5" y="14" width="3" height="5.5" fill="var(--mark-bg)"/><circle cx="24" cy="30" r="3.4" fill="var(--color-accent)"/><rect x="22.4" y="31" width="3.2" height="7" fill="var(--color-accent)"/></svg></div>
+      </div>
+      <div class="lockup"><svg width="36" height="36" viewBox="0 0 48 48" aria-hidden="true"><path d="M8 3H27C34.5 3 38.5 7.5 38.5 13C38.5 17 36.5 20 33.5 21.5C37.8 23 41 26.8 41 32C41 39.5 35.5 45 27.5 45H8Z" fill="currentColor"/><circle cx="23" cy="13" r="3.2" fill="var(--mark-bg)"/><rect x="21.5" y="14" width="3" height="5.5" fill="var(--mark-bg)"/><circle cx="24" cy="30" r="3.4" fill="var(--color-accent)"/><rect x="22.4" y="31" width="3.2" height="7" fill="var(--color-accent)"/></svg><span class="brand__name">Brownout <span>CI</span></span></div>
+      <p>A heavy B whose two counters are keyholes, one turned in rust.</p>
+    </article>
+    <article class="opt card" id="keyed">
+      <div class="opt__head"><span class="opt__n num">5</span><h2>Keyed sag</h2></div>
+      <div class="opt__big"><svg width="132" height="132" viewBox="0 0 48 48" role="img" aria-label="Keyed sag"><path d="M4 4H13C18 4 18 17 24 17C30 17 30 4 35 4H44V44H4Z" fill="currentColor"/><path d="M13 4C18 4 18 17 24 17C30 17 30 4 35 4Z" fill="var(--color-accent)"/><circle cx="16" cy="28" r="3.6" fill="var(--mark-bg)"/><rect x="14.3" y="29" width="3.4" height="9" fill="var(--mark-bg)"/><circle cx="32" cy="28" r="3.6" fill="var(--mark-bg)"/><rect x="30.3" y="29" width="3.4" height="9" fill="var(--mark-bg)"/></svg></div>
+      <div class="opt__row">
+        <div class="tile tile--paper"><svg width="40" height="40" viewBox="0 0 48 48" aria-hidden="true"><path d="M4 4H13C18 4 18 17 24 17C30 17 30 4 35 4H44V44H4Z" fill="currentColor"/><path d="M13 4C18 4 18 17 24 17C30 17 30 4 35 4Z" fill="var(--color-accent)"/><circle cx="16" cy="28" r="3.6" fill="var(--mark-bg)"/><rect x="14.3" y="29" width="3.4" height="9" fill="var(--mark-bg)"/><circle cx="32" cy="28" r="3.6" fill="var(--mark-bg)"/><rect x="30.3" y="29" width="3.4" height="9" fill="var(--mark-bg)"/></svg><svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true"><path d="M4 4H13C18 4 18 17 24 17C30 17 30 4 35 4H44V44H4Z" fill="currentColor"/><path d="M13 4C18 4 18 17 24 17C30 17 30 4 35 4Z" fill="var(--color-accent)"/><circle cx="16" cy="28" r="3.6" fill="var(--mark-bg)"/><rect x="14.3" y="29" width="3.4" height="9" fill="var(--mark-bg)"/><circle cx="32" cy="28" r="3.6" fill="var(--mark-bg)"/><rect x="30.3" y="29" width="3.4" height="9" fill="var(--mark-bg)"/></svg></div>
+        <div class="tile tile--ink"><svg width="40" height="40" viewBox="0 0 48 48" aria-hidden="true"><path d="M4 4H13C18 4 18 17 24 17C30 17 30 4 35 4H44V44H4Z" fill="currentColor"/><path d="M13 4C18 4 18 17 24 17C30 17 30 4 35 4Z" fill="var(--color-accent)"/><circle cx="16" cy="28" r="3.6" fill="var(--mark-bg)"/><rect x="14.3" y="29" width="3.4" height="9" fill="var(--mark-bg)"/><circle cx="32" cy="28" r="3.6" fill="var(--mark-bg)"/><rect x="30.3" y="29" width="3.4" height="9" fill="var(--mark-bg)"/></svg><svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true"><path d="M4 4H13C18 4 18 17 24 17C30 17 30 4 35 4H44V44H4Z" fill="currentColor"/><path d="M13 4C18 4 18 17 24 17C30 17 30 4 35 4Z" fill="var(--color-accent)"/><circle cx="16" cy="28" r="3.6" fill="var(--mark-bg)"/><rect x="14.3" y="29" width="3.4" height="9" fill="var(--mark-bg)"/><circle cx="32" cy="28" r="3.6" fill="var(--mark-bg)"/><rect x="30.3" y="29" width="3.4" height="9" fill="var(--mark-bg)"/></svg></div>
+      </div>
+      <div class="lockup"><svg width="36" height="36" viewBox="0 0 48 48" aria-hidden="true"><path d="M4 4H13C18 4 18 17 24 17C30 17 30 4 35 4H44V44H4Z" fill="currentColor"/><path d="M13 4C18 4 18 17 24 17C30 17 30 4 35 4Z" fill="var(--color-accent)"/><circle cx="16" cy="28" r="3.6" fill="var(--mark-bg)"/><rect x="14.3" y="29" width="3.4" height="9" fill="var(--mark-bg)"/><circle cx="32" cy="28" r="3.6" fill="var(--mark-bg)"/><rect x="30.3" y="29" width="3.4" height="9" fill="var(--mark-bg)"/></svg><span class="brand__name">Brownout <span>CI</span></span></div>
+      <p>The patched sag with the two keys cut into the block: the dip, the fix and the two locks in one shape.</p>
+    </article>
+    <article class="opt card" id="horizon">
+      <div class="opt__head"><span class="opt__n num">6</span><h2>Horizon</h2></div>
+      <div class="opt__big"><svg width="132" height="132" viewBox="0 0 48 48" role="img" aria-label="Horizon"><path d="M4 4H44V25C34 25 30.5 34 24 34C17.5 34 14 25 4 25Z" fill="currentColor"/><path d="M4 25C14 25 17.5 34 24 34C30.5 34 34 25 44 25V44H4Z" fill="var(--color-accent)"/></svg></div>
+      <div class="opt__row">
+        <div class="tile tile--paper"><svg width="40" height="40" viewBox="0 0 48 48" aria-hidden="true"><path d="M4 4H44V25C34 25 30.5 34 24 34C17.5 34 14 25 4 25Z" fill="currentColor"/><path d="M4 25C14 25 17.5 34 24 34C30.5 34 34 25 44 25V44H4Z" fill="var(--color-accent)"/></svg><svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true"><path d="M4 4H44V25C34 25 30.5 34 24 34C17.5 34 14 25 4 25Z" fill="currentColor"/><path d="M4 25C14 25 17.5 34 24 34C30.5 34 34 25 44 25V44H4Z" fill="var(--color-accent)"/></svg></div>
+        <div class="tile tile--ink"><svg width="40" height="40" viewBox="0 0 48 48" aria-hidden="true"><path d="M4 4H44V25C34 25 30.5 34 24 34C17.5 34 14 25 4 25Z" fill="currentColor"/><path d="M4 25C14 25 17.5 34 24 34C30.5 34 34 25 44 25V44H4Z" fill="var(--color-accent)"/></svg><svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true"><path d="M4 4H44V25C34 25 30.5 34 24 34C17.5 34 14 25 4 25Z" fill="currentColor"/><path d="M4 25C14 25 17.5 34 24 34C30.5 34 34 25 44 25V44H4Z" fill="var(--color-accent)"/></svg></div>
+      </div>
+      <div class="lockup"><svg width="36" height="36" viewBox="0 0 48 48" aria-hidden="true"><path d="M4 4H44V25C34 25 30.5 34 24 34C17.5 34 14 25 4 25Z" fill="currentColor"/><path d="M4 25C14 25 17.5 34 24 34C30.5 34 34 25 44 25V44H4Z" fill="var(--color-accent)"/></svg><span class="brand__name">Brownout <span>CI</span></span></div>
+      <p>Night above, morning below, and one dip where they meet: the regression found overnight, fixed by morning.</p>
+    </article>
+  </div>
+</main>
+</body>
+</html>

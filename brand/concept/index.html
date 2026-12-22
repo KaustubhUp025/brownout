@@ -145,6 +145,21 @@ a.src:hover { color: var(--color-accent); text-decoration-color: var(--color-acc
 .spec tr.blk .code { color: var(--color-accent); }
 .tablebox { overflow-x: auto; }
 
+.figs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap-columns); margin-bottom: var(--space-xl); }
+.figs > div { border-top: var(--rule-bar) solid var(--color-ink); padding-top: var(--space-sm); display: flex; flex-direction: column; gap: var(--space-xs); }
+.gates td a { color: var(--color-ink); }
+.gate { display: inline-flex; flex-wrap: wrap; column-gap: var(--space-xs); }
+.gate > span { font-weight: 500; white-space: nowrap; }
+.gate__red { color: var(--color-fail); }
+.gate__red::after { content: ", then"; color: var(--color-muted); font-weight: 400; }
+html.anim .gates.is-on .gate { display: inline-grid; }
+html.anim .gates.is-on .gate > span { grid-area: 1 / 1; }
+html.anim .gates.is-on .gate__red::after { content: none; }
+.gate__green { color: var(--color-pass); }
+@keyframes gateRed { 0%, 40% { opacity: 1; } 41%, 100% { opacity: 0; } }
+@keyframes gateGreen { 0%, 40% { opacity: 0; } 41%, 100% { opacity: 1; } }
+html.anim .gates.is-on .gate__red { animation: gateRed 6s steps(1, end) infinite both; animation-delay: calc(var(--i, 0) * 300ms); }
+html.anim .gates.is-on .gate__green { animation: gateGreen 6s steps(1, end) infinite both; animation-delay: calc(var(--i, 0) * 300ms); }
 /* built with band */
 .band { background: var(--color-ink); color: var(--color-paper); padding-block: var(--section-gap-s); }
 .band h2 { color: var(--color-paper); }
@@ -206,6 +221,7 @@ html.anim .ledger.is-on ol { animation: scroll 12s linear infinite; }
   .band .grid3 { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 40rem) {
+  .figs { grid-template-columns: minmax(0, 1fr); }
   .keys, .checks { grid-template-columns: minmax(0, 1fr); }
   .rail { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .mast nav { gap: var(--space-md); }
@@ -300,7 +316,7 @@ html.anim .ledger.is-on ol { animation: scroll 12s linear infinite; }
 <section class="sec" id="runners">
   <div class="container">
     <div class="sec__head sec__head--stack">
-      <h2>Same commit, two images.</h2>
+      <h2>Omega’s canary: same commit, two images.</h2>
       <p>The canary runs your unchanged main on 24.04 and 26.04 side by side. Only the image changes.</p>
     </div>
     <div class="split">
@@ -412,10 +428,36 @@ html.anim .ledger.is-on ol { animation: scroll 12s linear infinite; }
   </div>
 </section>
 
+<section class="sec" id="built-by-tirion">
+  <div class="container">
+    <div class="sec__head">
+      <h2>Tirion built Brownout. SonarQube failed it four times.</h2>
+      <p>Brownout’s code is written by Tirion from specs. When the gate went red, the next spec sent the rule back to Tirion until it passed.</p>
+    </div>
+    <div class="figs">
+      <div><span class="tally__fig tally__fig--s num">61</span><p>specs in prompts/</p></div>
+      <div><span class="tally__fig tally__fig--s num">42</span><p>commits on main built by Tirion</p></div>
+      <div><span class="tally__fig tally__fig--s num">4</span><p>red gates, each fixed by Tirion to green</p></div>
+    </div>
+    <div class="tablebox">
+      <table class="spec gates">
+        <thead><tr><th scope="col">Tirion built</th><th scope="col">SonarQube Cloud</th><th scope="col">Rule and file</th><th scope="col">Tirion fixed in</th><th scope="col">Where</th></tr></thead>
+        <tbody>
+            <tr style="--i:0"><td><a href="https://github.com/KaustubhUp025/brownout/commit/0d2c5b3">Step 6b</a> <span class="code muted">0d2c5b3</span></td><td><span class="gate"><span class="gate__red">failed, reliability D</span><span class="gate__green">passed</span></span></td><td><span class="code">S2871</span>, sort without a compare function <span class="code muted">src/guard/decide.ts</span></td><td><a href="https://github.com/KaustubhUp025/brownout/commit/abb4cd8">Step 6c</a> <span class="code muted">abb4cd8</span></td><td><a class="src" href="https://github.com/KaustubhUp025/brownout/pull/9">PR #9</a></td></tr>
+            <tr style="--i:1"><td><a href="https://github.com/KaustubhUp025/brownout/commit/340c553">Step 8b</a> <span class="code muted">340c553</span></td><td><span class="gate"><span class="gate__red">failed, reliability C</span><span class="gate__green">passed</span></span></td><td><span class="code">S6324</span>, control characters in a regex <span class="code muted">src/util/sanitize.ts</span></td><td><a href="https://github.com/KaustubhUp025/brownout/commit/003473d">Step 8c</a> <span class="code muted">003473d</span></td><td><a class="src" href="https://github.com/KaustubhUp025/brownout/pull/11">PR #11</a></td></tr>
+            <tr style="--i:2"><td><a href="https://github.com/KaustubhUp025/brownout/commit/243144b">Step 11a</a> <span class="code muted">243144b</span></td><td><span class="gate"><span class="gate__red">failed, reliability D</span><span class="gate__green">passed</span></span></td><td><span class="code">S2871</span>, sort without a compare function <span class="code muted">src/sandbox/workHash.ts</span></td><td><a href="https://github.com/KaustubhUp025/brownout/commit/ac7ee17">Step 11b</a> <span class="code muted">ac7ee17</span></td><td><a class="src" href="https://github.com/KaustubhUp025/brownout/pull/16">PR #16</a></td></tr>
+            <tr style="--i:3"><td><a href="https://github.com/KaustubhUp025/brownout/commit/0cb8753">Step 14</a> <span class="code muted">0cb8753</span></td><td><span class="gate"><span class="gate__red">failed, reliability D</span><span class="gate__green">passed</span></span></td><td><span class="code">S2871</span>, four critical bugs <span class="code muted">src/crew/readySetup.ts</span></td><td><a href="https://github.com/KaustubhUp025/brownout/commit/4f289ee">Step 14d</a> <span class="code muted">4f289ee</span></td><td><a class="src" href="https://github.com/KaustubhUp025/brownout/pull/22">PR #22</a></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="figcap"><span>Gate results are SonarQube Cloud’s own check runs on each commit.</span><a class="src" href="https://github.com/KaustubhUp025/brownout/tree/main/prompts">all specs</a></div>
+  </div>
+</section>
+
 <section class="sec" id="guard">
   <div class="container">
     <div class="sec__head">
-      <h2>Why two keys, not one.</h2>
+      <h2>SonarQube and the Guard: why two keys.</h2>
       <p>On PR #5 SonarQube passed the code. The Guard caught what a code gate cannot: edited workflows and a job still red.</p>
     </div>
     <div class="split">
@@ -444,17 +486,17 @@ html.anim .ledger.is-on ol { animation: scroll 12s linear infinite; }
       <a class="sponsor" href="https://github.com/KaustubhUp025/brownout/tree/main/src/crew">
         <span class="sponsor__org">Future AGI</span><span class="sponsor__tool">Omega</span>
         <span class="code sponsor__pkg">@future-agi/omega-core</span>
-        <p>Runs the crew as five checkpointed workflows.</p><span class="sponsor__link">src/crew</span>
+        <p>Runs the crew as five workflows: 42 workflow runs and 236 checkpoints in the committed ledgers.</p><span class="sponsor__link">src/crew</span>
       </a>
       <a class="sponsor" href="https://github.com/KaustubhUp025/brownout/tree/main/src/migrator">
         <span class="sponsor__org">SonarSource</span><span class="sponsor__tool">Tirion</span>
         <span class="code sponsor__pkg">headless, in a sandbox</span>
-        <p>Writes every fix. It also wrote Brownout itself, spec by spec.</p><span class="sponsor__link">src/migrator</span>
+        <p>Wrote Brownout itself, 42 commits from 61 specs, and writes every fix on a target.</p><span class="sponsor__link">src/migrator</span>
       </a>
       <a class="sponsor" href="https://github.com/KaustubhUp025/brownout/tree/main/src/verifier">
         <span class="sponsor__org">SonarSource</span><span class="sponsor__tool">SonarQube Cloud</span>
         <span class="code sponsor__pkg">quality gate, key one</span>
-        <p>Must pass on the exact fix commit before the Guard decides.</p><span class="sponsor__link">src/verifier</span>
+        <p>Key one on every fix, and the gate on every Brownout PR. It failed Tirion’s code 4 times.</p><span class="sponsor__link">src/verifier</span>
       </a>
     </div>
     <p class="fine">Omega and Future AGI belong to Future AGI, Inc. Tirion, SonarQube and SonarSource belong to SonarSource SA. Brownout CI is an independent entry for WeMakeDevs Night Shift and is not their product.</p>
@@ -507,7 +549,7 @@ html.anim .ledger.is-on ol { animation: scroll 12s linear infinite; }
   const set = () => root.classList.toggle('anim', !mq.matches);
   set(); mq.addEventListener('change', set);
   const io = new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle('is-on', e.isIntersecting)), { threshold: 0.15 });
-  document.querySelectorAll('.lock, .run, .rail, .ledger, .diff').forEach((el) => io.observe(el));
+  document.querySelectorAll('.lock, .run, .rail, .ledger, .diff, .gates').forEach((el) => io.observe(el));
 })();
 </script>
 <script>window.hallmarkSlots = (m) => { for (const [k, v] of Object.entries(m)) { const s = document.querySelector(`[data-slot="${k}"]`); if (!s) continue; const im = new Image(); im.src = typeof v === 'string' ? v : v.src; im.alt = (typeof v === 'object' && v.alt) || s.dataset.alt || ''; s.querySelectorAll(':scope > img').forEach((o) => o.remove()); s.prepend(im); } };
