@@ -3,6 +3,7 @@ import { GUARD_CONTEXT, SONAR_INTEGRATION_ID } from "../github/ready.js";
 import { MergedProvenance, Provenance, pinnedSonarCheck } from "../guard/provenance.js";
 import { UNKNOWN_COST_USD } from "../night/cost.js";
 import type { RecheckSummary, ReportFacts, StageEntry, TargetResult } from "./facts.js";
+import { forAPerson } from "./forAPerson.js";
 
 export interface Link {
   url: unknown;
@@ -199,6 +200,21 @@ function targetResult(result: TargetResult): Block[] {
   ];
 }
 
+/** One entry per target that needs a person; no section when none does. */
+function forAPersonSection(results: TargetResult[]): Block[] {
+  const entries = results.flatMap(forAPerson);
+  if (entries.length === 0) return [];
+  return [
+    heading("For a person"),
+    ...entries.flatMap((e) => [
+      block("subheading")(`${e.repo} at ${value(e.baseSha).slice(0, 7)}`),
+      ...e.broke.map((line) => item(`What broke: ${line}`)),
+      item(`Why Brownout stopped: ${e.why}`),
+      item("Next step: ", ...e.next)
+    ])
+  ];
+}
+
 function listSection(title: string, lines: string[], empty: string): Block[] {
   return [heading(title), ...(lines.length > 0 ? lines.map((line) => item(line)) : [text(empty)])];
 }
@@ -242,6 +258,7 @@ export function buildDocument(facts: ReportFacts): Block[] {
     ...runFacts(facts),
     heading("Result per target"),
     ...(results.length > 0 ? results : [text("No stage result is recorded.")]),
+    ...forAPersonSection(facts.results),
     ...((facts.remediations ?? []).length > 0
       ? [heading("SonarQube remediation"), ...facts.remediations.map((line) => item(line))]
       : []),

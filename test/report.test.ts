@@ -2,6 +2,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import type { TargetResult } from "../src/report/facts.js";
+import { forAPerson } from "../src/report/forAPerson.js";
 import { safeUrl } from "../src/report/render.js";
 import { createReport, slackSummary } from "../src/report/report.js";
 import { newWorld, startNight } from "./fakes/nightScenario.js";
@@ -221,5 +223,184 @@ describe("report", () => {
     expect((await createReport(options)).posted).toBe(true);
     expect(calls).toBe(1);
     expect(everyFile(dir)).not.toContain("secretvalue");
+  });
+});
+
+describe("report section For a person", () => {
+  const PR = "https://github.com/o/dba-master/pull/3";
+  const regressed = (name = "build") => ({ workflowName: "CI", name, verdict: "environment-regression" });
+  const check = (id: string, status: string, detail = `${id} detail`) => ({ id, status, detail });
+
+  function target(repo: string, data: Record<string, object>): TargetResult {
+    const stages = Object.fromEntries(
+      Object.entries(data).map(([stage, d]) => [stage, { detail: "", reused: false, data: d as Record<string, any> }])
+    );
+    return { repo, baseSha: "a".repeat(40), stages };
+  }
+
+  const diagnosis = (extra: object = {}) => ({
+    workflow: "CI",
+    job: "build",
+    failedStep: "Run tsc",
+    component: "typescript",
+    kind: "removed-tool",
+    evidence: ["2026-12-20T20:00:01.1234567Z tsc: command not found"],
+    fixSurface: [],
+    ...extra
+  });
+  const runStep = (declared: string) => ({ path: ".github/workflows/ci.yml", line: 12, declared, kind: "run-step" });
+  const kiwi = (declared: string) =>
+    target("o/kiwi-js", {
+      canary: { jobs: [regressed()] },
+      diagnose: {
+        diagnoses: [
+          diagnosis({ signatureId: "removed-tool-tsc", needsHuman: true, reason: "only a workflow change fixes it", fixSurface: [runStep(declared)] })
+        ]
+      },
+      migrate: { outcome: "no-change", reason: "refused" }
+    });
+
+  it("asks for a review of a fix pull request that the Guard wants reviewed", () => {
+    const [entry] = forAPerson(
+      target("o/dba-master", {
+        canary: { jobs: [regressed()] },
+        diagnose: { diagnoses: [diagnosis({ component: "pg", fixSurface: [{ path: "package.json", line: 1, declared: "pg", kind: "dependency" }] })] },
+        migrate: { outcome: "done", prUrl: PR, prNumber: 3 },
+        guard: { verdict: "review", checks: [check("review_rules", "review", "a lockfile changed"), check("runs", "pass")] }
+      })
+    );
+
+    expect(entry.broke).toEqual(["CI / build: failed step Run tsc; tsc: command not found"]);
+    expect(entry.why).toBe("review_rules: a lockfile changed");
+    expect(entry.next).toEqual(["Review and decide on ", { label: "#3", url: PR }, "."]);
+  });
+
+  it("takes the older needsHuman form without a pull request", () => {
+    const [entry] = forAPerson(
+      target("o/dba-master", {
+        canary: { jobs: [regressed()] },
+        diagnose: { diagnoses: [diagnosis({ needsHuman: true, reason: "no log excerpt" })] }
+      })
+    );
+
+    expect(entry.why).toBe("no log excerpt");
+    expect(entry.next).toEqual(["A person must decide; Brownout has no tested suggestion."]);
+  });
+
+  it("suggests the project's own copy for a run-step, with an example only for `run: <tool>`", () => {
+    for (const declared of ["run: tsc", "- run: tsc"]) {
+      const [entry] = forAPerson(kiwi(declared));
+      expect(entry.next).toEqual([
+        "Suggested change, not tested: in `.github/workflows/ci.yml:12`, call the project's own copy, for example `run: npx --no-install tsc`. The project must declare `typescript`. A later step may still fail."
+      ]);
+      expect(entry.why).toBe("only a workflow change fixes it");
+    }
+    const [chained] = forAPerson(kiwi("run: tsc && npm test"));
+    expect(chained.next).toEqual([
+      "Suggested change, not tested: in `.github/workflows/ci.yml:12`, call the project's own copy. The project must declare `typescript`. A later step may still fail."
+    ]);
+  });
+
+  it("says no log line was recorded for an empty surface without evidence", () => {
+    const [entry] = forAPerson(
+      target("o/EX-Installer", {
+        canary: { jobs: [regressed()] },
+        diagnose: { diagnoses: [diagnosis({ evidence: [], failedStep: undefined, fixSurface: [] })] },
+        migrate: { outcome: "no-change", reason: "nothing to change" }
+      })
+    );
+
+    expect(entry.broke).toEqual(["CI / build: failed step not recorded; no log line recorded"]);
+    expect(entry.next).toEqual(["A person must decide; Brownout has no tested suggestion."]);
+  });
+
+  it("lists at most 5 failing checks of a blocked fix and links the pull request", () => {
+    const checks = ["runs", "jobs_success", "regression_fixed", "a", "b", "c", "d"].map((id) => check(id, "block"));
+    const [entry] = forAPerson(
+      target("o/motion-render", {
+        canary: { jobs: [regressed()] },
+        migrate: { outcome: "done", prUrl: PR, prNumber: 3 },
+        guard: { verdict: "block", checks: [...checks, check("ok", "pass")] }
+      })
+    );
+
+    expect(entry.why).toBe(
+      "runs: runs detail; jobs_success: jobs_success detail; regression_fixed: regression_fixed detail; a: a detail; b: b detail; and 2 more"
+    );
+    expect(entry.next).toEqual(["Do not merge ", { label: "#3", url: PR }, " as it is; the failing checks are listed above."]);
+  });
+
+  it("gives no entry for a Guard pass, no regression or a fix still without a verdict", () => {
+    const jobs = [regressed()];
+    expect(forAPerson(target("o/quote-selection", { canary: { jobs }, migrate: { prUrl: PR }, guard: { verdict: "pass", checks: [] } }))).toEqual([]);
+    expect(forAPerson(target("o/unchanged", { canary: { jobs: [{ ...regressed(), verdict: "pass" }] }, migrate: { outcome: "no-change" } }))).toEqual([]);
+    expect(forAPerson(target("o/unchanged", {}))).toEqual([]);
+    expect(forAPerson(target("o/waiting", { canary: { jobs }, migrate: { prUrl: PR, prNumber: 3 } }))).toEqual([]);
+  });
+
+  it("does not link a pull request outside github.com", () => {
+    const [entry] = forAPerson(
+      target("o/r", {
+        canary: { jobs: [regressed()] },
+        migrate: { prUrl: "https://evil.example/pull/1", prNumber: 1 },
+        guard: { verdict: "review", checks: [check("x", "review")] }
+      })
+    );
+    expect(entry.next).toEqual(["Review and decide on ", "the fix pull request (no link recorded)", "."]);
+  });
+
+  /** One night with the given targets, each with result files per stage. */
+  async function night(targets: Record<string, Record<string, object>>) {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "brownout-person-"));
+    try {
+      const runs = path.join(dir, "runs", "2026-12-20");
+      fs.mkdirSync(runs, { recursive: true });
+      const lines = [entry("night.started")];
+      for (const [repo, stages] of Object.entries(targets)) {
+        for (const [stage, data] of Object.entries(stages)) {
+          const file = `${repo.replace("/", "_")}-${stage}.json`;
+          fs.writeFileSync(path.join(runs, file), JSON.stringify(data), "utf8");
+          lines.push(entry("stage.completed", { repo, baseSha: "a".repeat(40), stage, resultFile: file }));
+        }
+      }
+      lines.push(entry("night.finished"));
+      fs.writeFileSync(path.join(runs, `night-${NIGHT}.jsonl`), lines.join("\n") + "\n", "utf8");
+      const made = await createReport({ nightId: NIGHT, runsDir: path.join(dir, "runs") });
+      return { markdown: fs.readFileSync(made.markdownFile, "utf8"), html: fs.readFileSync(made.htmlFile, "utf8") };
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  }
+
+  it("puts the section directly after Result per target, and only when a person is needed", async () => {
+    const { markdown } = await night({
+      "o/dba-master": {
+        canary: { jobs: [regressed()] },
+        migrate: { outcome: "done", prUrl: PR, prNumber: 3 },
+        guard: { verdict: "review", checks: [check("review_rules", "review")] }
+      }
+    });
+    const afterResults = markdown.split("## Result per target")[1];
+    expect(afterResults).toContain("## For a person");
+    expect(afterResults.indexOf("## For a person")).toBeLessThan(afterResults.indexOf("## Re-checks"));
+    expect(markdown).toContain("Next step: Review and decide on [#\u200b3](" + PR + ").");
+
+    const quiet = await night({ "o/quote-selection": { canary: { jobs: [regressed()] }, guard: { verdict: "pass", checks: [] } } });
+    expect(quiet.markdown).not.toContain("For a person");
+  });
+
+  it("treats a diagnosis as untrusted text", async () => {
+    const hostile = "<script>alert(1)</script> [click](https://evil.example) @everyone";
+    const { markdown, html } = await night({
+      "o/r": {
+        canary: { jobs: [regressed()] },
+        diagnose: { diagnoses: [diagnosis({ evidence: [`2026-12-20T20:00:01Z ${hostile}`], needsHuman: true, reason: hostile })] }
+      }
+    });
+
+    expect(markdown).toContain("## For a person");
+    expect(markdown).not.toMatch(/<script|(?<!\\)\[click|\]\(https:\/\/evil|@everyone/);
+    expect(html).not.toMatch(/<script|href="https:\/\/evil/);
+    expect(html).toContain("&lt;script&gt;");
   });
 });
