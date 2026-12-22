@@ -1,0 +1,21 @@
+{"ts":"2026-12-22T00:30:00.000Z","runId":"night:n1","step":"night","event":"night.started","data":{"id":"n1","deadline":"2026-12-22T06:00:00.000Z","from":"ubuntu-24.04","to":"ubuntu-26.04","maxUsd":5,"intervalMinutes":30,"targets":["acme/widgets"]}}
+{"ts":"2026-12-22T00:30:01.000Z","runId":"night:n1","step":"night","event":"stage.started","data":{"repo":"acme/widgets","stage":"canary","cycle":1,"baseSha":"0a1b2c3d4e5f60718293a4b5c6d7e8f901234567"}}
+{"ts":"2026-12-22T00:30:30.000Z","runId":"night:n1","step":"night","event":"stage.completed","data":{"repo":"acme/widgets","stage":"canary","cycle":1,"reused":false}}
+{"ts":"2026-12-22T00:30:31.000Z","runId":"night:n1","step":"night","event":"omega.handoff","data":{"from":"canary","to":"diagnose","nightId":"n1","cycle":1,"checkpointId":"cp-canary-1","repo":"acme/widgets","sha":"0a1b2c3d4e5f60718293a4b5c6d7e8f901234567","payloadKeys":["jobs","repo"]}}
+{"ts":"2026-12-22T00:30:32.000Z","runId":"night:n1","step":"night","event":"stage.started","data":{"repo":"acme/widgets","stage":"diagnose","cycle":1}}
+{"ts":"2026-12-22T00:30:40.000Z","runId":"diagnoser:acme/widgets:0a1b2c3","step":"llm.call","event":"started","data":{"attempt":1}}
+{"ts":"2026-12-22T00:30:45.000Z","runId":"diagnoser:acme/widgets:0a1b2c3","step":"llm.call","event":"finished","data":{"attempt":1,"inputTokens":1200,"outputTokens":300}}
+{"ts":"2026-12-22T00:30:50.000Z","runId":"night:n1","step":"night","event":"stage.completed","data":{"repo":"acme/widgets","stage":"diagnose","cycle":1,"reused":false}}
+{"ts":"2026-12-22T00:30:51.000Z","runId":"night:n1","step":"night","event":"omega.handoff","data":{"from":"diagnose","to":"migrate","nightId":"n1","cycle":1,"checkpointId":"cp-diagnose-1","repo":"acme/widgets","sha":"0a1b2c3d4e5f60718293a4b5c6d7e8f901234567","payloadKeys":["diagnoses"]}}
+{"ts":"2026-12-22T00:30:52.000Z","runId":"night:n1","step":"night","event":"stage.started","data":{"repo":"acme/widgets","stage":"migrate","cycle":1}}
+{"ts":"2026-12-22T00:31:00.000Z","runId":"migrator:acme/widgets:0a1b2c3","step":"tirion.started","event":"started","data":{"attempt":1,"provider":"anthropic","model":"claude-sonnet-5-5","timeoutSecs":600}}
+{"ts":"2026-12-22T00:36:00.000Z","runId":"migrator:acme/widgets:0a1b2c3","step":"tirion.finished","event":"completed","data":{"attempt":1,"exitCode":0,"costUsd":0.0079,"requests":12}}
+{"ts":"2026-12-22T00:36:30.000Z","runId":"migrator:acme/widgets:0a1b2c3","step":"open_pr","event":"completed","data":{"prNumber":12,"prUrl":"https://github.com/acme/widgets/pull/12","tier":"auto"}}
+{"ts":"2026-12-22T00:36:40.000Z","runId":"night:n1","step":"night","event":"stage.completed","data":{"repo":"acme/widgets","stage":"migrate","cycle":1,"reused":false}}
+{"ts":"2026-12-22T00:36:41.000Z","runId":"night:n1","step":"night","event":"stage.started","data":{"repo":"acme/widgets","stage":"verify","cycle":1}}
+{"ts":"2026-12-22T00:37:00.000Z","runId":"night:n1","step":"night","event":"night.interrupted","data":{"reason":"SIGKILL"}}
+{"ts":"2026-12-22T00:40:00.000Z","runId":"night:n1","step":"night","event":"night.resumed","data":{"lastEventAt":"2026-12-22T00:37:00.000Z","cycle":1,"stage":"verify acme/widgets"}}
+{"ts":"2026-12-22T00:40:01.000Z","runId":"night:n1","step":"night","event":"stage.started","data":{"repo":"acme/widgets","stage":"verify","cycle":1}}
+{"ts":"2026-12-22T00:45:00.000Z","runId":"night:n1","step":"night","event":"stage.completed","data":{"repo":"acme/widgets","stage":"verify","cycle":1,"reused":false}}
+{"ts":"2026-12-22T00:46:00.000Z","runId":"night:n1","step":"night","event":"cycle.recheck","data":{"repo":"acme/widgets","ref":"ready/ubuntu-26.04","sha":"3f2a9c1d7e4b5a60918273645f0e1d2c3b4a5968","slot":1,"kind":"ready","jobs":[{"name":"e2e","verdict":"pass"}]}}
+{"ts":"2026-12-22T00:47:00.000Z","runId":"night:n1","step":"night","event":"stage.failed","data":{"repo":"acme/widgets","stage":"verify C:\\Users\\someone\\x ghp_abcdefghijklmnopqrstuvwxyzabcdefghij jane.doe@corp-example.com"}}
