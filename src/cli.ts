@@ -20,6 +20,7 @@ import { Ledger } from "./store/ledger.js";
 import { ScoredJob } from "./scout/scoreRisk.js";
 import { CheckpointStore } from "./store/checkpointStore.js";
 import { runNightCommand, runReportCommand } from "./night/commands.js";
+import { parseKillPoint, renderResult, runReplay } from "./replay/run.js";
 import { runProvenanceCommand } from "./guard/provenance.js";
 import { runEvidenceCommand } from "./evidence/command.js";
 import { resolveInside } from "./util/safePath.js";
@@ -564,6 +565,15 @@ export async function main() {
     await runNightCommand(options, { gh, store, runsDir });
   } else if (command === "report") {
     await runReportCommand(options, runsDir, gh);
+  } else if (command === "replay") {
+    try {
+      const result = await runReplay({ killAt: parseKillPoint(options["kill-at"]) });
+      console.log(renderResult(result));
+      process.exitCode = result.passed ? 0 : 1;
+    } catch (err: unknown) {
+      console.error(`Replay failed: ${sanitizeTerminalOutput(err instanceof Error ? err.message : String(err))}`);
+      process.exitCode = 1;
+    }
   } else {
     console.log("Usage:");
     console.log("  brownout scout --repo <owner/name> [--ref main] [--manifest <file>]");
@@ -578,6 +588,7 @@ export async function main() {
     console.log("  brownout resume --run <runId>");
     console.log("  brownout night [--hours 7] [--interval-minutes 30] [--max-usd 1.00] [--recheck-hours 3] [--from <label>] [--to ubuntu-26.04] [--new] [--slack]");
     console.log("  brownout report --night <id> [--slack]");
+    console.log("  brownout replay [--kill-at scout|canary|diagnose|agent|migrate|verify|guard|none]");
     process.exit(command ? 1 : 0);
   }
 }
