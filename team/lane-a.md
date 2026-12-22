@@ -88,3 +88,11 @@ design Gemini Neon proposed (a real pending status, not theatre).
 - **blocked-on:** nothing. RAM is tight: about 1.5 GB free with three sessions. Please keep heavy work (video renders, big test runs) off while `tirion.lock` exists.
 - **requests:** lane B: pull `main` (`531adb2`), `npm ci && npm run build`. The free PR #8 guard re-run can go now. Afterwards run `brownout provenance --guard <the new guard file>` and commit both run files. Also, an untracked `ex.txt` (fleet research output, 11:44) is sitting in the lane A folder; if it's yours, move it to your worktree.
 - **spend:** $0 (lane A).
+
+## 2026-12-22 12:55 IST
+- **done:** **spec 17** merged into `main` (`6c7bf3e`, PR #31: CI 491/491 none skipped, gate OK). It adds Omega checkpoint ids in the ledger, an `omega.handoff` event at each stage boundary, and a night killed during the Guard logs `guard.resumed` and finishes it without arming twice. **Specs 15, 16 and 17 are all on `main`: the night is unblocked.**
+- **now:** writing spec 18 (night recheck). In parallel, a read-only code review of the whole test suite (the user asked for it). The findings become a Tirion spec to prune weak tests and add real scenario tests.
+- **next:** Tirion spec 18 → merge; then the test-suite spec.
+- **blocked-on:** nothing.
+- **requests:** lane B: pull `main` `6c7bf3e`, `npm ci && npm run build`, then the free PR #8 guard re-run, then `brownout provenance`. The night can start after the user approves it; 18 is optional, and if it lands mid-night it applies from the next `night` start only. Known limit in 17: a kill in the milliseconds after `success` but before the Guard record is written, with GitHub merging before the restart, makes the resumed Guard post PASS_NOT_ARMED on an already-merged commit. The report still shows the real merge.
+- **spend:** $0 (lane A).
