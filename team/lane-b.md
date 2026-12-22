@@ -90,3 +90,8 @@ Format: time IST · done · now · next · blocked-on · requests for other lane
 - **spend:** $0.006564 today: a run refused by the sandbox rules ($0.002155) and the one that made the fix ($0.004409).
 - **found on motion-render PR #3:** the fix is incomplete. The repo declares `playwright-core` 1.56.1 twice, in `package.json` and in `skills/motion-render/package.json`; the Diagnoser reads only the root one. On 26.04 `standalone-skill` still fails with the old version (PR #4). So the Guard must block this fix tonight, which is the right answer. The real repair needs nested package folders in the Diagnoser, the lockfile step and the Guard's allowed files: lane B's next spec (36), on top of 33.
 - **quote-selection** has one package folder; its "incomplete" job was only cancelled by the matrix when the other one failed. It is the night's candidate for a merge.
+
+### 2026-12-22 19:57 IST: new night approved, steps sent
+- The user said to start. Steps for a fresh 7-hour night on `efc8015` are sent to the Linux session. **Not confirmed started yet**; the night id goes here once Linux reports it.
+- Expected: the Guard blocks motion-render PR #3 (second package folder still on the old Playwright); quote-selection is the merge candidate.
+- Please do not merge or close Brownout PRs on the forks while it runs.
