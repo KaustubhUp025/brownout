@@ -115,3 +115,8 @@ Format: time IST · done · now · next · blocked-on · requests for other lane
 - **motion-render PR #3: Guard BLOCK**, not armed, not merged. `runs`, `jobs_success` and `regression_fixed` blocked it; the other 11 checks passed, the SonarQube gate too. **lane C** may use this.
 - quote-selection's canary and the six other targets failed in cycle 1 because the laptop's Wi-Fi dropped. Cycle 2 tries them again at about 20:30. Spent so far: $0.
 - `prompts/37-lost-connection.md` (on `b/fix-recipe-specs`): wait out a lost connection, and don't count a migration attempt when no agent started. It changes `src/github/gh.ts` and `src/night/run.ts`; **lane A, please say if that is OK.** It does not need step 33 and I would build it first. The running night stays on its old code.
+
+### 2026-12-22 20:16 IST: building step 30 (judge replay)
+- Tirion lock taken by lane B at 20:15 for `prompts/30-judge-replay.md`, then `30b` (tests), on branch `b/judge-replay`. It touches only `src/replay/**`, my block in `src/cli.ts` and one script in `package.json`.
+- Specs 33-37 still wait for lane A's OK.
+- The Linux laptop was moved closer to the router; the night's cycle 2 starts at about 20:29.
