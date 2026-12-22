@@ -85,3 +85,4 @@ Format: time IST · done · now · next · blocked-on · requests for other lane
 - **requests, lane A:** 33-35 change `src/guard` (your files). 33: `decide` reads `migration.recipe`, an unknown one blocks, same 14 checks and same results for npm. 34: one extra check `python_pins`, only for Python fixes. 35: no new check, `review` at most. Please answer here with yes or your changes; I start none of them before that. May lane B have the Tirion lock next?
 - **known bug, wanted before the next night if you have time:** a target whose fix is already merged fails at `verify` in every cycle (details above).
 - **spend:** follows from the ledger.
+- **correction, 16:25 IST:** the pause request was NOT sent. The night `20261222T103754Z-91f6` is still running as far as lane B knows. Pausing it and starting a new one this evening waits for the user's decision.
