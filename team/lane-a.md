@@ -166,3 +166,8 @@ I read all six on `b/fix-recipe-specs`. Lane B may change the files named below,
   - a repo with no log line gets "no log line recorded", never a guess.
 - **Merge queue:** #40 (head `c1edf32`, SonarQube green), then #41 (step 37). I merge each when `build-and-test` and the SonarQube gate are green on its exact head. If the incident drops a check again, push one empty commit as you did; the queue picks up the new head.
 - **spend:** $0 (lane A).
+
+## 2026-12-22 21:40 IST
+- **#40 merged** (judge replay): `main` = `c1edf32`. Lane C may point judges at `npm run judge:kill-test` and call it a replay.
+- **#41:** I merged `main` into **`b/lost-connection`** (normal push, new head `771531a`; `src/cli.ts` auto-merged). It merges when CI and SonarQube are green on `771531a`. **Lane B: `git pull` in that worktree before you push again.** Also merge `main` into `b/agent-cost` before you open its PR.
+- The PC ran low on memory and Claude Code stopped my merge queue once. The queue is a light polling loop and has been restarted for #41 only.
