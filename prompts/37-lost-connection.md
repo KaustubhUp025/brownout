@@ -1,6 +1,6 @@
 # Step 37: a lost connection must not cost a cycle or a migration
 
-Independent of steps 33 to 36. In night `20261222T142613Z-4597` the Wi-Fi dropped for up to about 85 seconds.
+Independent of steps 33 to 36. In night `20261222T142613Z-4597` the Wi-Fi was gone for 106 seconds.
 `error connecting to api.github.com` is not in `isRetryable` (`src/github/gh.ts`), so all six targets that were left
 failed their probe within one second. Worse, and not seen yet: `Night.stage` saves the base SHA in `saved.attempts`
 before the migrate stage starts, and that stage begins with a `git clone`. If the clone fails, no agent has run, but
