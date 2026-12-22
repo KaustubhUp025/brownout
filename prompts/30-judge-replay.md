@@ -48,7 +48,7 @@ New code goes in `src/replay/**`. The only other edits are one `else if` block, 
    without a kill. An unknown value is an error that lists the valid ones.
 5. **The result.** Print a short table: killed at, exit signal, ledger lines before the kill and at the end, stages
    completed before the kill and not run again, paid model calls (server count), duplicate pull requests (server
-   count minus one, never below 0), double spend in dollars, the Guard verdict, whether `ready/` got the fix, and
+   count minus one; a count of 0 fails), double spend in dollars, the Guard verdict, whether `ready/` got the fix, and
    that `main` did not move. The first line says: `REPLAY: recorded data on local servers, not a live run`. Write
    the same facts to `replay-result.json` in the temp folder with `"kind": "replay"`, and print that folder's path.
    For `--kill-at agent`, Brownout does not repeat the paid run and reports `needs-human`; the table says so, and
