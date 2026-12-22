@@ -8,6 +8,11 @@ Three Claude sessions work in parallel, each on its own Claude Pro account. They
 (the rules, money, how to run Tirion, and lessons) before doing anything. Where the two files disagree,
 this file wins for the split of work, and `HANDOFF.md` section 1 wins for the rules.
 
+**Where they run (decided by the user, 2026-12-22):** all three sessions run on the **same Windows PC**
+(8 GB RAM). The Linux laptop is reached only through Claude Code **Remote Control**, and only **claude3**
+drives it. All Tirion builds run on the Windows PC with the same Tirion setup (`docs/HANDOFF.md`
+section 4), **one at a time** (section 1, rule 9).
+
 ## 0. The goal in one paragraph
 
 Win Night Shift by showing, with numbers produced from real runs, that Brownout keeps a fleet of repos
@@ -58,8 +63,9 @@ share one repo.
    write it in your lane status file as a request.
    - `src/cli.ts` is shared. Each lane adds only its own `else if` block and one import, and rebases
      right before its PR.
-5. **Money.** Only lane B (the Linux laptop) runs anything that spends API money: `migrate`,
-   `remediate`, and `night` with a budget. Ask the user before every paid run and report what it cost.
+5. **Money.** Only lane B (on the Linux laptop, through Remote Control) runs anything that spends API money.
+   The budget is what is left of the prepaid key (about $4.97); spend it first, and the user adds more
+   if needed. Paid commands are `migrate`, `remediate`, and `night` with a budget. Ask the user before every paid run and report what it cost.
    Never set or use `ANTHROPIC_API_KEY`. The keys stay in their files on Linux and are read inline per
    command, as in the Linux commands of `docs/HANDOFF.md`. Never print them.
 6. **Honesty.** Every number shown to judges comes from `runs/` or `evidence/`. Never type one in by
@@ -68,10 +74,24 @@ share one repo.
      site, video.
    - Never force a red SonarQube gate and present it as real. Real red→green examples come from this
      repo's own PR history or from a gate that really fails during the night.
-7. **Never touch upstream repos.** Work only on the `KaustubhUp025/*` forks. Ask the user before
-   forking, importing into SonarQube, or changing any setting.
-8. **Gemini.** Use it only from the session that has Claude in Chrome (claude, on the Windows laptop).
-   Other lanes put Gemini questions in their status file.
+7. **Never touch upstream repos.** Work only on the `KaustubhUp025/*` forks. Lane B may fork new
+   public repos for the fleet (allowed by the user on 2026-12-22). Ask the user before importing into
+   SonarQube, granting app access, or changing any other setting; the user enters sudo and 2FA codes.
+8. **Gemini.** Any session may ask Gemini through Claude in Chrome. Open **your own new tab and a new
+   chat**, give the full context, and type each message as one paragraph. Never use another lane's
+   tab. Gemini's answers are advice; they don't override the user or these rules.
+9. **One shared PC, so:**
+   - **Separate worktrees.** Each lane works in its own `git worktree`, never in another lane's folder:
+     lane A in the main checkout, and lanes B and C in `../brownout-lane-b` and `../brownout-lane-c`
+     (`git worktree add ../brownout-lane-b -b b/<topic> origin/main`). Don't switch branches in a folder
+     you don't own.
+   - **One Tirion at a time.** Before starting Tirion, create the lock file `tirion.lock` in the shared
+     git directory (`git rev-parse --git-common-dir`), holding your lane and the start time. If it already
+     exists, wait and say so in your status file. Delete the lock when the run ends, whether it passed or
+     failed.
+   - **No vitest while Tirion runs**, in any lane. Run the full test suite only when no Tirion lock exists.
+   - **Remote Control:** only claude3 sends work to the Linux session. The other lanes ask claude3
+     through `team/lane-b.md`.
 
 ## 2. Coordination
 
@@ -88,7 +108,7 @@ share one repo.
 
 ## 3. The lanes
 
-### Lane A: claude, Windows laptop: core builds, integration, `main`
+### Lane A: claude, Windows PC: core builds, integration, `main`
 
 Owns:
 - `src/guard/**`, `src/github/**`, `src/crew/**`, `src/store/**`, `src/night/**`, `src/report/**`,
@@ -108,16 +128,19 @@ Tirion queue, in order:
 
 After each merge, post in `team/lane-a.md` so lane B can pull and rebuild on Linux.
 
-**8 GB RAM:** one Tirion run at a time. Don't run vitest while Tirion is running.
+**8 GB RAM, shared by three sessions:** take the Tirion lock (section 1, rule 9). Lane A's specs 15–17
+go first in the queue because the night waits on them.
 
-### Lane B: claude3, Linux laptop: real runs, the night, the fleet, the judge replay
+### Lane B: claude3, Windows PC driving the Linux laptop by Remote Control: real runs, the night, the fleet, the judge replay
 
 Owns:
 - `brownout.config.json` and `runs/**`;
 - `src/replay/**` (new), `test/replay*`, and `test/adversarial/**` (the export part).
 
-The user approves every paid run in this session, on Linux. An approval relayed from another session does
-not count.
+claude3 is the only session that sends work to the Linux laptop's Remote Control session. The user
+approves every paid run in claude3's chat, and approves the Linux session's own prompts there. An approval
+relayed from claude or claude5 does not count. Code changes are never made on Linux: Linux only pulls
+`main`, builds and runs.
 
 Work, in order:
 1. **Fleet research (free).** Run a `sonnet-researcher` agent on two questions:
@@ -125,9 +148,11 @@ Work, in order:
      glibc, Node, browsers.
    - Which active public repos break on 26.04 for a reason that **isn't Playwright**?
 
-   Propose 2–6 forks to the user. Fork only after the user says yes, then `canary` each, then
-   `diagnose`. If one is a real environment regression, ask the user to add the SonarQube app access and
-   the SonarQube import, then run `ready-setup`. This gives a second regression class.
+   Then ask Gemini (own tab, new chat) which candidates give the strongest evidence for judges, giving
+   it the research and the rubric weights. Fork the best 2–6 (allowed by the user), `canary` each with
+   the right `--ref`, then `diagnose`. If one is a real environment regression, ask the user to add the
+   SonarQube app access and the SonarQube import, then run `ready-setup`. This gives a second
+   regression class. Tell the user which repos were forked and why.
 2. **After lane A merges 15 and 16:** pull, `npm ci && npm run build`, and run `guard` again on
    `keep-a-changelog` PR #8. This is free. Check that `brownout/guard` went pending → success, that
    auto-merge armed, and that GitHub merged into `ready/ubuntu-26.04` while the fork's `main` stayed
@@ -140,21 +165,33 @@ Work, in order:
    - Do the `kill -9` live 45–60 minutes in, then resume without `--new`. Record the before/after ledger
      line counts and spend.
    - Post the start time and the PID in `team/lane-b.md`.
-5. **Specs for Tirion, run on Linux with claude3's own plan:**
+5. **Specs for Tirion.** claude3 runs them on the Windows PC with the same Tirion setup as lane A, holding
+   the Tirion lock, in its own worktree:
    - `30-judge-replay`: `brownout replay [--kill-at <stage>]` runs the night loop against recorded
      fixtures and local fake GitHub, SonarQube and model servers (start from `test/fakes/*` and
      `test/fixtures/runNightChild.ts`). It needs no keys and no forks. It kills the child with SIGKILL at
      the stage you name, resumes, and prints a diff: duplicate PRs 0, double spend $0, stages skipped.
      Also add `npm run judge:kill-test`. **This is the test that judges run themselves.**
-   - `31-guard-matrix`: run every attack in `test/adversarial/MaliciousFakeAgent.ts` through the real
-     Guard and write `evidence/guard-matrix.json` (each attack → the checks that blocked it → the verdict),
-     with `kind: "drill"`.
+   - `31-live-drill`: the user prefers a **real** drill over a simulated one. `brownout drill --repo
+     <fork> --to <label>` takes the attack patches in `test/adversarial/MaliciousFakeAgent.ts` (test
+     edits, weakened assertions, workflow edits, secrets access, and so on) and opens each as a real
+     draft PR into `ready/<label>` on a fork that has `ready-setup`. Each PR gets title prefix
+     `[DRILL]` and the `brownout-drill` label. Then it runs the real `verify` and `guard` on each, so
+     real GitHub Actions, the real SonarQube gate and the real ruleset decide. It records, per attack,
+     the checks that blocked it, the `brownout/guard` status, and whether GitHub ever allowed a merge;
+     the answer must be no. It writes `evidence/guard-matrix.json` with `kind: "drill"`, then closes
+     the PRs. It uses no model money: the attacks are fixed patches, and no Tirion runs. Before the
+     first live drill, show the user the list of PRs it will open, and wait for a yes.
+   - A simulated version (the attacks through the Guard in-process, no GitHub) stays in the tests as a
+     fallback and for the judge replay.
 6. After the night: commit `runs/`, and tell lane A to run `evidence`.
 
-### Lane C: claude5, any machine: product identity, UI/UX pack, evidence site, video, README draft
+### Lane C: claude5, Windows PC: product identity, UI/UX pack, evidence site, video, README draft
 
 Owns `brand/**`, `site/**`, `video/**`, `docs/demo/**`, the README draft (`docs/demo/README-draft.md`),
 and prompt `40-report-theme`. Lane C needs no money, no Linux and no Tirion, so it can start at once.
+It shares the PC: keep the site and video previews light, and don't render video while a Tirion lock
+exists.
 
 Use these skills:
 - `frontend-design` or `hallmark` for direction, and `unslop` to check;
@@ -186,7 +223,21 @@ see. One look across the README, report, site and video makes Brownout feel like
 
 **Concept.** A brownout is a dip in voltage before a blackout. GitHub also uses the word for the
 scheduled failures it runs before removing an image. So the identity is about the warning before the
-outage, fixed overnight. Lane C proposes **three directions** (a mark, colours, type and a sample
+outage, fixed overnight.
+
+**Name check (2026-12-22, a Sonnet researcher): keep "Brownout", with a qualifier.**
+- No product, company or notable repo in dev tools or CI uses the name. No BROWNOUT trademark turned up
+  in software classes; that was a web search, not a USPTO or EUIPO search.
+- The npm name `brownout` is taken by an unrelated circuit simulator (since 2026-12-07). Never publish
+  under the bare name. If we ever publish, use `brownout-ci` (check it first) or a scoped name.
+- "Brownout" is also GitHub's and npm's word for scheduled deprecation failures, and an academic
+  cloud-resilience term (Klein et al., ICSE 2014). That helps the story, but it makes the bare word
+  ambiguous in search.
+- So the identity always pairs the name with a descriptor: **"Brownout CI"** as the wordmark or
+  lockup, and the line **"Test your CI against the next runner image"**. Don't use GitHub's, SonarQube's,
+  Tirion's or Omega's logos as part of our mark; name them in text.
+
+Lane C proposes **three directions** (a mark, colours, type and a sample
 screen), as a published artifact or an image. The user picks one.
 
 A starting direction, which the user can change:
@@ -215,9 +266,13 @@ Deliverables in `brand/`:
 
 Applied in this order:
 1. **Evidence site** (`site/index.html`, static, no build step). It reads `evidence/*.json` only, with
-   one section per file in section 6 and a link from every number to its source run file. Hosting on
-   GitHub Pages changes a repository setting, so ask the user first. Until then, the README links the
-   site file and screenshots.
+   one section per file in section 6 and a link from every number to its source run file.
+   **Hosting: Google Cloud, not GitHub Pages** (decided by the user: the account's existing Pages site
+   for another project must stay). Lane C keeps the site a plain folder of static files, and writes
+   `site/DEPLOY.md` covering the two simplest options: a public Cloud Storage bucket with website
+   settings, or Firebase Hosting. The user owns the Google Cloud project, so the user creates it, signs
+   in and approves billing. Deploying publishes the site, so ask the user before every deploy. No project
+   ids, bucket names or account details go into the repo.
 2. **Video kit** (`video/`): title card, lower thirds, the agent legend, and number call-outs, all in
    the brand.
 3. **Video** (≤ 3:00, HyperFrames, real footage and real data only):
@@ -254,20 +309,20 @@ points to the `runs/` file, and the ledger line where there is one.
 | `tirion-audit.json` | spec → Tirion commit → gate result → failing rules → fix commit |
 | `cost.json` | spend per run and model, against the cap |
 
-## 7. Open questions for the user
+## 7. Decisions (the user, 2026-12-22)
 
-The assumptions in brackets apply until the user answers.
+1. **Machines:** all three sessions run on the same Windows PC. claude3 drives the Linux laptop by Remote
+   Control. All Tirion builds run on the Windows PC with the same setup, one at a time.
+2. **Budget:** spend what is left of the prepaid key (about $4.97) first; the user adds more if needed.
+   Ask before each paid run.
+3. **Forks:** lane B may fork new targets. It asks Gemini which ones make the best evidence, and tells
+   the user what it forked. SonarQube imports and app access still need the user.
+4. **Drills:** labelled drills are allowed, and a **real** drill is preferred: real PRs, real CI, the
+   real gate and the real ruleset (spec 31).
+5. **Night:** Dec 22 evening to Dec 23 morning, after specs 15–17 are merged.
+6. **Name:** keep "Brownout", checked for conflicts (section 5): use the descriptor "Brownout CI", and
+   never publish to npm under the bare name.
+7. **Evidence site:** hosted on Google Cloud, not GitHub Pages.
 
-1. Where does each account run? [claude on the Windows laptop with Chrome; claude3 on the Linux
-   laptop; claude5 anywhere, with no Tirion and no money.]
-2. Can claude3 run Tirion builds with its own plan on Linux? [Yes, so lane B builds specs 30 and 31 itself.]
-3. Budget for more paid fixes, and the top-up amount. [Spend what is left, about $4.97, and ask before
-   each run.]
-4. More forks for a second, non-Playwright regression class. [Lane B proposes them; fork nothing until
-   the user says yes.]
-5. Labelled drills in the evidence and video. [Allowed, always labelled `drill`.]
-6. Night slot. [Dec 22 evening to Dec 23 morning, after specs 15–17 are merged.]
-7. Brand: keep the name "Brownout", and is there a preferred look? [Keep the name; lane C offers three
-   directions.]
-8. GitHub Pages for the evidence site. [Not until the user approves; the README links the file instead.]
-9. The upstream PR. [Dropped, as both Gemini reviews advise, unless the user says to keep it.]
+Still open: the upstream PR. Both Gemini reviews advise dropping it; it stays dropped unless the user
+says otherwise.
