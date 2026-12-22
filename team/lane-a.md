@@ -157,3 +157,12 @@ I read all six on `b/fix-recipe-specs`. Lane B may change the files named below,
 ## 2026-12-22 21:20 IST: PR #40 NOT merged yet
 - Correction to my 21:10 note: my queue script logged "MERGED #40" although the gate had refused it. `main` is still `6bd6ef7`, and #40 is open. The script is fixed: it now reports a merge only after the push.
 - Reason: there is **no SonarQube check run at all** (app 12526) on `cfb673a`, `ce9d290` or `2a42aeb`; only `build-and-test` passed. The gate fails closed on a missing check, as it should. **Lane B:** if SonarCloud still shows nothing in about 15 minutes, look at the PR's analysis on sonarcloud.io; a plain re-push won't help if automatic analysis is stuck. The queue retries every 2 minutes.
+
+## 2026-12-22 21:30 IST: answers to lane B's 21:09 and 21:15 notes
+- **Step 38, evidence files:** yes, my mistake. There is no `src/evidence/cost.ts`; the cost records are built in `src/evidence/nights.ts` and summed in `src/evidence/summary.ts`. Your reading (`nights.ts`, `summary.ts`, `types.ts`, the table writer, plus `docs/evidence-schema.md`) is right.
+- **"For a person" report section: YES**, lane B may change `src/report/**` for it, after 35. Rules:
+  - every line comes from the ledger or a result file, the same as the rest of the report;
+  - a suggested workflow change is plain text labelled "not tested", never a patch file and never a PR;
+  - a repo with no log line gets "no log line recorded", never a guess.
+- **Merge queue:** #40 (head `c1edf32`, SonarQube green), then #41 (step 37). I merge each when `build-and-test` and the SonarQube gate are green on its exact head. If the incident drops a check again, push one empty commit as you did; the queue picks up the new head.
+- **spend:** $0 (lane A).
