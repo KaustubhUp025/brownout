@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { runCanaryWorkflow } from "../src/crew/canaryWorkflow.js";
 import { nightCost } from "../src/night/cost.js";
-import { runNightCommand } from "../src/night/commands.js";
+import { nightSettings, runNightCommand } from "../src/night/commands.js";
 import { readLedgerFile } from "../src/night/journal.js";
 import { acquireLock } from "../src/night/lock.js";
 import { missingPrerequisites } from "../src/night/preflight.js";
@@ -18,7 +18,21 @@ import { createReport } from "../src/report/report.js";
 import { CheckpointStore } from "../src/store/checkpointStore.js";
 import { FakeGitHubClient } from "./fakes/FakeGitHubClient.js";
 import { guardedStages } from "./fakes/guardedNight.js";
-import { FakeClock, MINUTE, START, World, effects, newWorld, scriptedStages, startNight } from "./fakes/nightScenario.js";
+import {
+  FakeClock,
+  HEALTHY,
+  MINUTE,
+  READY,
+  RECHECK_TARGETS,
+  START,
+  World,
+  effects,
+  newWorld,
+  recheckKey,
+  recheckWorld,
+  scriptedStages,
+  startNight
+} from "./fakes/nightScenario.js";
 import { BASE_SHA, FAST_VERIFY, FIX_SHA, REPO, fixGitHub, scriptRuns } from "./fakes/verifierScenario.js";
 
 let runId: string;
@@ -392,6 +406,172 @@ describe("night", () => {
 
     const other = await startNight(dir, newWorld(), { forceNew: true, hours: 0.1, clock: new FakeClock(START + MINUTE) });
     expect(other.nightId).not.toBe(stopped.nightId);
+  });
+});
+
+describe("night: re-checks", () => {
+  const BASE = "a".repeat(40);
+  const starts = () => effects(dir).filter((e) => e.startsWith("recheck start "));
+  const dataOf = (ledgerFile: string, event: string) => events(ledgerFile, event).map((r) => r.data);
+  const healthyOnly = { targets: [{ repo: HEALTHY, baseRef: "main" }] };
+
+  it("re-checks a merged fix and a healthy control exactly once per slot", async () => {
+    const result = await startNight(dir, recheckWorld(), { targets: RECHECK_TARGETS, hours: 5 });
+
+    expect(events(result.ledgerFile, "cycle.finished").length).toBeGreaterThan(6);
+    expect(count("recheck")).toBe(4);
+    expect(starts()).toEqual(
+      [0, 1].flatMap((slot) => [
+        `recheck start ${recheckKey(REPO, READY, BASE, slot)}`,
+        `recheck start ${recheckKey(HEALTHY, "main", BASE, slot)}`
+      ])
+    );
+    const rechecks = dataOf(result.ledgerFile, "cycle.recheck");
+    expect(rechecks.map((d) => [d.repo, d.ref, d.kind, d.slot])).toEqual([
+      [REPO, READY, "merged-fix", 0],
+      [HEALTHY, "main", "control", 0],
+      [REPO, READY, "merged-fix", 1],
+      [HEALTHY, "main", "control", 1]
+    ]);
+    expect(rechecks[0]).toMatchObject({
+      sha: BASE,
+      jobs: [{ name: "CI checks / axe", fromResult: "success", toResult: "success" }],
+      file: expect.stringContaining("recheck.json")
+    });
+    // The first one comes in the cycle that saw the merge.
+    expect(events(result.ledgerFile, "cycle.recheck")[0].ts).toBe(new Date(START).toISOString());
+    expect(events(result.ledgerFile, "recheck.regressed")).toEqual([]);
+    const report = (await reportText(result.nightId)).replace(/\u200b/g, "");
+    expect(report).toContain(
+      `${REPO} ${READY}: 2 re-check(s); last result: ubuntu-24.04 1 of 1 jobs success; ubuntu-26.04 1 of 1 jobs success`
+    );
+    expect(report).toContain(`${HEALTHY} main: 2 re-check(s)`);
+  });
+
+  it("never re-checks an unmerged fix, a failed target or a target that fails on both images", async () => {
+    const world: World = { ...newWorld(), merged: false, canaries: { "o/failed": "error", "o/both": "both-fail" } };
+    const targets = [REPO, "o/failed", "o/both"].map((repo) => ({ repo, baseRef: "main" }));
+
+    const result = await startNight(dir, world, { targets, hours: 5 });
+
+    expect(events(result.ledgerFile, "stage.failed").length).toBeGreaterThan(0);
+    expect(count("recheck")).toBe(0);
+    expect(events(result.ledgerFile, "cycle.recheck")).toEqual([]);
+    expect(await reportText(result.nightId)).toContain("No re-check is recorded.");
+  });
+
+  it("records a job that stops passing on the new image and puts it in the attention line", async () => {
+    const world = recheckWorld();
+    const clock = new FakeClock();
+    const sleep = clock.sleep.bind(clock);
+    clock.sleep = async (ms) => {
+      world.recheckTo = "failure";
+      await sleep(ms);
+    };
+
+    const result = await startNight(dir, world, { ...healthyOnly, clock, hours: 4 });
+
+    expect(dataOf(result.ledgerFile, "recheck.regressed")).toEqual([
+      { repo: HEALTHY, ref: "main", sha: BASE, job: "CI checks / axe", before: "success", after: "failure" }
+    ]);
+    const lead = (await reportText(result.nightId)).replace(/\u200b/g, "").split("\n")[0];
+    expect(lead).toContain(`Re-check of ${HEALTHY} main: job CI checks / axe went from success to failure`);
+  });
+
+  it("records a re-check that throws, without failing the cycle, and tries again in the next slot", async () => {
+    const world = recheckWorld();
+    world.failing.recheck = "no workflow runs appeared";
+    world.during = async (stage) => {
+      if (stage === "recheck" && count("recheck") > 1) delete world.failing.recheck;
+    };
+
+    const result = await startNight(dir, world, { ...healthyOnly, hours: 4 });
+
+    expect(dataOf(result.ledgerFile, "recheck.failed")).toEqual([
+      { repo: HEALTHY, ref: "main", slot: 0, reason: "no workflow runs appeared" }
+    ]);
+    expect(dataOf(result.ledgerFile, "cycle.recheck").map((d) => d.slot)).toEqual([1]);
+    expect(count("recheck")).toBe(2);
+    expect(dataOf(result.ledgerFile, "cycle.finished").map((d) => d.outcome)).not.toContain("failed");
+    expect(await reportText(result.nightId)).toContain("no workflow runs appeared");
+  });
+
+  it("starts no re-check with less than 30 minutes left", async () => {
+    const result = await startNight(dir, recheckWorld(), { targets: RECHECK_TARGETS, hours: 0.4 });
+
+    expect(count("recheck")).toBe(0);
+    expect(dataOf(result.ledgerFile, "recheck.skipped")[0]).toMatchObject({
+      repo: REPO,
+      ref: READY,
+      reason: "Less than 30 minutes are left before the deadline."
+    });
+    expect((await reportText(result.nightId)).replace(/\u200b/g, "")).toContain(`re-check of ${READY} not run`);
+  });
+
+  it("picks up a re-check killed midway under the same run key, starting and opening nothing twice", async () => {
+    const { saved } = await killNightAt("recheck");
+    const key = `recheck start ${recheckKey(REPO, READY, BASE, 0)}`;
+    expect(starts()).toEqual([key]);
+
+    const clock = new FakeClock(START + 45 * MINUTE);
+    const result = await startNight(dir, recheckWorld(), { targets: RECHECK_TARGETS, clock });
+
+    expect(result.nightId).toBe(saved.id);
+    expect(starts()).toEqual([key, `recheck start ${recheckKey(HEALTHY, "main", BASE, 0)}`]);
+    expect(dataOf(result.ledgerFile, "cycle.recheck").map((d) => [d.repo, d.slot])).toEqual([
+      [REPO, 0],
+      [HEALTHY, 0]
+    ]);
+    expect(count("opened pull request")).toBe(1);
+    expect(count("paid migration")).toBe(1);
+  }, 30000);
+
+  it("runs the real canary on new branches in each slot and night, and not again within one", async () => {
+    const gh = fixGitHub();
+    scriptRuns(gh);
+    await gh.createRef(REPO, READY, FIX_SHA);
+    const store = new CheckpointStore({ stateDir: path.join(dir, "state") });
+    const stages = workflowStages({ gh, store, verifierSettings: FAST_VERIFY });
+    const runsDir = path.join(dir, "runs");
+    const recheck = (nightId: string, slot: number) =>
+      stages.recheck(
+        {
+          nightId, slot, cycle: 1, repo: REPO, baseRef: "main", baseSha: FIX_SHA, from: "ubuntu-24.04", to: "ubuntu-26.04",
+          manifestPath: "", runsDir, evidenceDir: path.join(dir, "evidence"), files: {}, allowModelCall: () => false
+        },
+        READY
+      );
+    const made = () => ({ prs: gh.prs.size, commits: gh.commits.size, runs: gh.runs.size });
+    const before = made();
+
+    const first = await recheck("night-one", 0);
+
+    expect(first).toMatchObject({ ref: READY, sha: FIX_SHA });
+    expect(first.jobs).toContainEqual({ name: "CI checks / axe", fromResult: "success", toResult: "success" });
+    expect(fs.existsSync(first.file)).toBe(true);
+    const once = made();
+    expect(once).toEqual({ prs: before.prs + 2, commits: before.commits + 2, runs: before.runs + 2 });
+    expect([...gh.prs.values()].slice(-2).map((pr) => [pr.base?.ref, pr.draft])).toEqual([
+      ["main", true],
+      ["main", true]
+    ]);
+    expect(store.load(recheckKey(REPO, READY, FIX_SHA, 0))).not.toBeNull();
+
+    await recheck("night-one", 0);
+    expect(made()).toEqual(once);
+    await recheck("night-one", 1);
+    expect(made().runs).toBe(once.runs + 2);
+    await recheck("night-two", 0);
+    expect(made().runs).toBe(once.runs + 4);
+  });
+
+  it.each(["0", "-1", "soon", ""])("refuses --recheck-hours '%s'", (value) => {
+    expect(() => nightSettings({ "recheck-hours": value })).toThrow("--recheck-hours must be a positive number.");
+  });
+
+  it("re-checks every 3 hours unless told otherwise", () => {
+    expect(nightSettings({}).recheckHours).toBe(3);
+    expect(nightSettings({ "recheck-hours": "1.5" }).recheckHours).toBe(1.5);
   });
 });
 

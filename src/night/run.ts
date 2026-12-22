@@ -12,11 +12,15 @@ import { readJsonFile } from "../verifier/inputs.js";
 import { nightCost } from "./cost.js";
 import { NightJournal, NightRecord, nightLedgerPath } from "./journal.js";
 import { LockOptions, acquireLock } from "./lock.js";
+import { DEFAULT_RECHECK_HOURS, RECHECK_MARGIN_MS, previousJobs, recheckRefs, regressedJobs } from "./recheck.js";
 import {
   CycleOutcome,
   NightClock,
   NightStages,
   NightState,
+  RecheckContext,
+  RecheckKind,
+  RecheckResult,
   STAGES,
   Snapshot,
   StageContext,
@@ -38,6 +42,7 @@ export interface NightSettings {
   hours: number;
   intervalMinutes: number;
   maxUsd: number;
+  recheckHours: number;
 }
 
 export interface NightOptions extends NightSettings, LockOptions {
@@ -121,6 +126,7 @@ function newState(options: NightOptions, now: number): NightState {
     manifestPath: options.manifestPath,
     intervalMinutes: options.intervalMinutes,
     maxUsd: options.maxUsd,
+    recheckHours: options.recheckHours,
     cycle: 0,
     stage: "starting",
     finished: false,
@@ -226,6 +232,7 @@ class Night {
     }
     // After the stages, for every target, so that an unchanged or skipped one is read too.
     for (const { repo } of this.options.targets) await this.pollProvenance(this.state.targets[repo]);
+    await this.recheckAll();
     this.closeCycle(Object.values(outcomes));
   }
 
@@ -242,7 +249,62 @@ class Night {
       this.journal.within(() => recordProvenance(record, provenance, this.options.runsDir));
       watch.cycle = this.state.cycle;
       if (provenance.outcome === "merged" || provenance.outcome === "closed") watch.final = provenance.outcome;
+      if (provenance.outcome === "merged") watch.base = provenance.base;
       this.save();
+    }
+  }
+
+  /** Re-checks merged fixes and healthy controls. It never changes the cycle's outcome. */
+  private async recheckAll(): Promise<void> {
+    for (const target of this.options.targets) {
+      const saved = this.state.targets[target.repo];
+      if (!saved) continue;
+      for (const [ref, kind] of recheckRefs(saved, target.baseRef)) await this.recheck(target, saved, ref, kind);
+    }
+  }
+
+  private recheckSlot(): number {
+    const hours = this.state.recheckHours ?? DEFAULT_RECHECK_HOURS;
+    return Math.floor((this.clock.now() - Date.parse(this.state.startedAt)) / (hours * 3_600_000));
+  }
+
+  /** Once per ref and slot. The slot is saved at the end, so a killed re-check is picked up under the same run key. */
+  private async recheck(target: TargetConfig, saved: TargetState, ref: string, kind: RecheckKind): Promise<void> {
+    const { repo } = target;
+    const slot = this.recheckSlot();
+    const checked = (saved.rechecked ??= {});
+    if ((checked[ref] ?? -1) >= slot) return;
+    this.checkInterrupted();
+    if (Date.parse(this.state.deadline) - this.clock.now() < RECHECK_MARGIN_MS) {
+      const reason = "Less than 30 minutes are left before the deadline.";
+      this.journal.append("recheck.skipped", { repo, ref, slot, reason });
+      return;
+    }
+    this.state.stage = `recheck ${repo}`;
+    this.save();
+    try {
+      const sha = await this.journal.within(() => this.options.stages.baseSha(repo, ref));
+      const context = this.recheckContext(target, sha, slot);
+      const result = await this.journal.within(() => this.options.stages.recheck(context, ref));
+      this.checkInterrupted();
+      this.recordRecheck(repo, kind, slot, result);
+    } catch (err: unknown) {
+      if (err instanceof Interrupted) throw err;
+      this.checkInterrupted();
+      const reason = safeText(err instanceof Error ? err.message : err);
+      this.journal.append("recheck.failed", { repo, ref, slot, reason });
+    }
+    checked[ref] = slot;
+    this.save();
+  }
+
+  private recordRecheck(repo: string, kind: RecheckKind, slot: number, result: RecheckResult): void {
+    const { ref, sha, jobs } = result;
+    const before = previousJobs(this.journal.read().records, repo, ref);
+    const file = displayPath(result.file);
+    this.journal.append("cycle.recheck", { repo, ref, sha, slot, kind, jobs, file });
+    for (const change of regressedJobs(before, jobs)) {
+      this.journal.append("recheck.regressed", { repo, ref, sha, ...change });
     }
   }
 
@@ -297,21 +359,29 @@ class Night {
   }
 
   private context(target: TargetConfig, work: TargetWork): StageContext {
-    const { id, cycle, from, to, manifestPath } = this.state;
     const files = Object.fromEntries(STAGES.map((stage) => [stage, work.done[stage]?.file]));
+    const allowModelCall = () => this.withinBudget(target.repo, "model call");
+    return { ...this.targetContext(target, work.baseSha), files, allowModelCall };
+  }
+
+  /** A re-check has no earlier results to read and never calls a model. */
+  private recheckContext(target: TargetConfig, sha: string, slot: number): RecheckContext {
+    return { ...this.targetContext(target, sha), files: {}, allowModelCall: () => false, slot };
+  }
+
+  private targetContext(target: TargetConfig, baseSha: string) {
+    const { id, cycle, from, to, manifestPath } = this.state;
     return {
       nightId: id,
       cycle,
       repo: target.repo,
       baseRef: target.baseRef,
-      baseSha: work.baseSha,
+      baseSha,
       from,
       to,
       manifestPath,
       runsDir: this.options.runsDir,
-      evidenceDir: path.join(path.dirname(this.journal.file), `night-${id}`),
-      files,
-      allowModelCall: () => this.withinBudget(target.repo, "model call")
+      evidenceDir: path.join(path.dirname(this.journal.file), `night-${id}`)
     };
   }
 

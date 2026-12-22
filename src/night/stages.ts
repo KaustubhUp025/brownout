@@ -11,6 +11,7 @@ import { runRemediation } from "../crew/remediate.js";
 import { VerifierOutcome, VerifierSettings, runVerifierWorkflow } from "../crew/verifierWorkflow.js";
 import { Ledger } from "../store/ledger.js";
 import type { GitHubClient } from "../github/gh.js";
+import { isReadyBranch } from "../github/ready.js";
 import { readProvenance } from "../guard/provenance.js";
 import { runGuard } from "../guard/run.js";
 import type { SandboxRunner } from "../sandbox/runner.js";
@@ -18,7 +19,7 @@ import type { CheckpointStore } from "../store/checkpointStore.js";
 import { slug } from "../util/slug.js";
 import { loadMigrationResult, readJsonFile } from "../verifier/inputs.js";
 import { SonarClient, SonarCloudClient } from "../verifier/sonar.js";
-import type { NightStages, StageContext, StageOutput } from "./types.js";
+import type { NightStages, RecheckContext, RecheckResult, StageContext, StageOutput } from "./types.js";
 
 export interface WorkflowDeps {
   gh: GitHubClient;
@@ -203,6 +204,40 @@ async function guard({ gh }: WorkflowDeps, context: StageContext): Promise<Stage
   return { usable: true, detail: `Merge Guard: ${record.verdict}, ${arming}`, file: outFile };
 }
 
+/** A run key names no night, so what an earlier night saved under it is set aside: its runs are not fresh. */
+function forgetOtherNight(store: CheckpointStore, runKey: string, nightId: string): void {
+  const ownerKey = `${runKey}:night`;
+  if (store.load<{ nightId: string }>(ownerKey)?.nightId === nightId) return;
+  for (const key of [runKey, `${runKey}:runs`]) store.archive(key, nightId);
+  store.save(ownerKey, { nightId });
+}
+
+/** The canary again, on the head of `ref`. */
+async function recheck(deps: WorkflowDeps, context: RecheckContext, ref: string): Promise<RecheckResult> {
+  const { gh, store, verifierSettings } = deps;
+  const { repo, baseRef, baseSha, from, to, runsDir, nightId, slot } = context;
+  const runKey = `recheck:v1:${repo}:${ref}:${baseSha.slice(0, 7)}:${slot}`;
+  forgetOtherNight(store, runKey, nightId);
+  // GitHub only starts new runs for a new commit, so each re-check has branches of its own. A `ready/` branch gets
+  // its pull requests against the target's base branch, where the workflows are known to run.
+  const lanes = { tag: `recheck-${slug(`${nightId}:${ref}:${slot}`)}`, prBase: isReadyBranch(ref) ? baseRef : ref };
+  const run = store.load(runKey)?.checkpoint
+    ? await resumeCanaryWorkflow({ runKey, gh, store, runsDir, lanes })
+    : await runCanaryWorkflow({ ...verifierSettings, repo, baseRef: ref, from, to, gh, store, runKey, runsDir, lanes });
+  const { result } = run;
+  if (result.baseSha !== baseSha) {
+    throw new Error(`${ref} moved during the re-check: expected ${baseSha}, the canary ran on ${result.baseSha}.`);
+  }
+  const jobs = result.jobs.map((job) => ({
+    name: `${job.workflowName} / ${job.name}`,
+    fromResult: job.control?.conclusion ?? "missing",
+    toResult: job.canary?.conclusion ?? "missing"
+  }));
+  const name = `recheck-${slug(ref)}-${slot}`;
+  const file = writeEvidence(context, name, { repo, ref, sha: baseSha, slot, jobs, canary: result });
+  return { ref, sha: baseSha, jobs, file };
+}
+
 export function workflowStages(deps: WorkflowDeps): NightStages {
   return {
     run: {
@@ -219,6 +254,7 @@ export function workflowStages(deps: WorkflowDeps): NightStages {
       return (await deps.gh.getPullRequest(repo, prNumber)).head.sha;
     },
     canResumeMigration: (context) => hasResult(deps.store, context) || agentFinished(deps.store, context),
-    readProvenance: (record) => readProvenance(deps.gh, record)
+    readProvenance: (record) => readProvenance(deps.gh, record),
+    recheck: (context, ref) => recheck(deps, context, ref)
   };
 }

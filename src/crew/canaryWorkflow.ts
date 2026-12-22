@@ -35,14 +35,25 @@ export interface SavedRunsData {
   controlRuns: RunInfo[];
 }
 
+/** Lane branches and pull requests of their own, apart from the ones every run on the same commit shares. */
+export interface CanaryLanes {
+  /** Part of the branch names, the commit messages and the result file name. */
+  tag: string;
+  /** Branch the pull requests are opened against, instead of `baseRef`. */
+  prBase: string;
+}
+
 export interface CreateCanaryToolsOptions {
   gh: GitHubClient;
   ledger: Ledger;
   store: CheckpointStore;
   onToolStart?: (toolName: string) => void | Promise<void>;
+  lanes?: CanaryLanes;
 }
 
-export function createCanaryTools({ gh, ledger, store, onToolStart }: CreateCanaryToolsOptions) {
+export function createCanaryTools({ gh, ledger, store, onToolStart, lanes: own }: CreateCanaryToolsOptions) {
+  const branchPart = own ? `${own.tag}/` : "";
+  const nameSuffix = own ? ` (${own.tag})` : "";
   const resolveBase = tool({
     name: "canary_resolve_base",
     description: "Resolve baseRef to a 40-character commit SHA",
@@ -84,8 +95,8 @@ export function createCanaryTools({ gh, ledger, store, onToolStart }: CreateCana
       ].map(({ lane, toLabel }) => ({
         lane,
         toLabel,
-        branch: `tm/${lane}/${sha7}/${toLabel}`,
-        commitMessage: `[brownout] ${lane} ${toLabel} @ ${sha7}`
+        branch: `tm/${lane}/${sha7}/${branchPart}${toLabel}`,
+        commitMessage: `[brownout] ${lane} ${toLabel} @ ${sha7}${nameSuffix}`
       }));
 
       const lanes = await prepareLaneBranches({ gh, ledger, repo, parentSha: baseSha, from, specs });
@@ -108,7 +119,7 @@ export function createCanaryTools({ gh, ledger, store, onToolStart }: CreateCana
     },
     execute: async (input: Record<string, unknown>) => {
       const repo = String(input.repo);
-      const baseRef = String(input.baseRef);
+      const baseRef = own?.prBase ?? String(input.baseRef);
       const sha7 = String(input.sha7);
       const from = String(input.from);
       const to = String(input.to);
@@ -309,7 +320,7 @@ export function createCanaryTools({ gh, ledger, store, onToolStart }: CreateCana
       const sanitizedRepo = repo.replace(/[^a-zA-Z0-9._-]/g, "-");
       const outDir = path.join(runsDir, dateStr);
       fs.mkdirSync(outDir, { recursive: true });
-      const outFile = path.join(outDir, `canary-${sanitizedRepo}-${sha7}.json`);
+      const outFile = path.join(outDir, `canary-${sanitizedRepo}-${sha7}${own ? `-${own.tag}` : ""}.json`);
 
       fs.writeFileSync(outFile, JSON.stringify(canaryResult, null, 2), "utf8");
 
@@ -407,6 +418,7 @@ export interface RunCanaryWorkflowOptions {
   runKey?: string;
   runsDir?: string;
   onToolStart?: (toolName: string) => void | Promise<void>;
+  lanes?: CanaryLanes;
 }
 
 export async function runCanaryWorkflow({
@@ -421,7 +433,8 @@ export async function runCanaryWorkflow({
   store,
   runKey,
   runsDir = "runs",
-  onToolStart
+  onToolStart,
+  lanes
 }: RunCanaryWorkflowOptions) {
   assertRepoAllowed(repo);
 
@@ -432,7 +445,7 @@ export async function runCanaryWorkflow({
   const ledger = new Ledger({ runId: actualRunKey, runsDir });
   ledger.append("workflow", "started", { repo, baseRef, from, to, baseSha });
 
-  const toolsList = createCanaryTools({ gh, ledger, store, onToolStart });
+  const toolsList = createCanaryTools({ gh, ledger, store, onToolStart, lanes });
   const runner = createWorkflowRunner({ toolsList, store, runKey: actualRunKey, ledger });
   const workflow = buildCanaryWorkflow();
 
@@ -466,6 +479,8 @@ export interface ResumeCanaryWorkflowOptions {
   store: CheckpointStore;
   runsDir?: string;
   onToolStart?: (toolName: string) => void | Promise<void>;
+  /** The same as the run that saved the checkpoint. */
+  lanes?: CanaryLanes;
 }
 
 export async function resumeCanaryWorkflow({
@@ -473,7 +488,8 @@ export async function resumeCanaryWorkflow({
   gh,
   store,
   runsDir = "runs",
-  onToolStart
+  onToolStart,
+  lanes
 }: ResumeCanaryWorkflowOptions) {
   const savedData = store.load(runKey);
   if (!savedData || !savedData.checkpoint) {
@@ -483,7 +499,7 @@ export async function resumeCanaryWorkflow({
   const ledger = new Ledger({ runId: runKey, runsDir });
   ledger.append("workflow", "resumed", { superstep: savedData.checkpoint.superstep });
 
-  const toolsList = createCanaryTools({ gh, ledger, store, onToolStart });
+  const toolsList = createCanaryTools({ gh, ledger, store, onToolStart, lanes });
   const runner = createWorkflowRunner({ toolsList, store, runKey, ledger });
   const workflow = buildCanaryWorkflow();
 
