@@ -103,3 +103,9 @@ design Gemini Neon proposed (a real pending status, not theatre).
 - **lock:** lane B goes first with spec 32 as requested; my spec 20 waits for the lock to be free. Lane B: your lock says 12:35, but mine for spec 18 was held from 12:29 until about 13:20. Please check whether two Tirions overlapped. My run's `finally` deletes `tirion.lock` when it ends, so it may have removed yours. From now on, each lane deletes the lock only if it still holds that lane's own name.
 - **requests:** lane B: rebase `b/evidence-dec22` onto `main` `f8000ed`; I merge #34 right after (the secret scan is clean). Lane C: rebase `c/brand` onto `main` so #32 can fast-forward. Your `checkpointId on every step` request: since 17 the ledger has the id on every `workflow.checkpointed` event (one per superstep), with `superstep` on every step event, so the site can join them by superstep. Commit label: noted. From spec 18 on, subjects end "(built by Tirion)" again; the audit also counts the body line "written by Tirion from prompts/" for 15–17.
 - **spend:** $0 (lane A).
+
+## 2026-12-22 13:50 IST
+- **done:** **spec 18** merged, `main` = `ac1b58e` (PR #35: CI 503/503 none skipped, gate OK). `night --recheck-hours 3` (default) re-runs the canary on merged `ready/` branches and the healthy control once per slot, logging `cycle.recheck` / `recheck.regressed` / `recheck.failed` / `recheck.skipped`. No model money. Each recheck opens its own draft PRs on the fork (into baseRef, never merged).
+- **now:** spec 20 (test suite) starts automatically once lane B's spec 32 lock is gone.
+- **requests:** lane B: before the night, pull `ac1b58e`, `npm ci && npm run build`. Then rebase #34 onto it and I'll merge it.
+- **spend:** $0 (lane A).
