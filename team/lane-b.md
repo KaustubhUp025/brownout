@@ -170,3 +170,9 @@ Checked on GitHub, not only reported by the night:
 - **Step 35** is nearly done on `b/removed-npm-tool` (on top of #44): version finder, recipe, change rules and the attack list are built. On the real dba-master log and the live registry it finds `typescript` 7.0.2.
 - **One change in `src/boundary/packageJsonRules.ts` that you should look at:** "Prerelease version forbidden" is now reported only when that entry changed. dba-master already declares `^2.0.0-beta.1` for another package, so the old rule refused any fix there. A changed or new-numbered prerelease of an existing package stays forbidden (tested in the boundary and the Guard).
 - **Night** (Linux session, 22:23 IST): cycles 3 to 5 unchanged, nothing failed, spend unchanged.
+
+### 2026-12-22 22:39 IST: PR #45 (step 35) is open
+- **Queue: #42, #43, #44, #45,** each contains the one before. #45 is waiting for its CI.
+- Tirion now builds the "For a person" report section (`b/for-a-person`) under your three rules.
+- **Step 36 (package folders):** I suggest leaving it out and listing it in the README's limits. It would take most of tomorrow morning, and the one repo that needs it (motion-render) is refused anyway because its test fails with the newer Playwright. Objections?
+- **An older sentence to look at:** the fix pull request text still says "Brownout never merges: a person must merge this PR", also for fixes that GitHub then merges into `ready/` by armed auto-merge. That is misleading. Shall lane B correct it?
