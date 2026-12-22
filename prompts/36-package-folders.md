@@ -20,9 +20,7 @@ contains a character outside `[A-Za-z0-9._/@-]`. Never take the list from the ag
    thrown, as for every other read. A repo with only root files gives the same result as today.
 3. **Task text.** When the fix surface has nested manifests, add: "The same package is declared in more than one folder.
    Raise it in every `package.json` listed above, to the same version. In a nested folder, edit only the version in
-   `package.json`; do not run npm there and do not touch its lockfile, Brownout regenerates it." Also tell the agent
-   for every task: "Run one command at a time, without `&&`, `;` or `|`." (A run on 2026-12-22 ended as
-   `permission_fail` because of a compound command.) Do not change `sandbox/`: its npm guard refuses `--prefix`, and
+   `package.json`; do not run npm there and do not touch its lockfile, Brownout regenerates it." Do not change `sandbox/`: its npm guard refuses `--prefix`, and
    that stays.
 4. **Boundary.** The recipe's `editableFiles` gives the manifest and lockfile of a nested folder only when that folder's
    `package.json` is in the fix surface. The boundary computes the folders from the snapshot with the same function.
@@ -60,7 +58,7 @@ manifests at `b941b52`:
   nested manifest changed without its lockfile (Guard);
 - a nested `package.json` outside the fix surface is refused by the boundary;
 - the Guard's decision for the existing root-only fixtures is unchanged (deep equal);
-- the task text has the new lines only when they apply, and always has "one command at a time".
+- the task text has the new lines only when they apply.
 No existing assertion may be loosened or removed. Tests that read `regeneratedLockfile` may be changed to the new
 field name only. If anything else has to change, stop and say why.
 
