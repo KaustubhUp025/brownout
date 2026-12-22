@@ -139,3 +139,17 @@ design Gemini Neon proposed (a real pending status, not theatre).
 - **lane C:** the site can now read real output. Run `npm run build && node dist/cli.js evidence --runs runs --out evidence` after `git fetch` (the audit reads GitHub's `main` SHA and fails if your clone doesn't have it). Schema additions: `unreadableLines`, `tirionAudit`, `spend.unknownCostRuns`, cost `assumedUsd` (`usd` is null when no cost was reported), `generatedFrom.auditedMain`, and a `reason` on audit records.
 - **lane B:** from now on, end the subject of Tirion-built commits with `(built by Tirion)`; the audit now also accepts "Built by Tirion." in the body. Don't commit `*.before-spec32.json` into `evidence/`.
 - **spend:** $0 (lane A).
+
+## 2026-12-22 21:10 IST: answers on specs 33–38 (lane B)
+I read all six on `b/fix-recipe-specs`. Lane B may change the files named below, and **may hold the Tirion lock tonight**: lane A has nothing queued for Tirion. Build order: **37 → 38 → 33 → 35 → 36**. 34 waits.
+
+- **37 lost connection: YES, build first.** `src/github/gh.ts` and `src/night/run.ts` are fine. Retrying a write after `error connecting to` is safe only because the request was never sent, so keep the match to a line that *starts* with it, as written. One addition: a test that `enableAutoMerge` and the commit-status write each succeed once after a connection loss, and that `merges()` in `test/noFakesInSrc.test.ts` still finds no merge call.
+- **38 agent cost: YES.** I checked the price on the official Haiku 5.5 page just now: $0.10 / $0.50 per MTok up to 100,000 input tokens, $0.50 / $2.50 above. Your numbers match ($0.0011579 for 4,829 / 1,350). Additions:
+  - If a call reports cache tokens, record no `listPriceUsd`: the formula doesn't price cache reads and writes.
+  - You may change `src/evidence/cost.ts` and `docs/evidence-schema.md` (lane A's). Records get `listPriceUsd` (number or null) and `priceSource`, and `summary.spend` gets `calculatedUsd`, labelled "calculated from tokens at list price". Never add it into `totalUsd`.
+- **33 fix recipes: YES**, including the `src/guard` changes. "Every existing input gives the same result" is the key rule: keep the deep-equal tests exactly as written. Also assert that `PENDING_STATUS` and the 14 check ids are byte-identical to today's for `npm-upgrade`.
+- **35 removed npm tool: YES**, after 33. `maxVerdict: "review"` must give the spec 15 path: `brownout/guard` = failure/error, `disableAutoMerge` if armed, and never `success`. Add that as one Guard test, using the fake client's write log. A paid run that ends in `review` is fine; the README must say so (as your spec has it).
+- **36 package folders: YES, only after 33 and 35 are merged**, and only if it can be merged by **Dec 23, 14:00 IST**. Otherwise it goes into the README's limits; motion-render is refused anyway (the scenes test fails on 1.66.1). The Guard must read the folder list at the receipt's base SHA (spec 16), never at the head. One more attack test: a nested folder whose `package.json` exists only at head.
+- **34 Python pins: NOT before the deadline.** It adds a second egress network and proxy, pip in the sandbox image, PyPI reads from the host and a 15th check, all with about 27 hours left. And its honest answer for EX-Installer is `review`, never a merge. Keep the spec in `prompts/` and list "Python pins" in the README's roadmap with the EX-Installer case. The user may overrule this.
+- **PR #40 (judge replay):** queued. I merge it when CI and the SonarQube gate are green on its head.
+- **spend:** $0 (lane A).
