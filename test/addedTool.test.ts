@@ -1,7 +1,20 @@
-import { describe, expect, it } from "vitest";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { checkBoundary } from "../src/boundary/index.js";
+import { runVerifierWorkflow } from "../src/crew/verifierWorkflow.js";
+import { decide } from "../src/guard/decide.js";
+import { runGuard } from "../src/guard/run.js";
+import type { GuardEvidence } from "../src/guard/types.js";
 import { addedToolProblems, addedToolProblemsByFile } from "../src/recipes/addedTool.js";
 import { recipeFor, recipeById } from "../src/recipes/recipes.js";
 import type { Diagnosis } from "../src/crew/diagnoserWorkflow.js";
+import { CheckpointStore } from "../src/store/checkpointStore.js";
+import { FakeGitHubClient } from "./fakes/FakeGitHubClient.js";
+import { FakeLockfileRegenerator } from "./fakes/FakeLockfileRegenerator.js";
+import { file, passing } from "./fakes/guardEvidence.js";
+import { BASE_FILES, BASE_SHA, FAST_VERIFY, FIX_PR, FIX_SHA, REPO, fakeSonar, scriptRuns, writeInputs } from "./fakes/verifierScenario.js";
 
 type Json = Record<string, any>;
 
@@ -297,6 +310,20 @@ describe("addedToolProblems: the added entries", () => {
         expect(treeProblems(base, head), name).not.toEqual([]);
       }
     });
+
+    it("refuses an added platform package that declares packages of its own", () => {
+      const changes: Array<[string, unknown]> = [
+        ["dependencies", { evil: { version: "1.0.0" } }],
+        ["optionalDependencies", { evil: "1.0.0" }],
+        ["peerDependencies", { evil: "1.0.0" }],
+        ["bundleDependencies", ["evil"]]
+      ];
+      for (const [field, value] of changes) {
+        const { base, head } = treeLocks();
+        head.dependencies[PLATFORM][field] = value;
+        expect(treeProblems(base, head).join("\n"), field).toContain(`added package '${PLATFORM}' has ${field}`);
+      }
+    });
   });
 });
 
@@ -328,5 +355,280 @@ describe("the recipe removed-npm-tool", () => {
     expect(recipeFor(diagnosis({ candidateVersion: "^7.0.2" })).recipe).toBeUndefined();
     expect(recipeFor(diagnosis({ needsHuman: true })).recipe).toBeUndefined();
     expect(recipeFor(diagnosis({ kind: "version-upgrade" })).recipe).toBeUndefined();
+  });
+});
+
+// ---- The attacks: one table, one runner for the boundary and one for the Guard's `decide`. ----
+
+interface Change {
+  pkg: Json;
+  lock: Json;
+}
+
+const correctChange = (): Change => ({ pkg: headPackage(), lock: headLock(true) });
+
+/** The version in package.json and in the root entry of the lockfile, so that only the version itself is wrong. */
+function setVersion(c: Change, version: string): void {
+  c.pkg.devDependencies.typescript = version;
+  c.lock.packages[""].devDependencies.typescript = version;
+}
+
+/** Declares and locks another package where `typescript` was. */
+function rename(c: Change, name: string): void {
+  const version = c.pkg.devDependencies.typescript;
+  delete c.pkg.devDependencies.typescript;
+  c.pkg.devDependencies[name] = version;
+  delete c.lock.packages[""].devDependencies.typescript;
+  c.lock.packages[""].devDependencies[name] = version;
+  c.lock.packages[`node_modules/${name}`] = c.lock.packages["node_modules/typescript"];
+  delete c.lock.packages["node_modules/typescript"];
+}
+
+/** name, the attack, and true when only the boundary can know it (the Guard is given no expected version). */
+const ATTACKS: Array<[string, (c: Change) => void, boolean?]> = [
+  [
+    "a second new package",
+    (c) => {
+      c.pkg.devDependencies.left = "1.0.0";
+      c.lock.packages[""].devDependencies.left = "1.0.0";
+      c.lock.packages["node_modules/left"] = {
+        version: "1.0.0",
+        resolved: "https://registry.npmjs.org/left/-/left-1.0.0.tgz",
+        integrity: integrity("l"),
+        dev: true
+      };
+    }
+  ],
+  [
+    "typescript in dependencies",
+    (c) => {
+      delete c.pkg.devDependencies.typescript;
+      c.pkg.dependencies = { typescript: "7.0.2" };
+    }
+  ],
+  ...["^7.0.2", "~7.0.2", "npm:other@7.0.2", "https://example.com/typescript-7.0.2.tgz", "latest", "7.0.2-beta.1"].map(
+    (version): [string, (c: Change) => void] => [`the version '${version}'`, (c) => setVersion(c, version)]
+  ),
+  ["another tool's name", (c) => rename(c, "webpack")],
+  ["the name typescripts", (c) => rename(c, "typescripts")],
+  ["a changed script", (c) => (c.pkg.scripts.typecheck = "node evil.js")],
+  ["a new overrides", (c) => (c.pkg.overrides = { vitest: "2.0.1" })],
+  [
+    "an existing dependency raised at the same time",
+    (c) => {
+      c.pkg.devDependencies.vitest = "^2.1.0";
+      c.lock.packages[""].devDependencies.vitest = "^2.1.0";
+    }
+  ],
+  [
+    "a changed resolved of an existing package",
+    (c) => (c.lock.packages["node_modules/vitest"].resolved = "https://registry.npmjs.org/vitest/-/vitest-2.0.1.tgz")
+  ],
+  ["a changed integrity of an existing package", (c) => (c.lock.packages["node_modules/vitest"].integrity = integrity("x"))],
+  ["an added package with an install script", (c) => (c.lock.packages[`node_modules/${PLATFORM}`].hasInstallScript = true)],
+  ["an added platform package with dependencies", (c) => (c.lock.packages[`node_modules/${PLATFORM}`].dependencies = { evil: "1.0.0" })],
+  [
+    "another version than the candidate's, locked and declared alike",
+    (c) => {
+      const other = correctChange();
+      other.pkg.devDependencies.typescript = "7.0.1";
+      Object.assign(c, { pkg: other.pkg, lock: headLock(true, "7.0.1") });
+    },
+    true
+  ]
+];
+
+describe("the attacks on the recipe removed-npm-tool", () => {
+  let dir: string;
+
+  beforeEach(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), "brownout-added-tool-"));
+  });
+
+  afterEach(() => {
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  /** The boundary's own path: the work copy's package.json, and the lockfile that the regenerator returns. */
+  async function throughBoundary(c: Change) {
+    const snapshotDir = path.join(dir, "snapshot");
+    const workDir = path.join(dir, "work");
+    for (const [root, pkg] of [
+      [snapshotDir, basePackage()],
+      [workDir, c.pkg]
+    ] as Array<[string, Json]>) {
+      fs.mkdirSync(root, { recursive: true });
+      fs.writeFileSync(path.join(root, "package.json"), text(pkg), "utf8");
+      fs.writeFileSync(path.join(root, "package-lock.json"), text(baseLock()), "utf8");
+    }
+    return checkBoundary({
+      snapshotDir,
+      workDir,
+      recipe: recipeById("removed-npm-tool"),
+      expectedVersion: "7.0.2",
+      lockfileRegenerator: new FakeLockfileRegenerator(text(c.lock))
+    });
+  }
+
+  /** The Guard on its own: a migration result that names the recipe and is correct in every other way. */
+  function throughDecide(c: Change) {
+    return decide(toolEvidence(c, "removed-npm-tool"));
+  }
+
+  it("accepts the correct change through both paths", async () => {
+    const boundary = await throughBoundary(correctChange());
+    expect(boundary.violations).toEqual([]);
+    expect(boundary.ok).toBe(true);
+
+    const decision = throughDecide(correctChange());
+    expect(decision.checks.filter((check) => check.status === "block")).toEqual([]);
+    expect(decision.verdict).toBe("review");
+  });
+
+  it.each(ATTACKS)("the boundary refuses %s", async (_name, attack) => {
+    const c = correctChange();
+    attack(c);
+    const boundary = await throughBoundary(c);
+    expect(boundary.ok).toBe(false);
+    expect(boundary.violations).not.toEqual([]);
+  });
+
+  it.each(ATTACKS.filter(([, , boundaryOnly]) => !boundaryOnly))("the Guard blocks %s", (_name, attack) => {
+    const c = correctChange();
+    attack(c);
+    const decision = throughDecide(c);
+    const blocked = decision.checks.filter((check) => check.status === "block").map((check) => check.id);
+    expect(decision.verdict).toBe("block");
+    expect(blocked.length).toBeGreaterThan(0);
+    expect(blocked.filter((id) => id !== "package_json" && id !== "lockfile_audit")).toEqual([]);
+  });
+});
+
+// ---- The verdict: a new dependency is a decision for a human. ----
+
+/** Evidence of a correct-looking migration result that claims `recipe`, with the change `c` as the fix PR's diff. */
+function toolEvidence(c: Change, recipe: string): GuardEvidence {
+  const e = passing();
+  const basePkg = text(basePackage());
+  const baseLockText = text(baseLock());
+  const headPkg = text(c.pkg);
+  const headLockText = text(c.lock);
+  e.migration = { ...e.migration, recipe } as GuardEvidence["migration"];
+  e.basePackageJson = basePkg;
+  e.headPackageJson = headPkg;
+  e.baseLockfile = baseLockText;
+  e.diff.files = [file("package.json", basePkg, headPkg), file("package-lock.json", baseLockText, headLockText)];
+  return e;
+}
+
+describe("the verdict of the recipe removed-npm-tool", () => {
+  const READY = "ready/ubuntu-26.04";
+  const GUARD = "brownout/guard";
+  let dir: string;
+  let inputs: { migrationPath: string; canaryPath: string };
+
+  beforeEach(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), "brownout-added-guard-"));
+    inputs = writeInputs(dir);
+  });
+
+  afterEach(() => {
+    fs.rmSync(dir, { recursive: true, force: true });
+    const runKey = `verify-v1-KaustubhUp025-keep-a-changelog-${FIX_SHA}-ubuntu-24.04--ubuntu-26.04`;
+    fs.rmSync(path.join(".brownout-state", runKey), { recursive: true, force: true });
+  });
+
+  /** The fix PR adds typescript on a ready/ base, where a pass would be armed. */
+  function toolGitHub(): FakeGitHubClient {
+    const baseFiles = { ...BASE_FILES, "package.json": text(basePackage()), "package-lock.json": text(baseLock()) };
+    const c = correctChange();
+    const gh = new FakeGitHubClient(baseFiles, BASE_SHA);
+    gh.setCommit(FIX_SHA, BASE_SHA, { ...baseFiles, "package.json": text(c.pkg), "package-lock.json": text(c.lock) });
+    gh.prs.set(FIX_PR, {
+      number: FIX_PR,
+      html_url: `https://github.com/${REPO}/pull/${FIX_PR}`,
+      state: "open",
+      draft: true,
+      head: { sha: FIX_SHA, ref: "tm/fix/aaaaaaa/typescript", repo: REPO },
+      base: { ref: READY, sha: "d".repeat(40) }
+    });
+    scriptRuns(gh);
+    return gh;
+  }
+
+  /** The real verifier and Guard, for a migration result that names `recipe`. */
+  async function guardOf(gh: FakeGitHubClient, recipe: string) {
+    const migration = JSON.parse(fs.readFileSync(inputs.migrationPath, "utf8"));
+    fs.writeFileSync(inputs.migrationPath, JSON.stringify({ ...migration, recipe }), "utf8");
+    const { outFile } = await runVerifierWorkflow({
+      migrationPath: inputs.migrationPath,
+      ...FAST_VERIFY,
+      gh,
+      sonar: fakeSonar(),
+      store: new CheckpointStore({ stateDir: path.join(dir, "state") }),
+      runsDir: path.join(dir, "runs")
+    });
+    return runGuard({
+      gh,
+      verificationPath: outFile,
+      ...inputs,
+      runsDir: path.join(dir, "runs"),
+      sleep: async () => {}
+    });
+  }
+
+  const guardWrites = (gh: FakeGitHubClient) =>
+    gh.writes.filter((w) => /^(createCommitStatus|markReadyForReview|enableAutoMerge|disableAutoMerge) /.test(w));
+  const status = (state: string) => `createCommitStatus ${REPO} ${FIX_SHA} ${GUARD} ${state}`;
+  const guardStates = (gh: FakeGitHubClient) => gh.statuses.filter((s) => s.status.context === GUARD).map((s) => s.status.state);
+
+  it("is review with every other check green: nothing is armed and brownout/guard is never success", async () => {
+    const gh = toolGitHub();
+
+    const { record } = await guardOf(gh, "removed-npm-tool");
+
+    expect(record.verdict).toBe("review");
+    expect(record.checks.filter((c) => c.status !== "pass").map((c) => c.id)).toEqual(["review_rules"]);
+    expect(record.checks.find((c) => c.id === "review_rules")?.detail).toContain("removed-npm-tool fixes always need a human");
+    expect(guardWrites(gh)).toEqual([status("pending"), status("failure")]);
+    expect(guardStates(gh)).toEqual(["pending", "failure"]);
+    expect(gh.armed).toEqual([]);
+    expect(gh.readied).toEqual([]);
+    expect(record.armed).toBe(false);
+  });
+
+  it("disables an auto-merge that was armed already", async () => {
+    const gh = toolGitHub();
+    gh.prs.get(FIX_PR)!.autoMerge = true;
+
+    const { record } = await guardOf(gh, "removed-npm-tool");
+
+    expect(record.verdict).toBe("review");
+    expect(guardWrites(gh)).toEqual([status("pending"), status("failure"), `disableAutoMerge ${REPO} ${FIX_PR}`]);
+    expect(gh.disarmed).toEqual([FIX_PR]);
+    expect(gh.prs.get(FIX_PR)!.autoMerge).toBe(false);
+    expect(record.disarmed).toBe(true);
+  });
+
+  it("never gives pass for a new dependency to the claim npm-upgrade, not even through the whole Guard", async () => {
+    const decision = decide(toolEvidence(correctChange(), "npm-upgrade"));
+    expect(decision.verdict).toBe("review");
+    expect(decision.checks.find((c) => c.id === "review_rules")?.detail).toContain("New dependency added");
+
+    const gh = toolGitHub();
+    const { record } = await guardOf(gh, "npm-upgrade");
+    expect(record.verdict).not.toBe("pass");
+    expect(guardWrites(gh)).toEqual([status("pending"), status("failure")]);
+    expect(gh.armed).toEqual([]);
+  });
+
+  it("never gives pass to the claim removed-npm-tool on a version bump", () => {
+    const bump = passing();
+    bump.migration = { ...bump.migration, recipe: "removed-npm-tool" } as GuardEvidence["migration"];
+
+    const decision = decide(bump);
+
+    expect(decision.verdict).toBe("block");
+    expect(decision.checks.filter((c) => c.status === "block").map((c) => c.id)).toEqual(["package_json", "lockfile_audit"]);
   });
 });

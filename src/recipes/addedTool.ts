@@ -218,6 +218,12 @@ function addedEntryProblems(name: string, entry: unknown, kind: EntryKind = { to
   return problems;
 }
 
+/** A platform package declares no packages of its own, in the `packages` section and in the old `dependencies` tree. */
+function platformFieldProblems(name: string, entry: unknown): string[] {
+  if (!isObj(entry)) return [];
+  return PLATFORM_DEP_FIELDS.filter((field) => Object.hasOwn(entry, field)).map((field) => `added package '${name}' has ${field}`);
+}
+
 function platformProblems(name: string, entry: unknown, listed: unknown): string[] {
   if (!isObj(entry)) return [];
   const problems: string[] = [];
@@ -226,9 +232,7 @@ function platformProblems(name: string, entry: unknown, listed: unknown): string
   } else if (own(entry, "version") !== listed || !FINAL_VERSION.test(listed)) {
     problems.push(`added package '${name}' is not at exactly the listed version ${listed}`);
   }
-  for (const field of PLATFORM_DEP_FIELDS) {
-    if (Object.hasOwn(entry, field)) problems.push(`added package '${name}' has ${field}`);
-  }
+  problems.push(...platformFieldProblems(name, entry));
   return problems;
 }
 
@@ -323,6 +327,7 @@ function lockfileProblems(
       const entry = headTree[name];
       if (name === ADDED_TOOL || (PLATFORM_PACKAGE.test(name) && Object.hasOwn(platforms, name))) {
         problems.push(...addedEntryProblems(name, entry, { tool: name === ADDED_TOOL, tree: true }));
+        if (name !== ADDED_TOOL) problems.push(...platformFieldProblems(name, entry));
       }
       const wanted = name === ADDED_TOOL ? declared : own(platforms, name);
       if (isObj(entry) && wanted !== undefined && own(entry, "version") !== wanted) {
