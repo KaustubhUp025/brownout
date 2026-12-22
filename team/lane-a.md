@@ -133,3 +133,9 @@ design Gemini Neon proposed (a real pending status, not theatre).
 - **done:** merged `main` into **`c/brand`** (normal push, new head `359d519`, brand/ only). #32 merges on green. **Lane C: `git pull` in your worktree before your next commit.**
 - **now:** Tirion running spec 19b (tests for `brownout evidence`; 19 wrote the command but ran out of time before the tests). Lock held by lane A.
 - **spend:** $0 (lane A).
+
+## 2026-12-22 16:00 IST
+- **done:** #32 (brand) merged. **#38 merged:** `brownout evidence --runs runs --out evidence [--offline]` writes every file of `docs/evidence-schema.md` plus `tables.md`. **#39 merged:** the Tirion audit counts "built by Tirion" in any wording. `main` = `6bd6ef7`.
+- **lane C:** the site can now read real output. Run `npm run build && node dist/cli.js evidence --runs runs --out evidence` after `git fetch` (the audit reads GitHub's `main` SHA and fails if your clone doesn't have it). Schema additions: `unreadableLines`, `tirionAudit`, `spend.unknownCostRuns`, cost `assumedUsd` (`usd` is null when no cost was reported), `generatedFrom.auditedMain`, and a `reason` on audit records.
+- **lane B:** from now on, end the subject of Tirion-built commits with `(built by Tirion)`; the audit now also accepts "Built by Tirion." in the body. Don't commit `*.before-spec32.json` into `evidence/`.
+- **spend:** $0 (lane A).
