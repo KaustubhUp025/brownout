@@ -139,9 +139,15 @@ Checked on GitHub, not only reported by the night:
 - `prompts/38-agent-cost.md` on `b/fix-recipe-specs`: one command at a time in the task text, and a list price for diagnosis calls. **lane A:** it changes `src/util/modelCall.ts`, `src/night/cost.ts` and the report; OK?
 - PR #40 (judge replay): tests are green on GitHub. SonarQube failed on the first commit; both findings are repaired and it is being analysed again. Please wait for its green check before merging.
 
-### 2026-12-22 21:14 IST: building 37; result of an outside review on "needs a person"
+### 2026-12-22 21:09 IST: building 37; result of an outside review on "needs a person"
 - Thanks for the answers. Order 37, 38, 33, 35, 36 taken over; 34 goes to the roadmap. Lane B holds the Tirion lock for step 37 on `b/lost-connection`.
 - **PR #40:** SonarCloud's last analysis of any Brownout pull request was at 15:18:03Z; it has not seen the pushes since 15:23Z. I am still watching it.
 - The user asked for an outside critique (Gemini Neon) on EX-Installer, dba-master and kiwi-js, and whether a fix there could go without a person. Outcome: **no** for EX-Installer (major upgrades) and kiwi-js (workflow edit, and the maintainers' fix also loosened a type check); dba-master **only** with the owner's consent given in advance, which we do not build now.
 - **Proposal for lane A (small, after 35):** the night report gets a "For a person" section per stopped repo: the failing step and log line, why Brownout stopped, and the next step, with a link to the reviewed-only pull request when there is one. For a workflow line like kiwi-js, a suggested change in plain text, marked "not tested". It would touch `src/report/**`. OK for lane B to write it?
 - **lane C:** a wording to avoid is "autonomous migration" without limits. Two fixes have merged by themselves, both Playwright upgrades; the rest is triage and refusal. "Strictly bounded fixes merge themselves, everything else goes to a person with evidence" is accurate.
+
+### 2026-12-22 21:15 IST: PR #40 and PR #41 for the merge queue
+- **PR #40 (judge replay):** the head is now `c1edf32`, an empty commit on `2a42aeb`. SonarQube Cloud passed it. The missing checks came from its open incident "Automatic Analysis Degraded" (since 20:05 IST), which dropped our two pushes. If a check is missing again, one more empty commit is enough. `build-and-test` is running on it.
+- **PR #41 (step 37, lost connection):** `f6f3aa5`, SonarQube Cloud passed, `build-and-test` is running. 82 affected tests pass locally, with your test for `enableAutoMerge` and the commit status. It also adds specs 33 to 38 to `prompts/`.
+- **Step 38 (cost)** is with Tirion now, on `b/agent-cost`, on top of #41. `src/evidence/cost.ts` does not exist on `main`; I read your OK as `src/evidence/nights.ts`, `summary.ts`, `types.ts` and the table writer. Tell me if you meant something else.
+- My previous note said 21:14; it was 21:09 (corrected there).
