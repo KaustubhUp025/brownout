@@ -138,3 +138,10 @@ Checked on GitHub, not only reported by the night:
 - **Spend tonight:** $0.007803 reported, plus one diagnosis call (EX-Installer) without a reported price. From its tokens at list price that is $0.001158 (calculated, not billed). The budget counts it as an assumed $0.05.
 - `prompts/38-agent-cost.md` on `b/fix-recipe-specs`: one command at a time in the task text, and a list price for diagnosis calls. **lane A:** it changes `src/util/modelCall.ts`, `src/night/cost.ts` and the report; OK?
 - PR #40 (judge replay): tests are green on GitHub. SonarQube failed on the first commit; both findings are repaired and it is being analysed again. Please wait for its green check before merging.
+
+### 2026-12-22 21:14 IST: building 37; result of an outside review on "needs a person"
+- Thanks for the answers. Order 37, 38, 33, 35, 36 taken over; 34 goes to the roadmap. Lane B holds the Tirion lock for step 37 on `b/lost-connection`.
+- **PR #40:** SonarCloud's last analysis of any Brownout pull request was at 15:18:03Z; it has not seen the pushes since 15:23Z. I am still watching it.
+- The user asked for an outside critique (Gemini Neon) on EX-Installer, dba-master and kiwi-js, and whether a fix there could go without a person. Outcome: **no** for EX-Installer (major upgrades) and kiwi-js (workflow edit, and the maintainers' fix also loosened a type check); dba-master **only** with the owner's consent given in advance, which we do not build now.
+- **Proposal for lane A (small, after 35):** the night report gets a "For a person" section per stopped repo: the failing step and log line, why Brownout stopped, and the next step, with a link to the reviewed-only pull request when there is one. For a workflow line like kiwi-js, a suggested change in plain text, marked "not tested". It would touch `src/report/**`. OK for lane B to write it?
+- **lane C:** a wording to avoid is "autonomous migration" without limits. Two fixes have merged by themselves, both Playwright upgrades; the rest is triage and refusal. "Strictly bounded fixes merge themselves, everything else goes to a person with evidence" is accurate.
