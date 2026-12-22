@@ -113,9 +113,18 @@ export class FakeGitHubClient implements GitHubClient {
     return this.commitFiles.get(ref) ?? this.files;
   }
 
+  /** What `api` answers, by endpoint. An `Error` is thrown. An endpoint with no entry answers `{}`. */
+  public apiResponses: Map<string, unknown> = new Map();
+  /** Every endpoint asked of `api`, in order. */
+  public apiCalls: string[] = [];
+
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  public async api<T = any>(): Promise<T> {
-    return {} as T;
+  public async api<T = any>(endpoint?: string): Promise<T> {
+    if (endpoint !== undefined) this.apiCalls.push(endpoint);
+    if (endpoint === undefined || !this.apiResponses.has(endpoint)) return {} as T;
+    const response = this.apiResponses.get(endpoint);
+    if (response instanceof Error) throw response;
+    return structuredClone(response) as T;
   }
 
   public async readFile(repo: string, ref: string, filePath: string): Promise<string> {
