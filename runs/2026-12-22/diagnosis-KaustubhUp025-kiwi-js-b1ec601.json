@@ -10,43 +10,76 @@
       "workflow": "build",
       "job": "Build (24)",
       "failedStep": "Build",
-      "component": "unknown",
-      "kind": "unknown",
-      "method": "llm",
-      "confidence": 0,
-      "evidence": [],
+      "component": "typescript",
+      "kind": "removed-tool",
+      "method": "signature",
+      "confidence": 0.9,
+      "evidence": [
+        "2026-12-22T06:42:39.0821405Z /home/runner/work/_temp/aaff10a2-6f0c-435c-a101-c71f333be201.sh: line 1: tsc: command not found"
+      ],
       "manifestRef": "https://github.com/actions/runner-images/issues/14226",
-      "fixSurface": [],
-      "needsBisect": true,
-      "markdownSummary": "### Diagnosis: build / Build (24)\n- **Verdict**: Environment Regression (ubuntu-24.04 -> ubuntu-26.04)\n- **Component**: `unknown` (`unknown`)\n- **Method**: llm (confidence: 0)\n- **Evidence**:\n\n- **Fix Surface**:\n  (None found)\n- **Candidate Version**: N/A"
+      "signatureId": "removed-tool-tsc",
+      "sourceUrl": "https://github.com/actions/runner-images/issues/14226",
+      "fixSurface": [
+        {
+          "path": ".github/workflows/build.yml",
+          "line": 52,
+          "declared": "run: tsc",
+          "kind": "run-step"
+        }
+      ],
+      "reason": "A workflow step runs `tsc` itself, which the ubuntu-26.04 image no longer installs globally, so only a change to the workflow can fix it.",
+      "markdownSummary": "### Diagnosis: build / Build (24)\n- **Verdict**: Environment Regression (ubuntu-24.04 -> ubuntu-26.04)\n- **Component**: `typescript` (`removed-tool`)\n- **Method**: signature (confidence: 0.9)\n- **Evidence**:\n  > 2026-12-22T06:42:39.0821405Z /home/runner/work/_temp/aaff10a2-6f0c-435c-a101-c71f333be201.sh: line 1: tsc: command not found\n- **Fix Surface**:\n- `.github/workflows/build.yml:52` (run-step): `run: tsc`\n- **Candidate Version**: N/A\n- **Reason**: A workflow step runs `tsc` itself, which the ubuntu-26.04 image no longer installs globally, so only a change to the workflow can fix it."
     },
     {
       "workflow": "build",
       "job": "Build (26)",
       "failedStep": "Build",
-      "component": "unknown",
-      "kind": "unknown",
-      "method": "llm",
-      "confidence": 0,
-      "evidence": [],
+      "component": "typescript",
+      "kind": "removed-tool",
+      "method": "signature",
+      "confidence": 0.9,
+      "evidence": [
+        "2026-12-22T06:42:41.8186792Z /home/runner/work/_temp/511eb628-26b5-4d92-ae9c-73b4ca33a973.sh: line 1: tsc: command not found"
+      ],
       "manifestRef": "https://github.com/actions/runner-images/issues/14226",
-      "fixSurface": [],
-      "needsBisect": true,
-      "markdownSummary": "### Diagnosis: build / Build (26)\n- **Verdict**: Environment Regression (ubuntu-24.04 -> ubuntu-26.04)\n- **Component**: `unknown` (`unknown`)\n- **Method**: llm (confidence: 0)\n- **Evidence**:\n\n- **Fix Surface**:\n  (None found)\n- **Candidate Version**: N/A"
+      "signatureId": "removed-tool-tsc",
+      "sourceUrl": "https://github.com/actions/runner-images/issues/14226",
+      "fixSurface": [
+        {
+          "path": ".github/workflows/build.yml",
+          "line": 52,
+          "declared": "run: tsc",
+          "kind": "run-step"
+        }
+      ],
+      "reason": "A workflow step runs `tsc` itself, which the ubuntu-26.04 image no longer installs globally, so only a change to the workflow can fix it.",
+      "markdownSummary": "### Diagnosis: build / Build (26)\n- **Verdict**: Environment Regression (ubuntu-24.04 -> ubuntu-26.04)\n- **Component**: `typescript` (`removed-tool`)\n- **Method**: signature (confidence: 0.9)\n- **Evidence**:\n  > 2026-12-22T06:42:41.8186792Z /home/runner/work/_temp/511eb628-26b5-4d92-ae9c-73b4ca33a973.sh: line 1: tsc: command not found\n- **Fix Surface**:\n- `.github/workflows/build.yml:52` (run-step): `run: tsc`\n- **Candidate Version**: N/A\n- **Reason**: A workflow step runs `tsc` itself, which the ubuntu-26.04 image no longer installs globally, so only a change to the workflow can fix it."
     },
     {
       "workflow": "build",
       "job": "Build (22)",
       "failedStep": "Build",
-      "component": "unknown",
-      "kind": "unknown",
-      "method": "llm",
-      "confidence": 0,
-      "evidence": [],
+      "component": "typescript",
+      "kind": "removed-tool",
+      "method": "signature",
+      "confidence": 0.9,
+      "evidence": [
+        "2026-12-22T06:42:17.7752255Z /home/runner/work/_temp/8025aae0-bad9-4c13-b100-698073848b9b.sh: line 1: tsc: command not found"
+      ],
       "manifestRef": "https://github.com/actions/runner-images/issues/14226",
-      "fixSurface": [],
-      "needsBisect": true,
-      "markdownSummary": "### Diagnosis: build / Build (22)\n- **Verdict**: Environment Regression (ubuntu-24.04 -> ubuntu-26.04)\n- **Component**: `unknown` (`unknown`)\n- **Method**: llm (confidence: 0)\n- **Evidence**:\n\n- **Fix Surface**:\n  (None found)\n- **Candidate Version**: N/A"
+      "signatureId": "removed-tool-tsc",
+      "sourceUrl": "https://github.com/actions/runner-images/issues/14226",
+      "fixSurface": [
+        {
+          "path": ".github/workflows/build.yml",
+          "line": 52,
+          "declared": "run: tsc",
+          "kind": "run-step"
+        }
+      ],
+      "reason": "A workflow step runs `tsc` itself, which the ubuntu-26.04 image no longer installs globally, so only a change to the workflow can fix it.",
+      "markdownSummary": "### Diagnosis: build / Build (22)\n- **Verdict**: Environment Regression (ubuntu-24.04 -> ubuntu-26.04)\n- **Component**: `typescript` (`removed-tool`)\n- **Method**: signature (confidence: 0.9)\n- **Evidence**:\n  > 2026-12-22T06:42:17.7752255Z /home/runner/work/_temp/8025aae0-bad9-4c13-b100-698073848b9b.sh: line 1: tsc: command not found\n- **Fix Surface**:\n- `.github/workflows/build.yml:52` (run-step): `run: tsc`\n- **Candidate Version**: N/A\n- **Reason**: A workflow step runs `tsc` itself, which the ubuntu-26.04 image no longer installs globally, so only a change to the workflow can fix it."
     }
   ]
 }

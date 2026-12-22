@@ -10,17 +10,15 @@
       "workflow": "Docs",
       "job": "build",
       "failedStep": "Requirements",
-      "component": "node",
-      "kind": "default-changed",
-      "method": "manifest",
-      "confidence": 0.75,
-      "evidence": [
-        "2026-12-22T06:50:16.5438602Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v3. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/"
-      ],
+      "component": "unknown",
+      "kind": "unknown",
+      "method": "llm",
+      "confidence": 0,
+      "evidence": [],
       "manifestRef": "https://github.com/actions/runner-images/issues/14226",
-      "sourceUrl": "https://github.com/actions/runner-images/issues/14226",
       "fixSurface": [],
-      "markdownSummary": "### Diagnosis: Docs / build\n- **Verdict**: Environment Regression (ubuntu-24.04 -> ubuntu-26.04)\n- **Component**: `node` (`default-changed`)\n- **Method**: manifest (confidence: 0.75)\n- **Evidence**:\n  > 2026-12-22T06:50:16.5438602Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v3. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/\n- **Fix Surface**:\n  (None found)\n- **Candidate Version**: N/A"
+      "needsBisect": true,
+      "markdownSummary": "### Diagnosis: Docs / build\n- **Verdict**: Environment Regression (ubuntu-24.04 -> ubuntu-26.04)\n- **Component**: `unknown` (`unknown`)\n- **Method**: llm (confidence: 0)\n- **Evidence**:\n\n- **Fix Surface**:\n  (None found)\n- **Candidate Version**: N/A"
     }
   ]
 }

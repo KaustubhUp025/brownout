@@ -19,12 +19,13 @@ import { matchManifest, ManifestMatch } from "../diagnoser/matchManifest.js";
 import {
   candidateLabel,
   findFixSurface,
+  findRemovedToolFixSurface,
   FixSurfaceItem,
   FixSurfaceResult,
   normalizeComponent
 } from "../diagnoser/fixSurface.js";
 import { runLlmFallback, LlmDiagnosis } from "../diagnoser/llmFallback.js";
-import { matchSignatures, SignatureMatch } from "../diagnoser/signatures.js";
+import { matchSignatures, REMOVED_NPM_TOOLS, SignatureMatch } from "../diagnoser/signatures.js";
 import { GitHubClient, GhCliClient } from "../github/gh.js";
 import { ImageShiftManifest } from "../scout/scoreRisk.js";
 import { CheckpointStore, OmegaEvent, omegaCheckpointSaver } from "../store/checkpointStore.js";
@@ -77,8 +78,10 @@ export interface Diagnosis {
   candidatePackage?: string;
   candidateVersion?: string;
   needsBisect?: boolean;
-  /** Set when the job had no log excerpt, so nothing could be diagnosed. */
+  /** Set when the job had no log excerpt, so nothing could be diagnosed, or when no automatic fix may start. */
   needsHuman?: boolean;
+  /** One plain sentence on why the fix surface is what it is, or why a human is needed. */
+  reason?: string;
   markdownSummary?: string;
 }
 
@@ -392,7 +395,21 @@ export function createDiagnoserTools({
 
       for (const diag of intermediateDiagnoses) {
         const key = `${diag.job.workflowName}:::${diag.job.jobName}`;
-        if (diag.component && diag.component !== "unknown") {
+        const removedTool = diag.signatureId?.startsWith("removed-tool-")
+          ? REMOVED_NPM_TOOLS.get(diag.signatureId.slice("removed-tool-".length))
+          : undefined;
+        if (removedTool && diag.evidence[0] && diag.component === removedTool) {
+          // A removed npm tool: where it is called decides what can fix it, so no dependency is searched.
+          fixSurfaceResults[key] = await findRemovedToolFixSurface(
+            canaryResult.repo,
+            canaryResult.baseSha,
+            diag.signatureId!.slice("removed-tool-".length),
+            removedTool,
+            diag.evidence[0],
+            canaryResult.to,
+            gh
+          );
+        } else if (diag.component && diag.component !== "unknown") {
           const normComp = await normalizeComponent(
             diag.component,
             diag.evidence,
@@ -465,7 +482,9 @@ export function createDiagnoserTools({
         const safeFrom = sanitizeTerminalOutput(manifest.from);
         const safeTo = sanitizeTerminalOutput(manifest.to);
         const safeEvidence = diag.evidence.map((e) => sanitizeTerminalOutput(e));
-        const needsHuman = !diag.job.excerpt;
+        const noExcerpt = !diag.job.excerpt;
+        const needsHuman = noExcerpt || fixInfo.needsHuman === true;
+        const safeReason = fixInfo.reason ? sanitizeTerminalOutput(fixInfo.reason) : undefined;
 
         const fixSurfaceLines = fixInfo.fixSurface.map(
           (fsItem) => `- \`${sanitizeTerminalOutput(fsItem.path)}:${sanitizeTerminalOutput(`${fsItem.line}`)}\` (${sanitizeTerminalOutput(fsItem.kind)}): \`${sanitizeTerminalOutput(fsItem.declared)}\``
@@ -483,7 +502,7 @@ export function createDiagnoserTools({
 ${safeEvidence.map((e) => `  > ${e}`).join("\n")}
 - **Fix Surface**:
 ${fixSurfaceLines.length > 0 ? fixSurfaceLines.join("\n") : "  (None found)"}
-- **Candidate Version**: ${safeCandidate ?? "N/A"}${needsHuman ? "\n- **Needs a human**: no log excerpt for this job" : ""}`;
+- **Candidate Version**: ${safeCandidate ?? "N/A"}${safeReason ? `\n- **Reason**: ${safeReason}` : ""}${noExcerpt ? "\n- **Needs a human**: no log excerpt for this job" : needsHuman ? "\n- **Needs a human**: yes" : ""}`;
         const markdownSummary = sanitizeLines(rawMarkdownSummary);
 
         finalDiagnoses.push({
@@ -503,6 +522,7 @@ ${fixSurfaceLines.length > 0 ? fixSurfaceLines.join("\n") : "  (None found)"}
           candidateVersion: fixInfo.candidateVersion,
           needsBisect: diag.needsBisect,
           needsHuman: needsHuman || undefined,
+          reason: fixInfo.reason,
           markdownSummary
         });
       }

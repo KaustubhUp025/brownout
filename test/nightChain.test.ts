@@ -277,7 +277,7 @@ describe("night with the real stages", () => {
     };
     gh.getJobLog = async (_repo, jobId) => {
       const job = [...gh.jobs.values()].flat().find((j) => j.id === jobId);
-      return job?.name === "test" ? "conda: command not found" : UNSUPPORTED;
+      return job?.name === "test" ? "conda: command not found\n##[error]Process completed with exit code 127." : UNSUPPORTED;
     };
 
     const result = await night();

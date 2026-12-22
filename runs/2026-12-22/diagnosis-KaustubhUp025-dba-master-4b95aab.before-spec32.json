@@ -1,0 +1,339 @@
+{
+  "repo": "KaustubhUp025/dba-master",
+  "baseSha": "4b95aab9fc4773c57bfe17c1459bd949d23efd3f",
+  "sha7": "4b95aab",
+  "from": "ubuntu-24.04",
+  "to": "ubuntu-26.04",
+  "canaryResultPath": "runs/2026-12-22/canary-KaustubhUp025-dba-master-4b95aab.json",
+  "diagnoses": [
+    {
+      "workflow": "CI",
+      "job": "build",
+      "failedStep": "Run npm run typecheck",
+      "component": "node",
+      "kind": "default-changed",
+      "method": "manifest",
+      "confidence": 0.75,
+      "evidence": [
+        "2026-12-22T06:41:54.8534073Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/"
+      ],
+      "manifestRef": "https://github.com/actions/runner-images/issues/14226",
+      "sourceUrl": "https://github.com/actions/runner-images/issues/14226",
+      "fixSurface": [
+        {
+          "path": "package.json",
+          "line": 15,
+          "declared": "\"node\": \">=18\"",
+          "kind": "dependency"
+        },
+        {
+          "path": "package.json",
+          "line": 78,
+          "declared": "\"@types/node\": \"^26.1.0\",",
+          "kind": "dependency"
+        },
+        {
+          "path": "package-lock.json",
+          "line": 28,
+          "declared": "\"@types/node\": \"^26.1.0\", (version 26.1.0)",
+          "kind": "dependency"
+        },
+        {
+          "path": "package-lock.json",
+          "line": 35,
+          "declared": "\"node\": \">=18\"",
+          "kind": "dependency"
+        },
+        {
+          "path": "package-lock.json",
+          "line": 52,
+          "declared": "\"node\": \">=22.0.0\"",
+          "kind": "dependency"
+        },
+        {
+          "path": "package-lock.json",
+          "line": 111,
+          "declared": "\"node\": \">=18.0.0\"",
+          "kind": "dependency"
+        },
+        {
+          "path": "package-lock.json",
+          "line": 240,
+          "declared": "\"node\": \">=20.0.0\"",
+          "kind": "dependency"
+        },
+        {
+          "path": "package-lock.json",
+          "line": 265,
+          "declared": "\"node\": \">=0.8.0\"",
+          "kind": "dependency"
+        },
+        {
+          "path": "package-lock.json",
+          "line": 287,
+          "declared": "\"node\": \">=20\"",
+          "kind": "dependency"
+        },
+        {
+          "path": "package-lock.json",
+          "line": 300,
+          "declared": "\"node\": \">= 20.12.0\"",
+          "kind": "dependency"
+        },
+        {
+          "path": "package-lock.json",
+          "line": 791,
+          "declared": "\"@types/node\": \"*\", (version 26.1.0)",
+          "kind": "dependency"
+        },
+        {
+          "path": "package-lock.json",
+          "line": 796,
+          "declared": "\"node_modules/@types/node\": { (version 26.1.0)",
+          "kind": "dependency"
+        },
+        {
+          "path": "package-lock.json",
+          "line": 812,
+          "declared": "\"@types/node\": \"*\" (version 26.1.0)",
+          "kind": "dependency"
+        },
+        {
+          "path": "package-lock.json",
+          "line": 843,
+          "declared": "\"@types/node\": \"^18.11.18\" (version 26.1.0)",
+          "kind": "dependency"
+        },
+        {
+          "path": "package-lock.json",
+          "line": 886,
+          "declared": "\"node\": \">=6.5\"",
+          "kind": "dependency"
+        },
+        {
+          "path": "package-lock.json",
+          "line": 895,
+          "declared": "\"node\": \">= 14\"",
+          "kind": "dependency"
+        },
+        {
+          "path": "package-lock.json",
+          "line": 913,
+          "declared": "\"node\": \">= 6.0.0\"",
+          "kind": "dependency"
+        },
+        {
+          "path": "package-lock.json",
+          "line": 993,
+          "declared": "\"node\": \">=10.0.0\"",
+          "kind": "dependency"
+        },
+        {
+          "path": "package-lock.json",
+          "line": 1024,
+          "declared": "\"node\": \">=10\"",
+          "kind": "dependency"
+        },
+        {
+          "path": "package-lock.json",
+          "line": 1033,
+          "declared": "\"node\": \">=16\"",
+          "kind": "dependency"
+        },
+        {
+          "path": "package-lock.json",
+          "line": 1059,
+          "declared": "\"node\": \">=6.0\"",
+          "kind": "dependency"
+        },
+        {
+          "path": "package-lock.json",
+          "line": 1101,
+          "declared": "\"node\": \">=12\"",
+          "kind": "dependency"
+        },
+        {
+          "path": "package-lock.json",
+          "line": 1116,
+          "declared": "\"node\": \">=0.10.0\"",
+          "kind": "dependency"
+        },
+        {
+          "path": "package-lock.json",
+          "line": 1125,
+          "declared": "\"node\": \">=0.10\"",
+          "kind": "dependency"
+        },
+        {
+          "path": "package-lock.json",
+          "line": 1185,
+          "declared": "\"node\": \">=6\"",
+          "kind": "dependency"
+        },
+        {
+          "path": "package-lock.json",
+          "line": 1194,
+          "declared": "\"node\": \">=0.8.x\"",
+          "kind": "dependency"
+        },
+        {
+          "path": "package-lock.json",
+          "line": 1233,
+          "declared": "\"node\": \"^8.16.0 || ^10.6.0 || >=11.0.0\"",
+          "kind": "dependency"
+        },
+        {
+          "path": "package-lock.json",
+          "line": 1260,
+          "declared": "\"node\": \">=8\"",
+          "kind": "dependency"
+        },
+        {
+          "path": "package-lock.json",
+          "line": 1272,
+          "declared": "\"node\": \">= 0.4\"",
+          "kind": "dependency"
+        },
+        {
+          "path": "package-lock.json",
+          "line": 1349,
+          "declared": "\"node\": \">= 12\"",
+          "kind": "dependency"
+        },
+        {
+          "path": "package-lock.json",
+          "line": 1404,
+          "declared": "\"node\": \"^12.20.0 || ^14.13.1 || >=16.0.0\"",
+          "kind": "dependency"
+        },
+        {
+          "path": "package-lock.json",
+          "line": 1434,
+          "declared": "\"node\": \">=14.16\"",
+          "kind": "dependency"
+        },
+        {
+          "path": "package-lock.json",
+          "line": 1497,
+          "declared": "\"node\": \">=12\",",
+          "kind": "dependency"
+        },
+        {
+          "path": "package-lock.json",
+          "line": 1590,
+          "declared": "\"node\": \">=8.0.0\"",
+          "kind": "dependency"
+        },
+        {
+          "path": "package-lock.json",
+          "line": 1639,
+          "declared": "\"node\": \">= 8.0\"",
+          "kind": "dependency"
+        },
+        {
+          "path": "package-lock.json",
+          "line": 1642,
+          "declared": "\"@types/node\": \">= 8\" (version 26.1.0)",
+          "kind": "dependency"
+        },
+        {
+          "path": "package-lock.json",
+          "line": 1697,
+          "declared": "\"node\": \">=14.17\"",
+          "kind": "dependency"
+        },
+        {
+          "path": "package-lock.json",
+          "line": 1713,
+          "declared": "\"node\": \">= 16.0.0\"",
+          "kind": "dependency"
+        },
+        {
+          "path": "package-lock.json",
+          "line": 1746,
+          "declared": "\"node\": \">=4.0.0\"",
+          "kind": "dependency"
+        },
+        {
+          "path": "package-lock.json",
+          "line": 1777,
+          "declared": "\"node\": \">=4\"",
+          "kind": "dependency"
+        },
+        {
+          "path": "package-lock.json",
+          "line": 1846,
+          "declared": "\"node\": \">= 0.6.0\"",
+          "kind": "dependency"
+        },
+        {
+          "path": "package-lock.json",
+          "line": 1862,
+          "declared": "\"node\": \"^12.22.0 || ^14.17.0 || >=16.0.0\"",
+          "kind": "dependency"
+        },
+        {
+          "path": "package-lock.json",
+          "line": 1933,
+          "declared": "\"node\": \">= 6.0.0\",",
+          "kind": "dependency"
+        },
+        {
+          "path": "package-lock.json",
+          "line": 1947,
+          "declared": "\"node\": \">= 10.0.0\",",
+          "kind": "dependency"
+        },
+        {
+          "path": "package-lock.json",
+          "line": 1957,
+          "declared": "\"node\": \">= 10.x\"",
+          "kind": "dependency"
+        },
+        {
+          "path": "package-lock.json",
+          "line": 1974,
+          "declared": "\"node\": \">=12.0.0\"",
+          "kind": "dependency"
+        },
+        {
+          "path": "package-lock.json",
+          "line": 1991,
+          "declared": "\"node\": \">=10.16.0\"",
+          "kind": "dependency"
+        },
+        {
+          "path": "package-lock.json",
+          "line": 2041,
+          "declared": "\"@types/node\": \">=18\", (version 26.1.0)",
+          "kind": "dependency"
+        },
+        {
+          "path": "package-lock.json",
+          "line": 2114,
+          "declared": "\"node\": \">= 0.10.0\"",
+          "kind": "dependency"
+        },
+        {
+          "path": "package-lock.json",
+          "line": 2139,
+          "declared": "\"node\": \">=0.4\"",
+          "kind": "dependency"
+        },
+        {
+          "path": ".github/workflows/ci.yml",
+          "line": 13,
+          "declared": "- uses: actions/setup-node@v4",
+          "kind": "setup-action"
+        },
+        {
+          "path": ".github/workflows/release.yml",
+          "line": 21,
+          "declared": "uses: actions/setup-node@v4",
+          "kind": "setup-action"
+        }
+      ],
+      "markdownSummary": "### Diagnosis: CI / build\n- **Verdict**: Environment Regression (ubuntu-24.04 -> ubuntu-26.04)\n- **Component**: `node` (`default-changed`)\n- **Method**: manifest (confidence: 0.75)\n- **Evidence**:\n  > 2026-12-22T06:41:54.8534073Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/\n- **Fix Surface**:\n- `package.json:15` (dependency): `\"node\": \">=18\"`\n- `package.json:78` (dependency): `\"@types/node\": \"^26.1.0\",`\n- `package-lock.json:28` (dependency): `\"@types/node\": \"^26.1.0\", (version 26.1.0)`\n- `package-lock.json:35` (dependency): `\"node\": \">=18\"`\n- `package-lock.json:52` (dependency): `\"node\": \">=22.0.0\"`\n- `package-lock.json:111` (dependency): `\"node\": \">=18.0.0\"`\n- `package-lock.json:240` (dependency): `\"node\": \">=20.0.0\"`\n- `package-lock.json:265` (dependency): `\"node\": \">=0.8.0\"`\n- `package-lock.json:287` (dependency): `\"node\": \">=20\"`\n- `package-lock.json:300` (dependency): `\"node\": \">= 20.12.0\"`\n- `package-lock.json:791` (dependency): `\"@types/node\": \"*\", (version 26.1.0)`\n- `package-lock.json:796` (dependency): `\"node_modules/@types/node\": { (version 26.1.0)`\n- `package-lock.json:812` (dependency): `\"@types/node\": \"*\" (version 26.1.0)`\n- `package-lock.json:843` (dependency): `\"@types/node\": \"^18.11.18\" (version 26.1.0)`\n- `package-lock.json:886` (dependency): `\"node\": \">=6.5\"`\n- `package-lock.json:895` (dependency): `\"node\": \">= 14\"`\n- `package-lock.json:913` (dependency): `\"node\": \">= 6.0.0\"`\n- `package-lock.json:993` (dependency): `\"node\": \">=10.0.0\"`\n- `package-lock.json:1024` (dependency): `\"node\": \">=10\"`\n- `package-lock.json:1033` (dependency): `\"node\": \">=16\"`\n- `package-lock.json:1059` (dependency): `\"node\": \">=6.0\"`\n- `package-lock.json:1101` (dependency): `\"node\": \">=12\"`\n- `package-lock.json:1116` (dependency): `\"node\": \">=0.10.0\"`\n- `package-lock.json:1125` (dependency): `\"node\": \">=0.10\"`\n- `package-lock.json:1185` (dependency): `\"node\": \">=6\"`\n- `package-lock.json:1194` (dependency): `\"node\": \">=0.8.x\"`\n- `package-lock.json:1233` (dependency): `\"node\": \"^8.16.0 || ^10.6.0 || >=11.0.0\"`\n- `package-lock.json:1260` (dependency): `\"node\": \">=8\"`\n- `package-lock.json:1272` (dependency): `\"node\": \">= 0.4\"`\n- `package-lock.json:1349` (dependency): `\"node\": \">= 12\"`\n- `package-lock.json:1404` (dependency): `\"node\": \"^12.20.0 || ^14.13.1 || >=16.0.0\"`\n- `package-lock.json:1434` (dependency): `\"node\": \">=14.16\"`\n- `package-lock.json:1497` (dependency): `\"node\": \">=12\",`\n- `package-lock.json:1590` (dependency): `\"node\": \">=8.0.0\"`\n- `package-lock.json:1639` (dependency): `\"node\": \">= 8.0\"`\n- `package-lock.json:1642` (dependency): `\"@types/node\": \">= 8\" (version 26.1.0)`\n- `package-lock.json:1697` (dependency): `\"node\": \">=14.17\"`\n- `package-lock.json:1713` (dependency): `\"node\": \">= 16.0.0\"`\n- `package-lock.json:1746` (dependency): `\"node\": \">=4.0.0\"`\n- `package-lock.json:1777` (dependency): `\"node\": \">=4\"`\n- `package-lock.json:1846` (dependency): `\"node\": \">= 0.6.0\"`\n- `package-lock.json:1862` (dependency): `\"node\": \"^12.22.0 || ^14.17.0 || >=16.0.0\"`\n- `package-lock.json:1933` (dependency): `\"node\": \">= 6.0.0\",`\n- `package-lock.json:1947` (dependency): `\"node\": \">= 10.0.0\",`\n- `package-lock.json:1957` (dependency): `\"node\": \">= 10.x\"`\n- `package-lock.json:1974` (dependency): `\"node\": \">=12.0.0\"`\n- `package-lock.json:1991` (dependency): `\"node\": \">=10.16.0\"`\n- `package-lock.json:2041` (dependency): `\"@types/node\": \">=18\", (version 26.1.0)`\n- `package-lock.json:2114` (dependency): `\"node\": \">= 0.10.0\"`\n- `package-lock.json:2139` (dependency): `\"node\": \">=0.4\"`\n- `.github/workflows/ci.yml:13` (setup-action): `- uses: actions/setup-node@v4`\n- `.github/workflows/release.yml:21` (setup-action): `uses: actions/setup-node@v4`\n- **Candidate Version**: N/A"
+    }
+  ]
+}
