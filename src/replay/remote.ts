@@ -7,6 +7,9 @@ import { readyBranchName } from "../github/ready.js";
 
 const MAX_GIT_OUTPUT_BYTES = 64 * 1024 * 1024;
 
+/** The file in the replay folder that tells the child where the local server is. */
+export const SETTINGS_FILE = "replay-settings.json";
+
 /** One recorded job: where it ran on GitHub, and how it ended. */
 export interface RecordedJob {
   workflowName: string;
@@ -31,6 +34,7 @@ export interface Recording {
   fix: { source: string; sha: string; changedFiles: string[] };
   verify: { old: { jobs: RecordedJob[] }; new: { jobs: RecordedJob[] } };
   sonar: { status: string; source: string };
+  agent: { costMicros: number; source: string };
 }
 
 export interface GitOptions {

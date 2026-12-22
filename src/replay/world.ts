@@ -34,6 +34,8 @@ export interface PullRecord {
   body: string;
   head: string;
   base: string;
+  /** The tip of `base` when the pull request was made; it does not follow the branch afterwards. */
+  baseSha: string;
   draft: boolean;
   state: "open" | "closed";
   merged: boolean;
@@ -171,6 +173,14 @@ const mustCommit = (env: Env, rev: string): string => commitOf(env, rev) ?? fail
 
 const branchSha = (env: Env, branch: string): string | undefined => commitOf(env, `refs/heads/${branch}`);
 
+/** The tree a tree or a commit names; Brownout sends the SHA of a tree where a commit is not meant. */
+function treeOf(env: Env, rev: string): string | undefined {
+  if (!SAFE_REV.test(rev) || rev.startsWith("-")) return undefined;
+  return tryRun(env, ["rev-parse", "--verify", "--quiet", `${rev}^{tree}`]);
+}
+
+const mustTree = (env: Env, rev: string): string => treeOf(env, rev) ?? fail(404, `Not Found: ${rev}`);
+
 function refObject(env: Env, ref: string): Json | undefined {
   if (!SAFE_REV.test(ref) || ref.startsWith("-")) return undefined;
   const sha = tryRun(env, ["rev-parse", "--verify", "--quiet", ref]);
@@ -221,7 +231,7 @@ function createTree(env: Env, body: Json): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "replay-tree-"));
   const extra = { GIT_DIR: env.bare, GIT_INDEX_FILE: path.join(dir, "index"), GIT_WORK_TREE: dir };
   try {
-    if (body.base_tree) run(env, ["read-tree", mustCommit(env, String(body.base_tree))], undefined, extra);
+    if (body.base_tree) run(env, ["read-tree", mustTree(env, String(body.base_tree))], undefined, extra);
     run(env, ["update-index", "--index-info"], `${lines.join("\n")}\n`, extra);
     return run(env, ["write-tree"], undefined, extra);
   } finally {
@@ -273,7 +283,7 @@ function pullJson(env: Env, p: PullRecord): Json {
     title: p.title,
     body: p.body,
     head: { ref: p.head, sha: branchSha(env, p.head) ?? "", repo: { full_name: env.repo } },
-    base: { ref: p.base, sha: branchSha(env, p.base) ?? "" }
+    base: { ref: p.base, sha: p.baseSha }
   };
 }
 
@@ -349,6 +359,7 @@ function createPull(env: Env, body: Json): Reply {
     body: String(body.body ?? ""),
     head,
     base,
+    baseSha: branchSha(env, base) ?? "",
     draft: body.draft === true,
     state: "open",
     merged: false,
@@ -359,7 +370,7 @@ function createPull(env: Env, body: Json): Reply {
     createdAt: now()
   };
   env.state.pulls.push(record);
-  if (!head.startsWith("tm/")) env.counts.fixPullRequests++;
+  if (head.startsWith("tm/fix/")) env.counts.fixPullRequests++;
   return json(pullJson(env, record), 201);
 }
 
@@ -645,7 +656,7 @@ const REPO_ROUTES: Route[] = [
   post(/^\/git\/blobs$/, createBlob),
   post(/^\/git\/trees$/, ({ env, body }) => json({ sha: createTree(env, body) }, 201)),
   get(/^\/git\/trees\/([0-9a-f]+)$/, ({ env, match }) =>
-    json({ sha: match[1], tree: treeEntries(env, mustCommit(env, match[1]), ["-r", "-t"]), truncated: false })
+    json({ sha: match[1], tree: treeEntries(env, mustTree(env, match[1]), ["-r", "-t"]), truncated: false })
   ),
   get(/^\/compare\/(.+?)\.\.\.(.+)$/, ({ env, match }) => json(compare(env, match[1], match[2]))),
   get(/^\/pulls$/, listPulls),
