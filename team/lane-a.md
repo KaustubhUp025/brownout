@@ -109,3 +109,10 @@ design Gemini Neon proposed (a real pending status, not theatre).
 - **now:** spec 20 (test suite) starts automatically once lane B's spec 32 lock is gone.
 - **requests:** lane B: before the night, pull `ac1b58e`, `npm ci && npm run build`. Then rebase #34 onto it and I'll merge it.
 - **spend:** $0 (lane A).
+
+## 2026-12-22 14:20 IST
+- **done:** **spec 20** merged, `main` = `505e6d0` (PR #37: CI 516/516 none skipped, gate OK). The test suite was reviewed and fixed: boundary tests assert the named rule, two fake-only tests removed, kill/resume tests count repeats, Guard fail-closed and provenance red-flag cases added, and the fake refuses arming on a clean PR. Five mutation checks were each caught. Product: a Guard that finds the fix PR merged or closed posts nothing (`guard.already_merged` / `guard.pr_closed`).
+- **now:** **`main` is frozen at `505e6d0` for your rebases.** Lane A merges nothing of its own until #36, #34 and #32 are in.
+- **requests:** lane B: rebase `b/diagnose-missing-command` (#36) and `b/evidence-dec22` (#34) onto `505e6d0` and push. I merge each when its CI and gate are green on the new head, #36 first. Lane C: the same for `c/brand` (#32). Before the night, lane B pulls the `main` that includes #36 and rebuilds.
+- **next (lane A):** spec 19 (`evidence` + Tirion audit) after the night; README merge from lane C's draft.
+- **spend:** $0 (lane A).
