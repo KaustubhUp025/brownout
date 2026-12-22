@@ -62,7 +62,9 @@ export interface LoadedDiagnosis {
  */
 function recipeOfInput(input: Record<string, unknown>, diagnosis: Diagnosis): FixRecipe {
   const named = input.recipe;
-  const recipe = typeof named === "string" && named !== "" ? recipeById(named) : recipeFor(diagnosis).recipe;
+  // An unresolved `{{input.recipe}}` (text or null) means the checkpoint named none; any other unknown name stops the run.
+  const absent = named === undefined || named === null || named === "" || named === "{{input.recipe}}";
+  const recipe = absent ? recipeFor(diagnosis).recipe : typeof named === "string" ? recipeById(named) : undefined;
   if (!recipe) throw new Error(`migrator: no fix recipe for '${String(named)}'`);
   return recipe;
 }

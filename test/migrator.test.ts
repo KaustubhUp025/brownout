@@ -522,6 +522,54 @@ describe("Migrator Module Tests", () => {
     }
   }, 30000);
 
+  // A checkpoint saved before recipes has no `recipe` in its workflow input; an unresolved `{{input.recipe}}` reaches the
+  // tools as text or as null. Each of them means the same as no recipe; any other unknown name stops the run.
+  it.each([
+    ["no recipe", (input: Record<string, unknown>) => { delete input.recipe; }, "npm-upgrade"],
+    ["an unresolved {{input.recipe}} text", (input: Record<string, unknown>) => { input.recipe = "{{input.recipe}}"; }, "npm-upgrade"],
+    ["a null recipe", (input: Record<string, unknown>) => { input.recipe = null; }, "npm-upgrade"],
+    ["an unknown recipe", (input: Record<string, unknown>) => { input.recipe = "made-up"; }, undefined]
+  ])("resumes a checkpoint saved with %s", async (_name, edit, expected) => {
+    const runId = `mig-legacy-${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
+    const testDir = path.join(os.tmpdir(), `brownout-test-${runId}`);
+    fs.mkdirSync(testDir, { recursive: true });
+    const { remoteUrl, baseSha } = await setupTestGitRepo(testDir);
+    const env = { ...process.env, BROWNOUT_TARGET_REPO: remoteUrl, BROWNOUT_BASE_SHA: baseSha, FAKE_TIRION_MODE: "normal" };
+    const childScript = fileURLToPath(new URL("./fixtures/runMigratorChild.ts", import.meta.url));
+
+    try {
+      await expect(
+        execFileAsync(process.execPath, ["--import", "tsx", childScript, runId, "--die-after-commit"], { env })
+      ).rejects.toMatchObject({ code: 3 });
+
+      const store = new CheckpointStore({ stateDir: path.join(testDir, "state") });
+      const saved = store.load<any>(`migrator:${runId}`);
+      expect(saved.checkpoint.state.input.recipe).toBe("npm-upgrade");
+      edit(saved.checkpoint.state.input);
+      store.save(`migrator:${runId}`, saved);
+
+      const res = await resumeMigratorWorkflow({
+        runKey: `migrator:${runId}`,
+        gh: new FakeGitHubClient(baseSha),
+        store,
+        runsDir: path.join(testDir, "runs"),
+        lockfileRegenerator: new FakeLockfileRegenerator(),
+        sandboxRunner: new LocalProcessSandboxRunner({ tirionBin: getFakeTirionBin() })
+      });
+
+      if (expected === undefined) {
+        expect(res.status).toBe("failed");
+        expect(res.result).toBeUndefined();
+      } else {
+        expect(res.status).toBe("succeeded");
+        expect(res.result?.recipe).toBe(expected);
+        expect(JSON.parse(fs.readFileSync(res.outFile!, "utf8")).recipe).toBe(expected);
+      }
+    } finally {
+      fs.rmSync(testDir, { recursive: true, force: true });
+    }
+  }, CHILD_TEST_TIMEOUT_MS);
+
   it("task text lists workflow items as read-only and forbids edits under .github/", () => {
     const taskMd = renderTask({
       workflow: "CI checks",

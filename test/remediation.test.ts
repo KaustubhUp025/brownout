@@ -403,6 +403,31 @@ describe("remediation in a night", () => {
     expect(runner.tasks).toHaveLength(2);
   }, 90000);
 
+  it("uses the recipe of the migration result, and stops before any run on one it does not know", async () => {
+    alwaysRed = true;
+    const result = await night();
+    const migrationPath = stageFile(result.ledgerFile, "migrate");
+    const migration = JSON.parse(fs.readFileSync(migrationPath, "utf8"));
+    expect(migration.recipe).toBe("npm-upgrade");
+    const runs = runner.tasks.length;
+
+    const made = path.join(dir, "migration-made-up.json");
+    fs.writeFileSync(made, JSON.stringify({ ...migration, recipe: "made-up" }), "utf8");
+    const again = await runRemediation({
+      verificationPath: stageFile(result.ledgerFile, "verify"),
+      migrationPath: made,
+      gh,
+      store: new CheckpointStore({ stateDir: path.join(dir, "state-made-up") }),
+      runsDir: path.join(dir, "runs"),
+      sandboxRunner: runner
+    });
+
+    expect(again.outcome).toBe("needs-human");
+    expect(again.reason).toContain("does not know");
+    expect(again.reason).toContain("made-up");
+    expect(runner.tasks).toHaveLength(runs);
+  }, 90000);
+
   it("ends needs-human without a run when no issue and no condition could be read", async () => {
     issues = [];
 

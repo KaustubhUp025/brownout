@@ -128,6 +128,35 @@ describe("the Guard on a pass", () => {
     expect(entries("guard.armed")).toMatchObject([{ event: "armed", data: { armed: true, reads: 1 } }]);
   });
 
+  it("sends today's pending status and runs today's 14 checks, in order, for a migration that names npm-upgrade", async () => {
+    const migration = JSON.parse(fs.readFileSync(inputs.migrationPath, "utf8"));
+    fs.writeFileSync(inputs.migrationPath, JSON.stringify({ ...migration, recipe: "npm-upgrade" }), "utf8");
+    const gh = scenario(true);
+    scriptRuns(gh);
+
+    const { record } = await guardOf(gh);
+
+    expect(record.verdict).toBe("pass");
+    expect(gh.statuses[0].status).toMatchObject({ context: "brownout/guard", state: "pending", description: "Merge Guard running 14 checks" });
+    expect(record.checks.map((c) => c.id)).toEqual([
+      "fix_pr",
+      "evidence",
+      "runs",
+      "jobs_present",
+      "jobs_success",
+      "regression_fixed",
+      "sonar_gate",
+      "allowed_files",
+      "no_github_changes",
+      "tests_intact",
+      "package_json",
+      "lockfile_audit",
+      "diff_size",
+      "review_rules"
+    ]);
+    expect(gh.armedHeads).toEqual([FIX_SHA]);
+  });
+
   it("does not arm again a PR that a stopped run armed already, only confirms it", async () => {
     const gh = scenario(true);
     scriptRuns(gh);
