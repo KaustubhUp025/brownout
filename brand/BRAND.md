@@ -14,9 +14,8 @@ Open `brand/index.html` for the brand sheet. This file holds the rules.
 ## Lockups
 
 - The wordmark is "Brownout CI" in Syne 700 with "CI" in rust, set to the right of the mark.
-- `logo.svg`, `logo-on-ink.svg` and `logo-mono.svg` use live Syne text. They are right only where Syne loads: an inline SVG on a page that loads Syne.
-- Everywhere else (README, slides, video, social), use `logo.png` (transparent) or `logo-on-ink.png`.
-- An outlined SVG wordmark needs the Syne font file and is pending.
+- `logo.svg`, `logo-on-ink.svg` and `logo-mono.svg` have the wordmark as outlines (Syne 700, SIL Open Font License), so they render the same everywhere without the font.
+- `logo.png` (transparent) and `logo-on-ink.png` are raster copies for places that take no SVG.
 
 ## Colour
 
@@ -75,6 +74,6 @@ These pass every check of the dataviz palette validator, on paper (`#f5f1eb`) an
 - `tokens.json`: the same values for the site, the video and the report theme.
 - `base.css`: the Hallmark base.
 - `social-preview.png`: 1280×640, from `social-preview.html`.
-- `tools/gen.py` and `tools/sheet.py`: regenerate every file above (`python brand/tools/gen.py brand`, then `sheet.py brand`; the PNGs are rendered with a headless browser).
+- `tools/gen.py`, `tools/sheet.py` and `tools/outline.py` (needs the Syne font file as its first argument): regenerate every file above (`python brand/tools/gen.py brand`, then `sheet.py brand`; the PNGs are rendered with a headless browser).
 - `concept/`: the identity page.
 - `logo-options/`: the six marks the user chose from (logo 3, the plug, won).
