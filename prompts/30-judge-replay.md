@@ -58,7 +58,7 @@ New code goes in `src/replay/**`. The only other edits are one `else if` block, 
 6. **`npm run judge:kill-test`** builds and runs the replay with the default kill point. It must work on Windows
    and Linux with Node and git only: no Docker, `gh`, Tirion or network.
 
-Step 30b adds the tests. Do not write any in this step, and leave existing tests as they are.
+Steps 30b to 30d build it; step 30d adds the tests. Do not write any in this step, and leave existing tests as they are.
 
 `src/` must not name test helpers: `test/noFakesInSrc.test.ts` rejects the words it lists (such as "fixtures"), so
 use "recording" and "replayed". Do not loosen that test. Give every `.sort()` a compare function (SonarQube S2871).

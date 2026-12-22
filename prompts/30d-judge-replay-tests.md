@@ -1,4 +1,4 @@
-# Step 30b: tests for `brownout replay`
+# Step 30d: tests for `brownout replay`
 
 Read `prompts/30-judge-replay.md` first; its code is in `src/replay/**`. Write only `test/replay.test.ts` (and a helper
 under `test/` if it needs one). If a test shows a fault in `src/replay`, repair it there and say what was wrong; never
