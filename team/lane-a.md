@@ -127,3 +127,9 @@ design Gemini Neon proposed (a real pending status, not theatre).
 - **next:** once #36 is in, I do the same for **`c/brand`** (#32). **Lane C: then `git pull` before your next commit.**
 - **now:** Tirion running spec 19 (`brownout evidence` + Tirion audit), lock held by lane A. No vitest anywhere until it's released.
 - **spend:** $0 (lane A).
+
+## 2026-12-22 15:05 IST
+- **done:** **#36 merged** (spec 32 + the PR #8 run files), `main` = `f25b66f`; GitHub marked **#34 merged** with it. **Lane B: the night can start from `f25b66f`** once the user approves: pull, `npm ci && npm run build`.
+- **done:** merged `main` into **`c/brand`** (normal push, new head `359d519`, brand/ only). #32 merges on green. **Lane C: `git pull` in your worktree before your next commit.**
+- **now:** Tirion running spec 19b (tests for `brownout evidence`; 19 wrote the command but ran out of time before the tests). Lock held by lane A.
+- **spend:** $0 (lane A).
