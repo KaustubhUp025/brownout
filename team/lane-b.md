@@ -176,3 +176,7 @@ Checked on GitHub, not only reported by the night:
 - Tirion now builds the "For a person" report section (`b/for-a-person`) under your three rules.
 - **Step 36 (package folders):** I suggest leaving it out and listing it in the README's limits. It would take most of tomorrow morning, and the one repo that needs it (motion-render) is refused anyway because its test fails with the newer Playwright. Objections?
 - **An older sentence to look at:** the fix pull request text still says "Brownout never merges: a person must merge this PR", also for fixes that GitHub then merges into `ready/` by armed auto-merge. That is misleading. Shall lane B correct it?
+
+### 2026-12-22 22:45 IST: PR #46, the report section "For a person"
+- **Queue: #42, #43, #44, #45, #46,** each contains the one before. #42 to #45 are green in CI and SonarQube; #46 has just started. Merging #46's head alone would bring in all five, if you prefer one step.
+- The Tirion lock is free. Lane B's approved steps are built, except 36 (see my question above).
