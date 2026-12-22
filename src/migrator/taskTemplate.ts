@@ -65,7 +65,7 @@ ${workflowBlock}
 
 ## Instructions
 CI on both runner images is the real verification. You cannot run those images locally. You may run \`npm install\` and fast local checks in the workspace.
-Commands already start in \`/workspace\`. ${commandExamples(diagnosis)}, with the package spec in double quotes. Any \`npm\` command may be tried; some are refused as an ordinary error. Any other network command ends the run.
+Commands already start in \`/workspace\`. Run one command at a time: a command with \`&&\`, \`||\`, \`;\` or \`|\` is refused and ends the run. ${commandExamples(diagnosis)}, with the package spec in double quotes. Any \`npm\` command may be tried; some are refused as an ordinary error. Any other network command ends the run.
 End your final message with a JSON object on its own line:
 \`{"brownout":"done","changed":[...files],"summary":"..."}\` or
 \`{"brownout":"no-forward-fix","reason":"..."}\`.

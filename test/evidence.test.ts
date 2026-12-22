@@ -199,6 +199,29 @@ describe("brownout evidence over the fixture runs", () => {
     expect(byRun("diagnoser:acme/widgets:0a1b2c3")).toMatchObject({ usd: null, assumedUsd: 0.05 });
     const { spend } = read("summary.json").summary;
     expect(spend).toMatchObject({ totalUsd: 0.0079, unknownCostRuns: 1 });
+    // An old ledger has no list price.
+    expect(byRun("diagnoser:acme/widgets:0a1b2c3")).toMatchObject({ listPriceUsd: null, priceSource: null });
+    expect(spend.calculatedUsd).toBeNull();
+  });
+
+  it("keeps a price calculated from tokens apart from the reported sum", async () => {
+    const other = fs.mkdtempSync(path.join(os.tmpdir(), "brownout-evidence-priced-"));
+    try {
+      fs.cpSync(FIXTURES, path.join(other, "runs"), { recursive: true });
+      const file = path.join(other, NIGHT);
+      const priced = fs
+        .readFileSync(file, "utf8")
+        .replace('"inputTokens":1200,"outputTokens":300', '"inputTokens":1200,"outputTokens":300,"listPriceUsd":0.00027,"priceSource":"https://example.test/price (read 2026-12-22)"');
+      fs.writeFileSync(file, priced, "utf8");
+      await writeEvidence({ ...options(), root: other });
+      const run = read("cost.json", other).records.find((c: any) => c.runId === "diagnoser:acme/widgets:0a1b2c3");
+      expect(run).toMatchObject({ usd: null, assumedUsd: 0.05, listPriceUsd: 0.00027, priceSource: "https://example.test/price (read 2026-12-22)" });
+      const { spend } = read("summary.json", other).summary;
+      expect(spend).toMatchObject({ totalUsd: 0.0079, unknownCostRuns: 1, calculatedUsd: 0.00027 });
+      expect(fs.readFileSync(path.join(other, "evidence", "tables.md"), "utf8")).toContain("calculated from tokens at list price");
+    } finally {
+      fs.rmSync(other, { recursive: true, force: true });
+    }
   });
 
   it("reads the Guard states and the merge from the ledger", () => {

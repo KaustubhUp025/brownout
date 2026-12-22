@@ -11,12 +11,20 @@ export interface NightCost {
   unknownRuns: number;
   /** `recordedUsd` plus an assumed amount for each unknown run; compared with the budget. */
   countedUsd: number;
+  /**
+   * Calculated from tokens at list price, for runs without a reported cost. Not billed, never part of
+   * `recordedUsd` or `countedUsd`; absent when no run has one.
+   */
+  calculatedUsd?: number;
 }
 
 /** One agent run or model call: its reported cost, 0 when there is none, and what counts then. */
 export interface Paid {
   usd: number;
   assumedUsd: number;
+  /** Calculated from tokens, not billed; it never replaces `usd` or `assumedUsd`. */
+  listPriceUsd?: number;
+  priceSource?: string;
   start: NightRecord;
   end?: NightRecord;
 }
@@ -35,6 +43,11 @@ function price(paid: Paid, { data }: NightRecord): void {
   if (usd > 0) paid.usd = usd;
   const assumedUsd = Number(data.assumedCostMicros) / 1e6;
   if (assumedUsd > 0) paid.assumedUsd = assumedUsd;
+  const { listPriceUsd, priceSource } = data;
+  if (typeof listPriceUsd === "number" && Number.isFinite(listPriceUsd) && listPriceUsd >= 0) {
+    paid.listPriceUsd = listPriceUsd;
+    if (typeof priceSource === "string") paid.priceSource = priceSource;
+  }
 }
 
 /** Every paid run of `records`, each with the line that started it and the line that ended it. */
@@ -62,5 +75,8 @@ export function nightCost(records: NightRecord[]): NightCost {
   const recordedUsd = runs.reduce((sum, run) => sum + run.usd, 0);
   const unknown = runs.filter((run) => run.usd === 0);
   const assumedUsd = unknown.reduce((sum, run) => sum + run.assumedUsd, 0);
-  return { recordedUsd, unknownRuns: unknown.length, countedUsd: recordedUsd + assumedUsd };
+  const calculated = unknown.flatMap((run) => (run.listPriceUsd === undefined ? [] : [run.listPriceUsd]));
+  const cost: NightCost = { recordedUsd, unknownRuns: unknown.length, countedUsd: recordedUsd + assumedUsd };
+  if (calculated.length > 0) cost.calculatedUsd = Math.round(calculated.reduce((a, b) => a + b, 0) * 1e10) / 1e10;
+  return cost;
 }

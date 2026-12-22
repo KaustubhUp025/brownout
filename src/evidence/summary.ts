@@ -73,6 +73,7 @@ export function buildSummary(runs: Runs, drills: DrillIndex, records: Records, t
   const kills = records["kill-test"].filter((k) => k.kind === "real");
   const costs = records.cost.filter((c) => c.kind === "real");
   const reported = costs.flatMap((c) => (c.usd === null ? [] : [c.usd]));
+  const calculated = costs.flatMap((c) => (c.usd === null && c.listPriceUsd !== null ? [c.listPriceUsd] : []));
   const caps = new Map(costs.flatMap((c) => (c.capUsd === null ? [] : [[c.source.file, c.capUsd] as const])));
   const sources: Source[] = [
     ...records.matrix.map((r) => r.source),
@@ -95,7 +96,9 @@ export function buildSummary(runs: Runs, drills: DrillIndex, records: Records, t
       // Runs with no reported cost are not shown as nothing spent.
       totalUsd: costs.length && !reported.length ? null : usdSum(reported),
       capUsd: caps.size ? usdSum([...caps.values()]) : null,
-      unknownCostRuns: costs.length - reported.length
+      unknownCostRuns: costs.length - reported.length,
+      // Calculated from tokens at list price; never added to `totalUsd`.
+      calculatedUsd: calculated.length ? usdSum(calculated) : null
     },
     unreadableLines: runs.unreadableLines,
     tirionAudit,
@@ -112,7 +115,10 @@ export function renderTables(data: Records & { summary: ReturnType<typeof buildS
   const { repos, fixes, guardBlocks, killTest, spend } = data.summary;
   const groups = Object.entries({ repos, fixes, guardBlocks, killTest, spend });
   const summaryRows = groups.flatMap(([group, values]) =>
-    Object.entries(values).map(([name, value]) => [`${group}.${name}`, linked(value, "summary.json")])
+    Object.entries(values).map(([name, value]) => [
+      name === "calculatedUsd" ? `${group}.${name} (calculated from tokens at list price)` : `${group}.${name}`,
+      linked(value, "summary.json")
+    ])
   );
   return [
     table("Summary", ["Number", "Value"], summaryRows),
@@ -120,7 +126,7 @@ export function renderTables(data: Records & { summary: ReturnType<typeof buildS
       [cell(r.repo), cell(r.job), r.fromResult, r.toResult, `[${r.regressionClass}](${link(r.source.file)})`])),
     table("Provenance", ["PR", "Verdict", "Merged at"], data.provenance.map((r) =>
       [`[${cell(r.repo)}#${r.pr}](${link(r.sources[0].file)})`, r.kind === "drill" ? `${r.verdict} (drill)` : r.verdict, cell(r.mergedAt)])),
-    table("Cost", ["Run", "Reported USD", "Assumed USD"], data.cost.map((c) =>
-      [cell(c.runId), linked(c.usd, link(c.source.file)), linked(c.assumedUsd, link(c.source.file))]))
+    table("Cost", ["Run", "Reported USD", "Assumed USD", "USD calculated from tokens at list price"], data.cost.map((c) =>
+      [cell(c.runId), linked(c.usd, link(c.source.file)), linked(c.assumedUsd, link(c.source.file)), linked(c.listPriceUsd, link(c.source.file))]))
   ].join("\n");
 }

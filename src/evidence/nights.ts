@@ -87,6 +87,9 @@ export function buildCosts(runs: Runs, drills: DrillIndex) {
         model: textOrNull(start.data.model),
         usd: run.usd > 0 ? run.usd : null,
         assumedUsd: run.usd > 0 ? null : run.assumedUsd,
+        // Calculated from tokens at list price; only for a run without a reported cost, never added to `usd`.
+        listPriceUsd: run.usd > 0 ? null : (run.listPriceUsd ?? null),
+        priceSource: run.usd > 0 ? null : (run.priceSource ?? null),
         capUsd: cap,
         at: start.ts,
         source: lineSource(start)

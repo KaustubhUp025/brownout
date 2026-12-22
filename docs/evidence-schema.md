@@ -58,12 +58,15 @@ the fact comes from a ledger line; `null` otherwise. A record built from several
   "fixes": { "opened": 3, "greenOnBothImages": 3, "gatePassed": 3, "guardPassed": 2, "armed": 2, "mergedIntoReady": 2 },
   "guardBlocks": { "real": 1, "drill": 9 },
   "killTest": { "kills": 1, "duplicatePrs": 0, "doubleSpendUsd": 0 },
-  "spend": { "totalUsd": 1.23, "capUsd": 4.97, "unknownCostRuns": 0 },
+  "spend": { "totalUsd": 1.23, "capUsd": 4.97, "unknownCostRuns": 0, "calculatedUsd": null },
   "unreadableLines": 0,
   "tirionAudit": "online",
   "sources": []
 }
 ```
+
+`spend.calculatedUsd` is the sum of `listPriceUsd` over the runs without a reported cost ("calculated from tokens at list
+price"), `null` when there is none. It is never added to `totalUsd`.
 
 Drill counts never add into real counts; `guardBlocks` keeps them apart.
 
@@ -176,6 +179,8 @@ Drill counts never add into real counts; `guardBlocks` keeps them apart.
 | `model` | string | |
 | `usd` | number \| null | the reported cost only; `null` when the run reported none |
 | `assumedUsd` | number \| null | what the budget counted for a run with no reported cost; never added to `usd` |
+| `listPriceUsd` | number \| null | calculated from tokens at list price, not billed: for a run of Brownout's own model call with no reported cost, whole token counts and a known price; never added to `usd`; `null` otherwise |
+| `priceSource` | string \| null | the URL and the date the list price was read; `null` when `listPriceUsd` is `null` |
 | `capUsd` | number \| null | the run's `--max-usd` |
 | `at` | time | |
 | `source` | source | |

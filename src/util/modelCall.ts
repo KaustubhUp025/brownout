@@ -1,5 +1,6 @@
 // How Brownout calls a model itself: a bare provider, no tools, and an `llm.call` record around each request.
 import { createProviderFromModel, ModelProvider } from "@future-agi/omega-core";
+import { listPriceOf } from "../config/modelPrices.js";
 import type { Ledger } from "../store/ledger.js";
 
 export function createBareProvider(modelSpec: string, apiKey: string): ModelProvider {
@@ -30,11 +31,15 @@ export async function askModel({ provider, modelSpec, agentId, agentName, system
     tools: [],
     modalities: ["text"]
   });
+  // Only a call with no reported cost gets a calculated one; the ledger keeps the two apart.
+  const calculated = listPriceOf(modelSpec, response.usage);
   ledger?.append("llm.call", "finished", {
     attempt,
     costUsd: response.usage?.costUsd,
     inputTokens: response.usage?.inputTokens,
-    outputTokens: response.usage?.outputTokens
+    outputTokens: response.usage?.outputTokens,
+    listPriceUsd: calculated?.listPriceUsd,
+    priceSource: calculated?.priceSource
   });
   return response;
 }

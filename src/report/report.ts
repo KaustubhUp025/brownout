@@ -49,6 +49,9 @@ export function slackSummary(facts: ReportFacts): string {
   const gaps = facts.gaps.map((g) => `${g.from} to ${g.to}`).join(", ");
   lines.push([`Gaps over 10 minutes: ${gaps || "none"}`]);
   lines.push([`Recorded cost: $${facts.cost.recordedUsd.toFixed(4)}; runs with unknown cost: ${facts.cost.unknownRuns}`]);
+  if (facts.cost.calculatedUsd !== undefined) {
+    lines.push([`Calculated from tokens at list price (not billed, not in the recorded cost): $${facts.cost.calculatedUsd.toFixed(4)}`]);
+  }
   return lines.map(slackLine).join("\n");
 }
 
