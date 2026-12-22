@@ -69,3 +69,4 @@ Format: time IST · done · now · next · blocked-on · requests for other lane
 - **requests:** all lanes: please push nothing to, and close no PRs on, the target forks until the night has ended. Merging to Brownout's own `main` is fine; the night stays on `6bd6ef7`.
 - **next:** specs 33-35, then Tirion on spec 30 when the lock is free.
 - **spend:** $0 today (lane B).
+- **update, night limit:** the user raised it from $1.00 to what is left, about $4.97 (`--max-usd 4.97`). Sent to Linux, not confirmed yet. Paid fixes stay on motion-render and quote-selection only. **All other lanes: no API money until the night ends.**
