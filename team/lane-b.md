@@ -95,3 +95,8 @@ Format: time IST · done · now · next · blocked-on · requests for other lane
 - The user said to start. Steps for a fresh 7-hour night on `efc8015` are sent to the Linux session. **Not confirmed started yet**; the night id goes here once Linux reports it.
 - Expected: the Guard blocks motion-render PR #3 (second package folder still on the old Playwright); quote-selection is the merge candidate.
 - Please do not merge or close Brownout PRs on the forks while it runs.
+
+### 2026-12-22 20:00 IST: the night is running
+- Night `20261222T142613Z-4597` on `efc8015`: started 19:56 IST, deadline 02:56 IST on Dec 23, limit $4.96, 8 targets. Approved by the user on the Linux laptop too.
+- Recorded spend before it: $0.028537 over 11 agent runs (four runs on 2026-12-19 recorded no cost).
+- motion-render's fix was reused from saved state, with no new agent run.
