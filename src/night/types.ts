@@ -1,3 +1,6 @@
+import type { Provenance } from "../guard/provenance.js";
+import type { GuardRecord } from "../guard/run.js";
+
 export const STAGES = ["scout", "canary", "diagnose", "migrate", "verify", "guard"] as const;
 export type StageName = (typeof STAGES)[number];
 
@@ -37,6 +40,8 @@ export interface NightStages {
   fixHead(repo: string, migrationFile: string): Promise<string>;
   /** True when the saved migration can be finished without running the agent again. */
   canResumeMigration(context: StageContext): boolean;
+  /** What GitHub did with an armed fix PR. Reads only. */
+  readProvenance(record: GuardRecord): Promise<Provenance>;
 }
 
 export interface NightClock {
@@ -74,6 +79,17 @@ export interface TargetState {
   last?: Snapshot;
   /** Base SHAs a migration was started for in this night. */
   attempts: string[];
+  /** Armed fix PRs by number, read until GitHub has merged or closed them. */
+  watches?: Record<string, ProvenanceWatch>;
+}
+
+export interface ProvenanceWatch {
+  /** The Guard record file. */
+  file: string;
+  fixSha: string;
+  /** The last cycle that read it. */
+  cycle?: number;
+  final?: "merged" | "closed";
 }
 
 export type CycleOutcome = "work" | "unchanged" | "failed";

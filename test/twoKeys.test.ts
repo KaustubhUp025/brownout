@@ -61,12 +61,28 @@ describe("report: two keys", () => {
     expect(line).not.toContain("not armed");
   });
 
-  it("shows a merged fix with the merge commit read from GitHub", async () => {
-    const gh = githubWith({ state: "closed", merged: true, mergeCommitSha: MERGE_SHA });
-    const line = keysLine(await reportOf({ verdict: "pass", checks: [], armed: true }, gh));
+  it("shows what GitHub merged and what held on the fix SHA", async () => {
+    const fixSha = "b".repeat(40);
+    const gh = githubWith({
+      state: "closed",
+      merged: true,
+      mergeCommitSha: MERGE_SHA,
+      mergedAt: "2026-12-20T21:00:00Z",
+      base: { ref: "ready/ubuntu-26.04" }
+    });
+    gh.checkRuns.set(fixSha, [{ name: "SonarCloud Code Analysis", status: "completed", conclusion: "success", appId: 12526 }]);
+    gh.commitStatuses.set(fixSha, [{ context: "brownout/guard", state: "success", description: "", updatedAt: "" }]);
+    const receipt = { expectedHeadOid: fixSha, diffSha256: "0123456789abcdef".repeat(4) };
+    const guard = { verdict: "pass", checks: [], armed: true, fixSha, baseSha: BASE_SHA, receipt };
+
+    const line = keysLine(await reportOf(guard, gh));
 
     expect(line).toContain("brownout/guard PASS");
-    expect(line).toContain("merged (merge commit c0ffee1)");
+    expect(line).toContain(
+      "merged into ready/ubuntu-26.04 by GitHub at 2026-12-20T21:00:00Z as c0ffee1; " +
+        "at merge: SonarCloud (app 12526) success, brownout/guard success; head matches the armed SHA; " +
+        "fork main unchanged; diff sha256 0123456789ab"
+    );
   });
 
   it("shows a blocked fix as not armed, with the reason", async () => {

@@ -12,9 +12,12 @@ import { acquireLock } from "../src/night/lock.js";
 import { missingPrerequisites } from "../src/night/preflight.js";
 import { cycleWaitMs } from "../src/night/run.js";
 import { workflowStages } from "../src/night/stages.js";
+import { readProvenance } from "../src/guard/provenance.js";
+import type { NightStages } from "../src/night/types.js";
 import { createReport } from "../src/report/report.js";
 import { CheckpointStore } from "../src/store/checkpointStore.js";
-import { FakeClock, MINUTE, START, effects, newWorld, startNight } from "./fakes/nightScenario.js";
+import { FakeGitHubClient } from "./fakes/FakeGitHubClient.js";
+import { FakeClock, MINUTE, START, World, effects, newWorld, scriptedStages, startNight } from "./fakes/nightScenario.js";
 import { BASE_SHA, FAST_VERIFY, REPO, fixGitHub, scriptRuns } from "./fakes/verifierScenario.js";
 
 let runId: string;
@@ -300,5 +303,83 @@ describe("night", () => {
 
     const other = await startNight(dir, newWorld(), { forceNew: true, hours: 0.1, clock: new FakeClock(START + MINUTE) });
     expect(other.nightId).not.toBe(stopped.nightId);
+  });
+});
+
+describe("night: merge provenance", () => {
+  const PR = 7;
+
+  /** The scripted night with a Guard that armed PR 7, read from `gh`. */
+  function armedStages(world: World, gh: FakeGitHubClient): NightStages {
+    const stages = scriptedStages(world, dir);
+    const record = {
+      repo: REPO,
+      prNumber: PR,
+      baseSha: world.baseSha,
+      fixSha: world.fixHead,
+      verdict: "pass",
+      checks: [],
+      armed: true
+    };
+    return {
+      ...stages,
+      run: {
+        ...stages.run,
+        guard: async (context) => {
+          const output = await stages.run.guard(context);
+          fs.writeFileSync(output.file!, JSON.stringify(record), "utf8");
+          return output;
+        }
+      },
+      readProvenance: (guard) => readProvenance(gh, guard)
+    };
+  }
+
+  function openFix(world: World): FakeGitHubClient {
+    const gh = new FakeGitHubClient({}, world.baseSha);
+    const head = { sha: world.fixHead };
+    gh.prs.set(PR, { number: PR, html_url: "u", draft: false, state: "open", head, base: { ref: "ready/x" }, autoMerge: true });
+    return gh;
+  }
+
+  const merge = (gh: FakeGitHubClient) => Object.assign(gh.prs.get(PR)!, { state: "closed", merged: true });
+  const provenanceOf = (ledgerFile: string) => recordsOf(ledgerFile).filter((r) => r.step === "guard.provenance");
+
+  it("records the merge on an unchanged cycle and then stops reading", async () => {
+    const world = newWorld();
+    const gh = openFix(world);
+    const read = vi.spyOn(gh, "getPullRequest");
+    const clock = new FakeClock();
+    const sleep = clock.sleep.bind(clock);
+    clock.sleep = async (ms) => {
+      merge(gh);
+      await sleep(ms);
+    };
+
+    const result = await startNight(dir, world, { clock, stages: armedStages(world, gh) });
+
+    expect(events(result.ledgerFile, "cycle.unchanged")).toHaveLength(3);
+    expect(provenanceOf(result.ledgerFile).map((r) => r.event)).toEqual(["waiting", "merged"]);
+    expect(provenanceOf(result.ledgerFile)[1].data).toMatchObject({ repo: REPO, prNumber: PR, fixSha: world.fixHead });
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(gh.writes).toEqual([]);
+  });
+
+  it("does not repeat a merge after a resume from saved state", async () => {
+    const world = newWorld();
+    const gh = openFix(world);
+    merge(gh);
+    const controller = new AbortController();
+    const clock = new FakeClock();
+    clock.sleep = async () => controller.abort("SIGINT");
+    const stages = armedStages(world, gh);
+
+    const stopped = await startNight(dir, world, { clock, stages, signal: controller.signal });
+    const resumed = await startNight(dir, world, { stages, clock: new FakeClock(START + MINUTE) });
+
+    expect(stopped.status).toBe("interrupted");
+    expect(resumed.nightId).toBe(stopped.nightId);
+    expect(events(resumed.ledgerFile, "cycle.unchanged").length).toBeGreaterThan(0);
+    expect(provenanceOf(resumed.ledgerFile).map((r) => r.event)).toEqual(["merged"]);
   });
 });

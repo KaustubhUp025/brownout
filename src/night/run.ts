@@ -4,6 +4,8 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import type { TargetConfig } from "../config.js";
+import { loadGuardRecord, recordProvenance } from "../guard/provenance.js";
+import type { GuardRecord } from "../guard/run.js";
 import { CheckpointStore } from "../store/checkpointStore.js";
 import { safeText } from "../util/redact.js";
 import { nightCost } from "./cost.js";
@@ -57,6 +59,27 @@ export interface NightResult {
 }
 
 class Interrupted extends Error {}
+
+/** The record of a Guard stage file, or undefined when it cannot be read as one. */
+function guardRecord(file: string): GuardRecord | undefined {
+  try {
+    return loadGuardRecord(file);
+  } catch {
+    return undefined;
+  }
+}
+
+/** Remembers an armed fix, so that it is still read after the target's work has moved on. */
+function watchArmed(target: TargetState): void {
+  const file = target.work?.done.guard?.file;
+  const record = file ? guardRecord(file) : undefined;
+  if (!file || !record) return;
+  const watches = (target.watches ??= {});
+  const known = watches[record.prNumber];
+  const { fixSha } = record;
+  if (!record.armed) delete watches[record.prNumber];
+  else watches[record.prNumber] = known?.fixSha === fixSha ? { ...known, file } : { file, fixSha };
+}
 
 const iso = (ms: number) => new Date(ms).toISOString();
 
@@ -179,7 +202,26 @@ class Night {
       outcomes[target.repo] = await this.target(target);
       this.save();
     }
+    // After the stages, for every target, so that an unchanged or skipped one is read too.
+    for (const { repo } of this.options.targets) await this.pollProvenance(this.state.targets[repo]);
     this.closeCycle(Object.values(outcomes));
+  }
+
+  /** Records what GitHub did with each armed fix, once per cycle, until it is merged or closed. */
+  private async pollProvenance(target: TargetState | undefined): Promise<void> {
+    if (!target) return;
+    watchArmed(target);
+    for (const watch of Object.values(target.watches ?? {})) {
+      if (watch.final || watch.cycle === this.state.cycle) continue;
+      const record = guardRecord(watch.file);
+      if (!record) continue;
+      const provenance = await this.options.stages.readProvenance(record);
+      this.checkInterrupted();
+      this.journal.within(() => recordProvenance(record, provenance, this.options.runsDir));
+      watch.cycle = this.state.cycle;
+      if (provenance.outcome === "merged" || provenance.outcome === "closed") watch.final = provenance.outcome;
+      this.save();
+    }
   }
 
   private closeCycle(outcomes: CycleOutcome[]): void {
@@ -225,6 +267,8 @@ class Night {
       this.journal.append("cycle.unchanged", { repo, cycle: this.state.cycle, ...snapshot });
       return "unchanged";
     }
+    // Before the old work, and its Guard record, can be dropped.
+    watchArmed(saved);
     saved.work = workFor(saved, snapshot);
     this.save();
     return this.chain(target, saved, saved.work);

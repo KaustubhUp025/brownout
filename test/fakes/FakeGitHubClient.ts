@@ -17,6 +17,8 @@ import {
   IssueComment,
   CommitStatusInput,
   RepoInfo,
+  CheckRun,
+  CommitStatus,
   Ruleset,
   RulesetBody
 } from "../../src/github/gh.js";
@@ -49,6 +51,9 @@ export class FakeGitHubClient implements GitHubClient {
   public disarmed: number[] = [];
   /** The expectedHeadOid of each enableAutoMerge call. */
   public armedHeads: string[] = [];
+  /** What GitHub reports on a commit, by SHA. */
+  public checkRuns: Map<string, CheckRun[]> = new Map();
+  public commitStatuses: Map<string, CommitStatus[]> = new Map();
   /** Every write asked of this client by the ready branch, setting, ruleset, status and arming calls, in order. */
   public writes: string[] = [];
   private rulesetCounter = 0;
@@ -369,6 +374,14 @@ export class FakeGitHubClient implements GitHubClient {
   public async createCommitStatus(repo: string, sha: string, status: CommitStatusInput): Promise<void> {
     this.writes.push(`createCommitStatus ${repo} ${sha} ${status.context} ${status.state}`);
     this.statuses.push({ repo, sha, status });
+  }
+
+  public async listCheckRuns(repo: string, sha: string): Promise<CheckRun[]> {
+    return structuredClone(this.checkRuns.get(sha) ?? []);
+  }
+
+  public async listCommitStatuses(repo: string, sha: string): Promise<CommitStatus[]> {
+    return structuredClone(this.commitStatuses.get(sha) ?? []);
   }
 
   public async markReadyForReview(repo: string, prNumber: number): Promise<void> {

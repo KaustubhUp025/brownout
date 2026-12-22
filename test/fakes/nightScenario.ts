@@ -132,7 +132,9 @@ export function scriptedStages(world: World, dir: string): NightStages {
     },
     baseSha: async () => world.baseSha,
     fixHead: async () => world.fixHead,
-    canResumeMigration: () => world.agentFinished === true
+    canResumeMigration: () => world.agentFinished === true,
+    // The scripted Guard result arms nothing, so a test that arms brings its own read.
+    readProvenance: async () => ({ outcome: "unknown", reason: "no GitHub in this scenario" })
   };
 }
 

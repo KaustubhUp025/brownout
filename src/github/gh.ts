@@ -78,6 +78,24 @@ export interface PullRequest {
   mergeCommitSha?: string;
   /** True when auto-merge is armed on it. */
   autoMerge?: boolean;
+  mergedAt?: string;
+  closedAt?: string;
+}
+
+export interface CheckRun {
+  name: string;
+  status: string;
+  conclusion: string | null;
+  /** The GitHub App that reported it. */
+  appId: number | null;
+}
+
+/** The latest status of one context on a commit. */
+export interface CommitStatus {
+  context: string;
+  state: string;
+  description: string;
+  updatedAt: string;
 }
 
 export interface RepoInfo {
@@ -196,6 +214,9 @@ export interface GitHubClient {
   createRuleset(repo: string, body: RulesetBody): Promise<Ruleset>;
   updateRuleset(repo: string, id: number, body: RulesetBody): Promise<Ruleset>;
   createCommitStatus(repo: string, sha: string, status: CommitStatusInput): Promise<void>;
+  listCheckRuns(repo: string, sha: string): Promise<CheckRun[]>;
+  /** The combined status: the latest state per context. */
+  listCommitStatuses(repo: string, sha: string): Promise<CommitStatus[]>;
   /** Takes a draft pull request out of draft. */
   markReadyForReview(repo: string, prNumber: number): Promise<void>;
   /**
@@ -541,8 +562,32 @@ export class GhCliClient implements GitHubClient {
       nodeId: typeof res.node_id === "string" ? res.node_id : undefined,
       merged: res.merged === true,
       mergeCommitSha: typeof res.merge_commit_sha === "string" ? res.merge_commit_sha : undefined,
-      autoMerge: Boolean(res.auto_merge)
+      autoMerge: Boolean(res.auto_merge),
+      mergedAt: typeof res.merged_at === "string" ? res.merged_at : undefined,
+      closedAt: typeof res.closed_at === "string" ? res.closed_at : undefined
     };
+  }
+
+  public async listCheckRuns(repo: string, sha: string): Promise<CheckRun[]> {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const runs = await this.listAll<any>(`repos/${repo}/commits/${sha}/check-runs`, "check_runs");
+    return runs.map((run) => ({
+      name: String(run.name),
+      status: String(run.status),
+      conclusion: typeof run.conclusion === "string" ? run.conclusion : null,
+      appId: typeof run.app?.id === "number" ? run.app.id : null
+    }));
+  }
+
+  public async listCommitStatuses(repo: string, sha: string): Promise<CommitStatus[]> {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const statuses = await this.listAll<any>(`repos/${repo}/commits/${sha}/status`, "statuses");
+    return statuses.map((status) => ({
+      context: String(status.context),
+      state: String(status.state),
+      description: String(status.description ?? ""),
+      updatedAt: String(status.updated_at ?? "")
+    }));
   }
 
   public async compareCommits(repo: string, base: string, head: string): Promise<CompareResult> {

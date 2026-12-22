@@ -19,6 +19,7 @@ import { GhCliClient } from "./github/gh.js";
 import { ScoredJob } from "./scout/scoreRisk.js";
 import { CheckpointStore } from "./store/checkpointStore.js";
 import { runNightCommand, runReportCommand } from "./night/commands.js";
+import { runProvenanceCommand } from "./guard/provenance.js";
 import { resolveInside } from "./util/safePath.js";
 import { sanitizeLines, sanitizeTerminalOutput } from "./util/sanitize.js";
 
@@ -551,6 +552,8 @@ export async function main() {
       console.error(`Guard failed: ${sanitizeTerminalOutput(msg)}`);
       process.exit(1);
     }
+  } else if (command === "provenance") {
+    await runProvenanceCommand(options.guard, gh, runsDir);
   } else if (command === "night") {
     await runNightCommand(options, { gh, store, runsDir });
   } else if (command === "report") {

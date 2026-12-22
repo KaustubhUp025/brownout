@@ -11,6 +11,7 @@ import { runRemediation } from "../crew/remediate.js";
 import { VerifierOutcome, VerifierSettings, runVerifierWorkflow } from "../crew/verifierWorkflow.js";
 import { Ledger } from "../store/ledger.js";
 import type { GitHubClient } from "../github/gh.js";
+import { readProvenance } from "../guard/provenance.js";
 import { runGuard } from "../guard/run.js";
 import type { SandboxRunner } from "../sandbox/runner.js";
 import type { CheckpointStore } from "../store/checkpointStore.js";
@@ -210,6 +211,7 @@ export function workflowStages(deps: WorkflowDeps): NightStages {
       const { prNumber } = loadMigrationResult(migrationFile);
       return (await deps.gh.getPullRequest(repo, prNumber)).head.sha;
     },
-    canResumeMigration: (context) => hasResult(deps.store, context) || agentFinished(deps.store, context)
+    canResumeMigration: (context) => hasResult(deps.store, context) || agentFinished(deps.store, context),
+    readProvenance: (record) => readProvenance(deps.gh, record)
   };
 }

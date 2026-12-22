@@ -144,6 +144,9 @@ function recordArming(target: GuardTarget, record: GuardRecord, outcome: ArmOutc
     prNumber: record.prNumber,
     ...outcome
   });
+  if (!record.receipt) return;
+  record.receipt.expectedHeadOid = outcome.armed ? record.fixSha : null;
+  target.ledger.append("guard.receipt", "recorded", record.receipt);
 }
 
 /** Success only for a confirmed arming. Otherwise nothing may merge, and the verdict goes in its own status. */

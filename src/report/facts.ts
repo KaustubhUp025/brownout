@@ -2,6 +2,7 @@
 // A value that is not there stays absent; nothing is filled in.
 import fs from "node:fs";
 import path from "node:path";
+import type { Provenance } from "../guard/provenance.js";
 import { NightCost, nightCost } from "../night/cost.js";
 import { LedgerContents, NightRecord } from "../night/journal.js";
 import { STAGES, StageName } from "../night/types.js";
@@ -19,20 +20,12 @@ export interface StageEntry {
   data?: Record<string, any> | null;
 }
 
-/** What GitHub says about a fix pull request when the report is made. */
-export interface FixState {
-  merged: boolean;
-  mergeCommit?: string;
-  /** Set when GitHub could not be read. */
-  readError?: string;
-}
-
 export interface TargetResult {
   repo: string;
   baseSha: string;
   stages: Partial<Record<StageName, StageEntry>>;
-  /** Absent when GitHub was not asked. */
-  fix?: FixState;
+  /** What GitHub says when the report is made; absent when it was not asked. */
+  fix?: Provenance;
 }
 
 export interface Gap {

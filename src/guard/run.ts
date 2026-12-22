@@ -2,6 +2,7 @@
 // It posts `brownout/guard` = pending on the fix SHA before the checks and, for a pass on a `ready/` base, arms
 // GitHub's auto-merge before it turns that status green. It never merges; GitHub does, when the Guard and SonarQube
 // both pass.
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import type { CanaryResult } from "../canary/canary.js";
@@ -15,12 +16,24 @@ import { GUARD_CONTEXT } from "../github/ready.js";
 import { GuardStatus, GuardTarget, Sleep, concludeGuard, failClosed, logStatus, sendStatus } from "./arm.js";
 import { decide } from "./decide.js";
 import { readGuardEvidence } from "./evidence.js";
-import { CheckStatus, GuardDecision } from "./types.js";
+import { CheckStatus, GuardDecision, GuardEvidence } from "./types.js";
 
 export const EXIT_CODES: Record<CheckStatus, number> = { pass: 0, review: 2, block: 3 };
 export const RECEIPT_MARKER = "<!-- brownout-guard-receipt -->";
 
 const PENDING_STATUS: GuardStatus = { context: GUARD_CONTEXT, state: "pending", description: "Merge Guard running 14 checks" };
+
+/** The two keys as the Guard saw them: its own checks, and the SonarQube gate from the verification file. */
+export interface GuardReceipt {
+  fixSha: string;
+  /** The head GitHub was told to expect when auto-merge was armed; null when it was not armed. */
+  expectedHeadOid: string | null;
+  baseRef: string | null;
+  /** Of the base-to-fix diff that was judged. */
+  diffSha256: string;
+  sonar: { projectKey: string; gate: string; analysedSha: string; analysisDate: string } | null;
+  checks: Array<{ id: string; status: CheckStatus }>;
+}
 
 export interface GuardRecord extends GuardDecision {
   repo: string;
@@ -41,6 +54,8 @@ export interface GuardRecord extends GuardDecision {
   disarmed?: boolean;
   /** Why auto-merge could not be turned off. */
   disarmError?: string;
+  /** Absent in records made before receipts. */
+  receipt?: GuardReceipt;
 }
 
 export interface RunGuardOptions {
@@ -60,6 +75,35 @@ function writeRecord(record: GuardRecord, runsDir: string): string {
   const outFile = path.join(outDir, name);
   fs.writeFileSync(outFile, JSON.stringify(record, null, 2), "utf8");
   return outFile;
+}
+
+const contentHash = (content: string | null) =>
+  content === null ? "-" : crypto.createHash("sha256").update(content).digest("hex");
+
+/** One line per file, in path order, so that the order GitHub listed them in does not matter. */
+export function diffSha256(diff: Pick<GuardEvidence["diff"], "files" | "truncated">): string {
+  const lines = [...diff.files]
+    .sort((a, b) => a.path.localeCompare(b.path))
+    .map((f) => `${f.status} ${f.path} ${contentHash(f.baseContent)} ${contentHash(f.headContent)} ${f.headMode ?? "-"}\n`);
+  return crypto.createHash("sha256").update(`${lines.join("")}truncated:${diff.truncated}`).digest("hex");
+}
+
+function sonarOf({ gate }: VerificationResult): GuardReceipt["sonar"] {
+  if (!gate) return null;
+  const { projectKey, status, analysedSha, analysisDate } = gate;
+  return { projectKey, gate: status, analysedSha, analysisDate };
+}
+
+/** The receipt before arming; arming fills in `expectedHeadOid`. */
+function buildReceipt(evidence: GuardEvidence, decision: GuardDecision, fixSha: string): GuardReceipt {
+  return {
+    fixSha,
+    expectedHeadOid: null,
+    baseRef: evidence.pr.baseRef ?? null,
+    diffSha256: diffSha256(evidence.diff),
+    sonar: sonarOf(evidence.verification),
+    checks: decision.checks.map(({ id, status }) => ({ id, status }))
+  };
 }
 
 export async function runGuard(options: RunGuardOptions): Promise<{ record: GuardRecord; outFile: string }> {
@@ -89,7 +133,8 @@ export async function runGuard(options: RunGuardOptions): Promise<{ record: Guar
   await sendStatus(target, PENDING_STATUS);
   try {
     logStatus(target, PENDING_STATUS);
-    const decision = decide(await readGuardEvidence({ gh, migration, verification, canary }));
+    const evidence = await readGuardEvidence({ gh, migration, verification, canary });
+    const decision = decide(evidence);
     const record: GuardRecord = {
       repo: migration.repo,
       prNumber: migration.prNumber,
@@ -97,7 +142,8 @@ export async function runGuard(options: RunGuardOptions): Promise<{ record: Guar
       fixSha: verification.fixSha,
       decidedAt: new Date().toISOString(),
       ...(migration.madeBy ? { madeBy: migration.madeBy } : {}),
-      ...decision
+      ...decision,
+      receipt: buildReceipt(evidence, decision, verification.fixSha)
     };
 
     await concludeGuard(target, record);

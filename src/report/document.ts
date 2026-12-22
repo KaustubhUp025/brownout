@@ -1,6 +1,8 @@
 // Turns the facts into blocks of text and links. Escaping happens only in render.ts.
+import { GUARD_CONTEXT, SONAR_INTEGRATION_ID } from "../github/ready.js";
+import { MergedProvenance, Provenance, pinnedSonarCheck } from "../guard/provenance.js";
 import { UNKNOWN_COST_USD } from "../night/cost.js";
-import type { FixState, ReportFacts, StageEntry, TargetResult } from "./facts.js";
+import type { ReportFacts, StageEntry, TargetResult } from "./facts.js";
 
 export interface Link {
   url: unknown;
@@ -158,12 +160,27 @@ function sonarKey(gate: any): Part {
   return { label, url: `https://sonarcloud.io/dashboard?id=${id}&pullRequest=${pr}` };
 }
 
+/** What GitHub merged, and what held on the fix SHA. */
+function mergedState(record: Record<string, any>, fix: MergedProvenance): string {
+  const sonar = pinnedSonarCheck(fix.checksAtMerge)?.conclusion;
+  const guard = fix.statusesAtMerge.find((s) => s.context === GUARD_CONTEXT)?.state;
+  const head = fix.headMatches ? "matches" : "DOES NOT MATCH";
+  const main = fix.forkMainUnchanged ? "unchanged" : "MOVED";
+  return [
+    `merged into ${fix.base} by GitHub at ${value(fix.mergedAt)} as ${value(fix.mergeCommit?.slice(0, 7))}`,
+    `at merge: SonarCloud (app ${SONAR_INTEGRATION_ID}) ${value(sonar)}, ${GUARD_CONTEXT} ${value(guard)}`,
+    `head ${head} the armed SHA`,
+    `fork main ${main}`,
+    `diff sha256 ${value(record.receipt?.diffSha256?.slice(0, 12))}`
+  ].join("; ");
+}
+
 /** Armed, merged (as GitHub says now) or not armed and why. */
-function armState(record: Record<string, any>, fix: FixState | undefined): string {
-  if (fix?.merged) return fix.mergeCommit ? `merged (merge commit ${fix.mergeCommit.slice(0, 7)})` : "merged (merge commit not recorded)";
+function armState(record: Record<string, any>, fix: Provenance | undefined): string {
+  if (fix?.outcome === "merged") return mergedState(record, fix);
   if (record.armed !== true) return `not armed: ${value(record.notArmedReason)}`;
   if (!fix) return "armed";
-  return fix.readError ? "armed (merge state not read from GitHub)" : "armed, not merged yet";
+  return fix.outcome === "unknown" ? "armed (merge state not read from GitHub)" : "armed, not merged yet";
 }
 
 /** The two keys GitHub needs before it merges into `ready/<label>`. */
