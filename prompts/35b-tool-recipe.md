@@ -4,6 +4,9 @@ Read `prompts/35-removed-npm-tools.md`; this run builds its items **4 and 5**. S
 `src/recipes/recipes.ts`, `src/boundary/packageJsonRules.ts`, `src/boundary/lockfileRules.ts`, `src/boundary/index.ts` and
 lines 180-310 of `src/guard/decide.ts`.
 
+0. **First, one wrong expectation of step 35a:** in `test/oldToolVersion.test.ts`, "takes the highest version by number, not
+   the latest by date" expects `7.0.2` for a day on which the fixture's `7.0.3` (published 2026-11-29) already counts. The
+   code is right. Use the image day 2026-11-29 there, which still shows that `5.9.9`, published later than `7.0.2`, loses.
 1. **`src/recipes/addedTool.ts`**, pure: `addedToolProblems({ basePackageJson, headPackageJson, baseLockfile,
    headLockfile, expectedVersion? })` returns every problem as a text; empty means the change is exactly the allowed one.
    It holds the whole of item 5, with its own constant for the allowed name (`typescript`), read from nothing else:

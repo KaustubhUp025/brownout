@@ -32,6 +32,7 @@ import { CheckpointStore, OmegaEvent, omegaCheckpointSaver } from "../store/chec
 import { Ledger } from "../store/ledger.js";
 import { createWorkflowRunner } from "./omegaRunner.js";
 import { resolveInside } from "../util/safePath.js";
+import { findOldToolVersion } from "../diagnoser/oldToolVersion.js";
 import { portablePath } from "../util/localPaths.js";
 import { sanitizeLines, sanitizeTerminalOutput, validateComponent } from "../util/sanitize.js";
 
@@ -101,6 +102,8 @@ export interface CreateDiagnoserToolsOptions {
   modelSpec?: string;
   beforeModelCall?: () => boolean;
   onToolStart?: (toolName: string) => void | Promise<void>;
+  /** The fetch that reads the npm registry; `fetch` by default, a fake in tests. */
+  fetchFn?: typeof fetch;
 }
 
 export interface DiagnoserJobData {
@@ -118,7 +121,8 @@ export function createDiagnoserTools({
   provider,
   modelSpec,
   beforeModelCall,
-  onToolStart
+  onToolStart,
+  fetchFn = fetch
 }: CreateDiagnoserToolsOptions) {
   const loadCanaryResult = tool({
     name: "load_canary_result",
@@ -407,7 +411,8 @@ export function createDiagnoserTools({
             removedTool,
             diag.evidence[0],
             canaryResult.to,
-            gh
+            gh,
+            () => findOldToolVersion(canaryResult.repo, diag.job.jobComparison.control, canaryResult.from, gh, fetchFn)
           );
         } else if (diag.component && diag.component !== "unknown") {
           const normComp = await normalizeComponent(
@@ -642,6 +647,7 @@ export interface RunDiagnoserWorkflowOptions {
   runsDir?: string;
   beforeModelCall?: () => boolean;
   onToolStart?: (toolName: string) => void | Promise<void>;
+  fetchFn?: typeof fetch;
 }
 
 export async function runDiagnoserWorkflow({
@@ -655,7 +661,8 @@ export async function runDiagnoserWorkflow({
   runKey,
   runsDir = "runs",
   beforeModelCall,
-  onToolStart
+  onToolStart,
+  fetchFn
 }: RunDiagnoserWorkflowOptions) {
   const resolvedCanaryPath = safeResolvePath(canaryPath);
   const rawCanary = fs.readFileSync(resolvedCanaryPath, "utf8");
@@ -667,7 +674,7 @@ export async function runDiagnoserWorkflow({
   const ledger = new Ledger({ runId: actualRunKey, runsDir });
   ledger.append("workflow", "started", { canaryPath, method, manifestPath, repo: canaryResult.repo });
 
-  const toolsList = createDiagnoserTools({ gh, ledger, store, provider, modelSpec, beforeModelCall, onToolStart });
+  const toolsList = createDiagnoserTools({ gh, ledger, store, provider, modelSpec, beforeModelCall, onToolStart, fetchFn });
   const runner = createWorkflowRunner({ toolsList, store, runKey: actualRunKey, ledger });
   const workflow = buildDiagnoserWorkflow();
 

@@ -109,12 +109,25 @@ describe("Diagnoser Module Tests", () => {
     interface WorkflowRun {
       result: Awaited<ReturnType<typeof runDiagnoserWorkflow>>;
       generate: ReturnType<typeof vi.fn>;
+      /** The registry fetch of the workflow; by default it fails the test's network rule when it is called. */
+      registry: ReturnType<typeof vi.fn>;
+      gh: FakeGitHubClient;
       testDir: string;
     }
 
     /** Runs the real diagnoser workflow on a log, with the repository's files given by FakeGitHubClient. */
     async function withDiagnosis(
-      options: { repo: string; log: string[]; files: Record<string, string>; to?: string; withProvider?: boolean },
+      options: {
+        repo: string;
+        log: string[];
+        files: Record<string, string>;
+        to?: string;
+        withProvider?: boolean;
+        /** The same job on the old image, as the canary result has it, and the logs of the jobs by id. */
+        control?: { conclusion: string; url: string };
+        jobLogs?: Record<number, string>;
+        registry?: () => Promise<Response>;
+      },
       use: (run: WorkflowRun) => Promise<void>
     ): Promise<void> {
       const testDir = fs.mkdtempSync(path.join(os.tmpdir(), "brownout-removed-tool-"));
@@ -122,6 +135,14 @@ describe("Diagnoser Module Tests", () => {
       const generate = vi.fn(async () => {
         throw new Error("the model provider must not be called");
       });
+      const registry = vi.fn(
+        options.registry ??
+          (async () => {
+            throw new Error("the network must not be used");
+          })
+      );
+      const gh = new FakeGitHubClient(options.files, BASE_SHA);
+      for (const [id, text] of Object.entries(options.jobLogs ?? {})) gh.setLog(Number(id), text);
       try {
         const logPath = path.join(testDir, "job.log");
         fs.writeFileSync(logPath, options.log.join("\n"));
@@ -148,7 +169,8 @@ describe("Diagnoser Module Tests", () => {
                   url: "https://example.com",
                   failedStep: "Build",
                   logExcerptPath: logPath
-                }
+                },
+                ...(options.control ? { control: { workflowName: "CI", name: "build", durationS: 1, ...options.control } } : {})
               }
             ]
           })
@@ -157,12 +179,13 @@ describe("Diagnoser Module Tests", () => {
           canaryPath,
           manifestPath: REAL_MANIFEST,
           method: "auto",
-          gh: new FakeGitHubClient(options.files, BASE_SHA),
+          gh,
+          fetchFn: registry as unknown as typeof fetch,
           store: new CheckpointStore({ stateDir: path.join(testDir, "state") }),
           ...(options.withProvider === false ? {} : { provider: { generate } as unknown as ModelProvider }),
           runsDir: path.join(testDir, "runs")
         });
-        await use({ result, generate, testDir });
+        await use({ result, generate, registry, gh, testDir });
       } finally {
         vi.unstubAllEnvs();
         fs.rmSync(testDir, { recursive: true, force: true });
@@ -191,10 +214,11 @@ describe("Diagnoser Module Tests", () => {
     );
 
     it("an npm script that calls tsc, with typescript only in keywords, gives typescript, removed-tool, needsHuman and only the two script lines", async () => {
-      await withDiagnosis({ repo: "owner/dba-master", log: SH_TSC_LOG, files: { "package.json": scriptsOnly } }, async ({ result, generate }) => {
+      await withDiagnosis({ repo: "owner/dba-master", log: SH_TSC_LOG, files: { "package.json": scriptsOnly } }, async ({ result, generate, registry }) => {
         const diagnosis = result.diagnoses[0];
 
         expect(generate).not.toHaveBeenCalled();
+        expect(registry).not.toHaveBeenCalled();
         expect(diagnosis).toMatchObject({ component: "typescript", kind: "removed-tool", needsHuman: true });
         expect(diagnosis.component).not.toMatch(/node/i);
         expect(diagnosis.fixSurface).toEqual([
@@ -209,10 +233,11 @@ describe("Diagnoser Module Tests", () => {
     });
 
     it("an npm script that calls tsc, with typescript in devDependencies, gives needsHuman, the script lines, no dependency item and the install-step reason", async () => {
-      await withDiagnosis({ repo: "owner/dba-master", log: SH_TSC_LOG, files: { "package.json": withTypescript } }, async ({ result, generate }) => {
+      await withDiagnosis({ repo: "owner/dba-master", log: SH_TSC_LOG, files: { "package.json": withTypescript } }, async ({ result, generate, registry }) => {
         const diagnosis = result.diagnoses[0];
 
         expect(generate).not.toHaveBeenCalled();
+        expect(registry).not.toHaveBeenCalled();
         expect(diagnosis).toMatchObject({ component: "typescript", kind: "removed-tool", needsHuman: true });
         expect(diagnosis.fixSurface.map((item) => item.kind)).toEqual(["npm-script", "npm-script"]);
         expect(diagnosis.fixSurface.some((item) => item.kind === "dependency")).toBe(false);
@@ -286,6 +311,111 @@ describe("Diagnoser Module Tests", () => {
           ]);
         }
       );
+    });
+
+    describe("with the version of the old image", () => {
+      const REPO = "owner/dba-master";
+      const OLD_JOB = { conclusion: "success", url: `https://github.com/${REPO}/actions/runs/41/job/77` };
+      const IMAGE_LOG = [
+        "2026-12-22T06:41:27.8011287Z ##[group]Runner Image Provisioner",
+        "2026-12-22T06:41:27.8011287Z Hosted Compute Agent",
+        "2026-12-22T06:41:27.8011287Z Version: 20261111.635",
+        "2026-12-22T06:41:27.8011287Z ##[group]Runner Image",
+        "2026-12-22T06:41:27.8011287Z Image: ubuntu-24.04",
+        "2026-12-22T06:41:27.8011287Z Version: 20261129.29.1",
+        "2026-12-22T06:41:27.8011287Z Included Software: https://example.com"
+      ].join("\n");
+      const REGISTRY = {
+        versions: { "6.0.3": {}, "7.0.2": {}, "7.1.2": {} },
+        time: { "6.0.3": "2026-04-16T10:00:00.000Z", "7.0.2": "2026-07-08T10:00:00.000Z", "7.1.2": "2026-12-17T10:00:00.000Z" }
+      };
+      const answer = (body: unknown, status = 200) => async () => new Response(JSON.stringify(body), { status });
+      const TODAY_REASON =
+        "An npm script calls `tsc`, which the ubuntu-26.04 image no longer installs globally, and package.json does not declare `typescript`, so a human must add it.";
+      const files = { "package.json": scriptsOnly, "package-lock.json": "{}" };
+
+      it("dba-master gets 7.0.2, the two script lines and no needsHuman", async () => {
+        await withDiagnosis(
+          { repo: REPO, log: SH_TSC_LOG, files, control: OLD_JOB, jobLogs: { 77: IMAGE_LOG }, registry: answer(REGISTRY) },
+          async ({ result, generate, registry }) => {
+            const diagnosis = result.diagnoses[0];
+
+            expect(generate).not.toHaveBeenCalled();
+            expect(registry).toHaveBeenCalledTimes(1);
+            expect(registry.mock.calls[0][0]).toBe("https://registry.npmjs.org/typescript");
+            expect(diagnosis).toMatchObject({ component: "typescript", kind: "removed-tool", candidatePackage: "typescript", candidateVersion: "7.0.2" });
+            expect(diagnosis.needsHuman).toBeUndefined();
+            expect(diagnosis.fixSurface.map((item) => item.kind)).toEqual(["npm-script", "npm-script"]);
+            expect(diagnosis.reason).toBe(
+              "An npm script calls `tsc`, which the ubuntu-26.04 image no longer installs globally, and package.json does not declare `typescript`; `7.0.2` was the newest release when image 20261129.29.1 was built."
+            );
+          }
+        );
+      });
+
+      it.each([
+        ["there is no job on the old image", { control: undefined, jobLogs: { 77: IMAGE_LOG }, registry: answer(REGISTRY) }],
+        ["the old job did not pass", { control: { ...OLD_JOB, conclusion: "failure" }, jobLogs: { 77: IMAGE_LOG }, registry: answer(REGISTRY) }],
+        ["the old job's URL has no job id", { control: { ...OLD_JOB, url: "https://example.com" }, jobLogs: { 77: IMAGE_LOG }, registry: answer(REGISTRY) }],
+        ["the old log has no image line", { control: OLD_JOB, jobLogs: { 77: "nothing here" }, registry: answer(REGISTRY) }],
+        ["the old log names another image", { control: OLD_JOB, jobLogs: { 77: IMAGE_LOG.replace("ubuntu-24.04", "ubuntu-22.04") }, registry: answer(REGISTRY) }],
+        ["the registry answers an error", { control: OLD_JOB, jobLogs: { 77: IMAGE_LOG }, registry: answer({}, 503) }],
+        ["the registry answers no document", { control: OLD_JOB, jobLogs: { 77: IMAGE_LOG }, registry: answer("x") }],
+        ["the registry fails", { control: OLD_JOB, jobLogs: { 77: IMAGE_LOG } }]
+      ])("keeps needsHuman, with today's reason first, when %s", async (_name, extra) => {
+        await withDiagnosis({ repo: REPO, log: SH_TSC_LOG, files, ...extra }, async ({ result }) => {
+          const diagnosis = result.diagnoses[0];
+
+          expect(diagnosis).toMatchObject({ component: "typescript", needsHuman: true });
+          expect(diagnosis.candidateVersion).toBeUndefined();
+          expect(diagnosis.candidatePackage).toBeUndefined();
+          expect(diagnosis.reason).toContain(TODAY_REASON);
+          expect(diagnosis.reason).toContain("No version");
+          expect(diagnosis.fixSurface.map((item) => item.kind)).toEqual(["npm-script", "npm-script"]);
+        });
+      });
+
+      it("without a package-lock.json keeps today's result and never asks the registry", async () => {
+        await withDiagnosis(
+          { repo: REPO, log: SH_TSC_LOG, files: { "package.json": scriptsOnly }, control: OLD_JOB, jobLogs: { 77: IMAGE_LOG }, registry: answer(REGISTRY) },
+          async ({ result, registry }) => {
+            expect(registry).not.toHaveBeenCalled();
+            expect(result.diagnoses[0]).toMatchObject({ needsHuman: true, reason: TODAY_REASON });
+            expect(result.diagnoses[0].candidateVersion).toBeUndefined();
+          }
+        );
+      });
+
+      it("gulp keeps needsHuman and never asks the registry", async () => {
+        const gulpPackage = JSON.stringify({ name: "g", scripts: { build: "gulp" } }, null, 2);
+        await withDiagnosis(
+          { repo: REPO, log: ["sh: 1: gulp: not found", EXIT_127], files: { "package.json": gulpPackage, "package-lock.json": "{}" }, control: OLD_JOB, jobLogs: { 77: IMAGE_LOG }, registry: answer(REGISTRY) },
+          async ({ result, registry }) => {
+            expect(registry).not.toHaveBeenCalled();
+            expect(result.diagnoses[0]).toMatchObject({ needsHuman: true });
+            expect(result.diagnoses[0].candidateVersion).toBeUndefined();
+          }
+        );
+      });
+
+      it("kiwi-js, with a step `run: tsc`, keeps only the run-step item and never asks the registry", async () => {
+        const workflow = `${KIWI_STEPS_HEAD}      - run: tsc\n`;
+        await withDiagnosis(
+          {
+            repo: "owner/kiwi-js",
+            log: KIWI_LOG,
+            files: { ".github/workflows/ci.yml": workflow, "package-lock.json": "{}" },
+            control: { conclusion: "success", url: "https://github.com/owner/kiwi-js/actions/runs/41/job/77" },
+            jobLogs: { 77: IMAGE_LOG },
+            registry: answer(REGISTRY)
+          },
+          async ({ result, registry }) => {
+            expect(registry).not.toHaveBeenCalled();
+            expect(result.diagnoses[0].fixSurface.map((item) => item.kind)).toEqual(["run-step"]);
+            expect(result.diagnoses[0].candidateVersion).toBeUndefined();
+          }
+        );
+      });
     });
 
     it("a subprocess-exited-with-error failure with exit code 1 and the Node.js 20 warning, without a model key, gives unknown and an empty fix surface, not node", async () => {

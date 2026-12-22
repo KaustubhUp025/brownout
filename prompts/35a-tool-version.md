@@ -16,7 +16,8 @@ still refuse a surface of only `npm-script` lines, with today's text.
      only, not deprecated, present in `versions`, and published before that date at 00:00 UTC.
    - `findOldToolVersion(...)`: gets the job id from the old job's `url` in the canary result (`.../job/<digits>`), only
      when that job's conclusion is `success`; reads the log with `gh.getJobLog`; reads
-     `https://registry.npmjs.org/typescript` with a 10-second limit, no redirect to another host and at most 20 MB. Any
+     `https://registry.npmjs.org/typescript` (16 MB today) with a 30-second limit, no redirect to another
+     host and at most 40 MB. Any
      problem gives undefined with a reason, never a guess and never `latest`. The fetch function is a parameter with
      `fetch` as its default, so that tests need no network.
 2. **`findRemovedToolFixSurface`** in `src/diagnoser/fixSurface.ts` and its call in `src/crew/diagnoserWorkflow.ts`: item 3.

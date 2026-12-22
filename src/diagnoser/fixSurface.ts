@@ -1,6 +1,7 @@
 import { GitHubClient, isNotFound } from "../github/gh.js";
 import { Ledger } from "../store/ledger.js";
 import { sanitizeTerminalOutput, validateComponent } from "../util/sanitize.js";
+import type { OldToolVersion } from "./oldToolVersion.js";
 import { parseMissingCommand } from "./signatures.js";
 
 export interface FixSurfaceItem {
@@ -148,6 +149,8 @@ function directScriptLines(pkgContent: string, command: string): Array<{ line: n
  *   `needsHuman`, so that no paid run starts. Whether `package.json` declares the package or not, no version change
  *   fixes it, so this never returns a `dependency` item.
  * `image` is the label of the image the canary ran on, for the reasons.
+ * `lookupVersion` finds the TypeScript version the old image had. It is asked only for `tsc` with `typescript`, when the
+ * base has a `package-lock.json`; with no version found the result stays `needsHuman`, with why in the reason.
  */
 export async function findRemovedToolFixSurface(
   repo: string,
@@ -156,7 +159,8 @@ export async function findRemovedToolFixSurface(
   packageName: string,
   evidenceLine: string,
   image: string,
-  gh: GitHubClient
+  gh: GitHubClient,
+  lookupVersion?: () => Promise<OldToolVersion>
 ): Promise<FixSurfaceResult> {
   const form = parseMissingCommand(evidenceLine)?.form;
   const pkgContent = await readIfExists(gh.readFile(repo, baseSha, "package.json"));
@@ -178,11 +182,23 @@ export async function findRemovedToolFixSurface(
         reason: `The log shows an npm script calling \`${command}\`, but no script of package.json calls it, so a human must find the call.`
       };
     }
-    return {
-      fixSurface: items,
-      needsHuman: true,
-      reason: `An npm script calls \`${command}\`, which the ${imageLabel} image no longer installs globally, and package.json does not declare \`${packageName}\`, so a human must add it.`
-    };
+    const reason = `An npm script calls \`${command}\`, which the ${imageLabel} image no longer installs globally, and package.json does not declare \`${packageName}\``;
+    let notFound = "";
+    if (command === "tsc" && packageName === "typescript" && lookupVersion) {
+      if ((await readIfExists(gh.readFile(repo, baseSha, "package-lock.json"))) !== undefined) {
+        const found = await lookupVersion();
+        if ("version" in found) {
+          return {
+            fixSurface: items,
+            candidatePackage: packageName,
+            candidateVersion: found.version,
+            reason: `${reason}; \`${found.version}\` was the newest release when image ${found.imageVersion} was built.`
+          };
+        }
+        notFound = ` No version of \`${packageName}\` was found: ${found.reason}.`;
+      }
+    }
+    return { fixSurface: items, needsHuman: true, reason: `${reason}, so a human must add it.${notFound}` };
   }
 
   const workflowFiles = (await readIfExists(gh.listWorkflowFiles(repo, baseSha))) ?? [];
