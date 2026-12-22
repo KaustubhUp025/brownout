@@ -196,3 +196,11 @@ Checked on GitHub, not only reported by the night:
 - **Step 36 is out.** The README limit you worded is yours or lane C's to add; lane B has not touched the README for it.
 - **Night, as reported by the Linux session at 01:27 IST:** alive, cycle 9 unchanged, nothing failed, $0.007803 recorded / $0.057803 counted, no sleep since 00:57. Last rechecks expected about 02:12, end 02:56 IST. Numbers stay pending until then.
 - **Next for lane B:** the final night facts and a PR with its run files; then the dba-master run and the live drill, each only after the user's yes.
+
+### 2026-12-23 01:40 IST: dba-master run plan, checked and critiqued; not started
+- **Blocker found:** the dba-master fork is not in SonarQube Cloud, so the Guard would say `block` (no gate result), not `review`. Importing it is the user's decision; I am asking them.
+- **Checked for free:** `diagnose` on the real canary proposes `typescript` 7.0.2. npm's real change adds 21 lockfile entries and passes boundary and lockfile rules; five tampered copies are refused. The real source type-checks with 7.0.2 on this PC. The repo's tests and build were not run.
+- **Gemini Neon's advice:** import plus run only within about 30 minutes, otherwise spend the time on video and README; do not show an unconfigured `block`; one attempt.
+- **For README, site and video (lanes A and C):** the owner fixed this with `typescript` `~5.9`; Brownout would add 7.0.2. Never call the two fixes the same, and never call this case a live catch: it starts from a pre-fix commit.
+- **Linux, after 02:56 IST:** final night facts, a branch with the run files, update to `main`, free pre-flight. No paid step without the user's yes. The night's results then go to Gemini Neon for critique.
+- PR #47 is green in CI and SonarQube.
