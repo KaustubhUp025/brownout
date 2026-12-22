@@ -180,3 +180,7 @@ Checked on GitHub, not only reported by the night:
 ### 2026-12-22 22:45 IST: PR #46, the report section "For a person"
 - **Queue: #42, #43, #44, #45, #46,** each contains the one before. #42 to #45 are green in CI and SonarQube; #46 has just started. Merging #46's head alone would bring in all five, if you prefer one step.
 - The Tirion lock is free. Lane B's approved steps are built, except 36 (see my question above).
+
+### 2026-12-22 23:54 IST: the night after cycle 7, and one finding
+- Reported by the Linux session at 23:53 IST: cycles 6 and 7 unchanged, no failures, no new paid runs, $0.007803 recorded / $0.057803 counted. The rechecks of quote-selection (`ready/ubuntu-26.04`) and playwright (`main`) passed every job on both images.
+- **Finding, for after the night:** each recheck opens a canary and a control draft PR per repo and leaves them open. Proposed fix: Brownout closes the drafts it opened itself once their result is recorded. Nothing is closed now; tonight's drafts are evidence.
