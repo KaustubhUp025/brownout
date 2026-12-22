@@ -47,7 +47,7 @@ interface Commit {
 }
 
 const isTirion = (subject: string, body: string) =>
-  subject.trimEnd().endsWith("(built by Tirion)") || body.includes("written by Tirion from prompts/");
+  /built by Tirion/i.test(`${subject}\n${body}`) || body.includes("written by Tirion from prompts/");
 
 /** Every non-merge commit reachable from `head`, newest first by commit date, each once. */
 async function tirionCommits(git: Git, head: string): Promise<Commit[]> {

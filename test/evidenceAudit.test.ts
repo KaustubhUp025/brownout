@@ -138,6 +138,27 @@ describe("brownout evidence: Tirion build audit", () => {
     expect(summary.tirionAudit).toBe("online");
   });
 
+  it("counts every wording of the label and not a mere mention of Tirion", async () => {
+    const [D, E] = ["4", "5"].map(sha);
+    const { git } = fakeGit(
+      logText(
+        { sha: A, subject: "Add the spec", body: "Spec: prompts/32-thing.md\n\nBuilt by Tirion.\n" },
+        { sha: B, subject: "Fix the docs (built by Tirion); docs updated", body: "Spec: prompts/33-docs.md\n" },
+        { sha: C, subject: "Add the audit (built by Tirion)" },
+        { sha: D, subject: "Add the tests", body: "written by Tirion from prompts/19d-evidence-audit-tests.md\n" },
+        { sha: E, subject: "Fix a race", body: "take the Tirion lock before writing prompts/01-x.md\n" }
+      )
+    );
+    const { records } = await runAudit(newFake(), git);
+    expect(records.map((r) => [r.tirionCommit, r.spec])).toEqual([
+      [A, "prompts/32-thing.md"],
+      [B, "prompts/33-docs.md"],
+      [C, null],
+      [D, "prompts/19d-evidence-audit-tests.md"]
+    ]);
+    expect(byCommit(records, E)).toBeUndefined();
+  });
+
   it("finds the red check on a pull request's first commit, the green one after it, and records the case", async () => {
     const gh = newFake();
     const planted = `ghp_${"a".repeat(36)}`;

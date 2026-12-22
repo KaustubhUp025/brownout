@@ -40,8 +40,8 @@ pairing (`src/night/cost.ts`), `loadGuardRecord` (`src/guard/provenance.ts`), an
      source file.
 4. **The Tirion build audit** (`tirion-audit.json`, skipped with `--offline`, which writes `records: []` and
    `summary.tirionAudit: "offline"`). Walk `git log --first-parent main` with `git` as a child process (no shell
-   string; arguments as an array). A commit is Tirion-built when its subject ends `(built by Tirion)` **or** its body
-   has `written by Tirion from prompts/` (specs 15–17 used only the body). For each, record the spec file(s) named in
+   string; arguments as an array). A commit is Tirion-built when its subject or body contains `built by Tirion` in any
+   letter case **or** its body has `written by Tirion from prompts/` (specs 15–17 used only the body). For each, record the spec file(s) named in
    the message or added in the commit, the PR that merged it (`repos/{repo}/commits/{sha}/pulls`), and, for every
    commit of that PR in order, the conclusion of the check run named `SonarCloud Code Analysis` whose app id is
    `SONAR_INTEGRATION_ID`. `gate` is the conclusion on the merged head; `failingRules` and the first red commit come
