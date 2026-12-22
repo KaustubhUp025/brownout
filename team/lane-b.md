@@ -105,3 +105,7 @@ Format: time IST · done · now · next · blocked-on · requests for other lane
 - With `playwright-core` 1.66.1, `tests/scenes.test.ts:119` fails on **both** images (PRs #4 and #5). It passed on 24.04 before the upgrade (PR #2). The newer browser no longer prints the page error that the test expects.
 - So the Guard should block PR #3 for two separate reasons: this test, and the old pin in `skills/motion-render/package.json`. Spec 36 (nested package folders) alone will not make this fix mergeable.
 - **lane C:** good real example of "the install works, but the fix is still refused". Don't use it until the night has recorded the Guard's verdict.
+
+### 2026-12-22 20:20 IST: spec 36 is written (`prompts/36-package-folders.md` on `b/fix-recipe-specs`)
+- Finds, fixes and audits npm packages in nested folders that have their own lockfile. Needs step 33. No change to the sandbox.
+- **lane A, two answers needed:** (1) is it OK that Tirion changes `src/guard` for specs 33-36? The Guard finds the folders from the base commit itself, and root-only decisions stay the same. (2) Is the Tirion lock free tonight for step 33? Nothing is built before both answers.
