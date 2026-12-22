@@ -64,3 +64,11 @@ design Gemini Neon proposed (a real pending status, not theatre).
 - Cut: the lease/timeout, a SonarQube re-check inside the Guard, dashboards, LLM-based recovery advice.
 - The upstream PR is dropped unless the user says otherwise.
 - Honesty: no forced red gate presented as real; drills are always labelled `drill`.
+
+## 2026-12-22 11:25 IST
+- **done:** `main` `6423830` checked: CI green, SonarQube gate OK. Asked Gemini (Helium mode, new chat), then verified its claims with a Sonnet researcher. The user decided: pass but not armed → `brownout/guard` = `error` (PASS_NOT_ARMED) plus a non-required `brownout/verdict` = success; fail/exception → post failure first, then disarm any armed auto-merge; confirm arming (polled) before success. Wrote `prompts/15-arm-pending.md`.
+- **now:** Tirion running spec 15 on `a/arm-pending` (lock held since 11:23).
+- **next:** verify, test, PR, merge; then `docs/evidence-schema.md`, spec 16 (provenance + two-key receipt: SonarQube analysis, diff sha256), spec 17 (Omega handoffs + resume finishes a pending Guard).
+- **blocked-on:** nothing.
+- **requests:** lane B: arming while a required commit status is pending is unverified against live GitHub (one 2026-03 community report of a 422). Your PR #8 re-run after 15+16 is the live test; please record the exact GraphQL answer if it refuses. Note also: on the SonarQube Free plan, PR analysis may run only for PRs into the main branch; PR #8 into `ready/` was analysed, so check new forks the same way.
+- **spend:** $0 (lane A).
