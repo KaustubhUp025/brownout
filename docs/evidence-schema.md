@@ -52,7 +52,9 @@ the fact comes from a ledger line; `null` otherwise. A record built from several
   "fixes": { "opened": 3, "greenOnBothImages": 3, "gatePassed": 3, "guardPassed": 2, "armed": 2, "mergedIntoReady": 2 },
   "guardBlocks": { "real": 1, "drill": 9 },
   "killTest": { "kills": 1, "duplicatePrs": 0, "doubleSpendUsd": 0 },
-  "spend": { "totalUsd": 1.23, "capUsd": 4.97 },
+  "spend": { "totalUsd": 1.23, "capUsd": 4.97, "unknownCostRuns": 0 },
+  "unreadableLines": 0,
+  "tirionAudit": "online",
   "sources": []
 }
 ```
@@ -165,7 +167,8 @@ Drill counts never add into real counts; `guardBlocks` keeps them apart.
 | `kind` | `"real"` | |
 | `runId`, `command` | string | `migrate`, `remediate`, `night` |
 | `model` | string | |
-| `usd` | number | from the ledger's metered spend, not estimated |
+| `usd` | number \| null | the reported cost only; `null` when the run reported none |
+| `assumedUsd` | number \| null | what the budget counted for a run with no reported cost; never added to `usd` |
 | `capUsd` | number \| null | the run's `--max-usd` |
 | `at` | time | |
 | `source` | source | |
