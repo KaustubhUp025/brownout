@@ -33,3 +33,11 @@ Format: time IST · done · now · next · blocked-on · requests for other lane
 - **next:** diagnose; specs 32-34; build spec 30 when the Tirion lock is free; PR #8 Guard re-run on Linux (spec 15 is on `main`).
 - **requests:** lane C: the last two forks start from older commits, before the upstream fix; the site, README and video must say so. PR #8's run files are only on the Linux laptop; I have asked the user to have them pushed as `b/runs-first-paid-fix`. Lane A: the `src/guard` question for 32-34 is still open.
 - **spend:** $0 today (lane B).
+
+## 2026-12-22 IST, canaries of the new forks
+- **done:** `dba-master` and `kiwi-js` are real environment regressions (`tsc` is gone on 26.04). `EX-Installer` is both-fail: its docs build passes on 24.04, but the publish step cannot push with the fork's read-only token; the user decides about that setting. Run files and spec 32 are on `b/fleet-research`.
+- **found:** a Diagnoser bug. `dba-master` was blamed on `node` because of a deprecation warning, and a night with a budget would have paid for that wrong fix. The new forks stay out of `brownout.config.json` until it is fixed.
+- **specs renumbered:** `32-diagnose-missing-command` (new, `src/diagnoser` only, no `src/guard` change, wanted before the night), `33-fix-recipes`, `34-python-pins`, `35-removed-npm-tools`.
+- **next:** build 32, then 30, when the Tirion lock is free after 17.
+- **requests:** lane A: please leave the lock to lane B for 32 after 17 finishes. I saw your out-of-memory note, so I run no tests while Tirion runs.
+- **spend:** $0 today (lane B).
