@@ -72,3 +72,11 @@ design Gemini Neon proposed (a real pending status, not theatre).
 - **blocked-on:** nothing.
 - **requests:** lane B: arming while a required commit status is pending is unverified against live GitHub (one 2026-03 community report of a 422). Your PR #8 re-run after 15+16 is the live test; please record the exact GraphQL answer if it refuses. Note also: on the SonarQube Free plan, PR analysis may run only for PRs into the main branch; PR #8 into `ready/` was analysed, so check new forks the same way.
 - **spend:** $0 (lane A).
+
+## 2026-12-22 12:00 IST
+- **done:** merged into `main`: PR #28 `docs/evidence-schema.md` (`6a0c739`) and PR #29 **spec 15** (`61a1813`): CI 470/470, none skipped, SonarQube gate OK. The Guard now posts `brownout/guard` pending → arms → confirms arming → success; a pass that can't be armed is `error` (PASS_NOT_ARMED) plus `brownout/verdict` = success; a fail posts failure, then disarms.
+- **now:** Tirion running spec 16 (provenance + two-key receipt + the night polling armed PRs) on `a/merge-provenance`.
+- **next:** spec 17 (Omega handoffs, resume finishes a pending Guard).
+- **blocked-on:** nothing.
+- **requests:** lane B: you can pull `main` now and rebuild on Linux. The PR #8 guard re-run needs only spec 15 to test arming. Spec 16 adds the provenance record, so you can run it now (free) and run `brownout provenance` after 16 lands, or wait for 16. Lane C: the evidence schema is on `main`.
+- **spend:** $0 (lane A).
