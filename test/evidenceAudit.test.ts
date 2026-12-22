@@ -48,7 +48,7 @@ interface FakeGitOptions {
   hasMain?: boolean;
 }
 
-function fakeGit(log: string, { origin = `git@github.com:${REPO}.git`, staleMainLog = "", hasMain = true }: FakeGitOptions = {}) {
+function fakeGit(log: string | ((args: string[]) => string), { origin = `git@github.com:${REPO}.git`, staleMainLog = "", hasMain = true }: FakeGitOptions = {}) {
   const calls: string[][] = [];
   const git: Git = async (args) => {
     calls.push(args);
@@ -59,7 +59,7 @@ function fakeGit(log: string, { origin = `git@github.com:${REPO}.git`, staleMain
     }
     if (args[0] === "log") {
       const last = args[args.length - 1];
-      if (last === MAIN) return log;
+      if (last === MAIN) return typeof log === "function" ? log(args) : log;
       if (last === "main") return staleMainLog;
       throw new Error(`unexpected log revision: ${last}`);
     }
@@ -293,7 +293,8 @@ describe("brownout evidence: Tirion build audit", () => {
     }
     expect(calls).toContainEqual(["remote", "get-url", "origin"]);
     const logCall = calls.find((args) => args[0] === "log");
-    expect(logCall).toContain("--first-parent");
+    expect(logCall).toContain("--no-merges");
+    expect(logCall).not.toContain("--first-parent");
     expect(logCall?.[logCall.length - 1]).toBe(MAIN);
     expect(calls).toContainEqual(["cat-file", "-e", `${MAIN}^{commit}`]);
     expect(calls).toContainEqual(["rev-parse", "HEAD"]);
@@ -317,7 +318,8 @@ describe("brownout evidence: Tirion build audit", () => {
     expect(records.map((r) => r.tirionCommit)).toEqual([A]);
     const logCalls = calls.filter((args) => args[0] === "log");
     expect(logCalls).toHaveLength(1);
-    expect(logCalls[0].slice(0, 2)).toEqual(["log", "--first-parent"]);
+    expect(logCalls[0].slice(0, 2)).toEqual(["log", "--no-merges"]);
+    expect(logCalls[0]).not.toContain("--first-parent");
     expect(logCalls[0][logCalls[0].length - 1]).toBe(MAIN);
     expect(logCalls.flat()).not.toContain("main");
     expect(gh.apiCalls.slice(0, 2)).toEqual([`repos/${REPO}`, `repos/${REPO}/branches/trunk`]);
@@ -337,6 +339,57 @@ describe("brownout evidence: Tirion build audit", () => {
     expect(records.map((r) => r.tirionCommit)).toEqual([A, B]);
     expect(byCommit(records, C)).toBeUndefined();
     expect(summary.tirionAudit).toBe("online");
+  });
+
+  it("audits a commit reachable only through a merge's second parent, and lists no commit twice", async () => {
+    interface Node {
+      entry: LogEntry;
+      parents: string[];
+      date: number;
+    }
+    // MAIN merges the PR branch (B, then A) into main (C): A and B are off the first-parent line.
+    const graph = new Map<string, Node>([
+      [MAIN, { entry: { sha: MAIN, subject: "Merge branch main into the PR" }, parents: [C, B], date: 5 }],
+      [C, { entry: builtByTirion(C, "Brand"), parents: [], date: 1 }],
+      [B, { entry: builtByTirion(B, "Second"), parents: [A], date: 4 }],
+      [A, { entry: builtByTirion(A, "First"), parents: [], date: 3 }]
+    ]);
+    const walk = (args: string[]) => {
+      const firstParent = args.includes("--first-parent");
+      const noMerges = args.includes("--no-merges");
+      const seen = new Set<string>();
+      const visit = (id: string) => {
+        if (seen.has(id)) return;
+        seen.add(id);
+        const node = graph.get(id)!;
+        for (const parent of firstParent ? node.parents.slice(0, 1) : node.parents) visit(parent);
+      };
+      visit(MAIN);
+      const nodes = [...seen].map((id) => graph.get(id)!).filter((n) => !noMerges || n.parents.length < 2);
+      nodes.sort((x, y) => y.date - x.date);
+      // A repeated entry must still be listed once.
+      return logText(...nodes.map((n) => n.entry), ...nodes.slice(0, 1).map((n) => n.entry));
+    };
+    const gh = newFake();
+    seedPull(gh, A, 7, [{ sha: P1, checks: [sonar("success")] }]);
+    seedPull(gh, B, 8, [{ sha: P2, checks: [sonar("success")] }]);
+    seedPull(gh, C, 9, [{ sha: P3, checks: [sonar("success")] }]);
+    const { git, calls } = fakeGit(walk);
+    const { records } = await runAudit(gh, git);
+    expect(records.map((r) => [r.tirionCommit, r.pr])).toEqual([
+      [B, 8],
+      [A, 7],
+      [C, 9]
+    ]);
+    expect(new Set(records.map((r) => r.tirionCommit)).size).toBe(records.length);
+    const logCall = calls.find((args) => args[0] === "log");
+    expect(logCall).toEqual(expect.arrayContaining(["--no-merges", "--date-order", "--name-status"]));
+    expect(logCall).not.toContain("--first-parent");
+    // On the first-parent line alone, A and B would be missing.
+    const firstParentOnly = walk(["log", "--first-parent", MAIN]);
+    expect(firstParentOnly).toContain(C);
+    expect(firstParentOnly).not.toContain(A);
+    expect(firstParentOnly).not.toContain(B);
   });
 
   it("fails with a git fetch hint, no records and no log call when GitHub's SHA is not local", async () => {

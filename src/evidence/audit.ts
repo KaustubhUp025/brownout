@@ -49,18 +49,22 @@ interface Commit {
 const isTirion = (subject: string, body: string) =>
   subject.trimEnd().endsWith("(built by Tirion)") || body.includes("written by Tirion from prompts/");
 
+/** Every non-merge commit reachable from `head`, newest first by commit date, each once. */
 async function tirionCommits(git: Git, head: string): Promise<Commit[]> {
   const log = await git([
     "log",
-    "--first-parent",
-    "--diff-merges=first-parent",
+    "--no-merges",
+    "--date-order",
     "--name-status",
     "--format=%x1e%H%x1f%s%x1f%b%x1f",
     head
   ]);
+  const seen = new Set<string>();
   return log.split("\x1e").flatMap((entry) => {
-    const [sha, subject = "", body = "", files = ""] = entry.split("\x1f");
-    if (!isTirion(subject, body)) return [];
+    const [rawSha, subject = "", body = "", files = ""] = entry.split("\x1f");
+    const sha = rawSha.trim();
+    if (!sha || seen.has(sha) || !isTirion(subject, body)) return [];
+    seen.add(sha);
     const named = `${subject}\n${body}`.match(/prompts\/[\w.-]+\.md/g) ?? [];
     const added = [...files.matchAll(/^A\t(prompts\/\S+\.md)/gm)].map((m) => m[1]);
     const specs = sortBy([...new Set([...named, ...added])], (s) => [s]);
