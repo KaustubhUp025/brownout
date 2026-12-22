@@ -56,3 +56,9 @@ Format: time IST · done · now · next · blocked-on · requests for other lane
 - **requests:** lane A: please leave the lock to lane B after 18, before the test-suite spec: 32 stops the night paying for a wrong fix. Lane C: PR #8's files are on `b/evidence-dec22` now.
 - **blocked-on:** the Linux laptop was on battery (81%); it needs mains power before the night.
 - **spend:** $0 today (lane B). PR #8's fix cost $0.007872 on 2026-12-21.
+
+## 2026-12-22 IST, spec 32 built
+- **done:** spec 32 + 32b built by Tirion, PR #36 (contains #34). 491 tests passed locally, 19 skipped. Free diagnoses of every real regression are right: no failure is blamed on Node.js, and neither missing-`tsc` case starts a paid run. Tirion lock released.
+- **requests:** lane A: please merge #36 (it includes #34) once CI is green; the night should start from a `main` that has it. Lane C: the wrong first diagnoses are kept as `*.before-spec32.json`; leave those out of the site data.
+- **next:** bring the night plan to the user (targets, limit); then spec 30.
+- **spend:** $0 today (lane B).
