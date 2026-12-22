@@ -33,6 +33,7 @@ import {
   scriptedStages,
   startNight
 } from "./fakes/nightScenario.js";
+import { CHILD_TEST_TIMEOUT_MS, waitForChild } from "./helpers/waitForChild.js";
 import { BASE_SHA, FAST_VERIFY, FIX_PR, FIX_SHA, REPO, fixGitHub, scriptRuns } from "./fakes/verifierScenario.js";
 
 let runId: string;
@@ -68,14 +69,7 @@ async function killNightAt(hangAt: string) {
   child.stderr?.on("data", (d) => (logs += d.toString()));
   const exited = new Promise((resolve) => child.once("exit", resolve));
 
-  const waitStart = Date.now();
-  while (!fs.existsSync(path.join(dir, "hanging"))) {
-    if (Date.now() - waitStart > 15000 || child.exitCode !== null) {
-      child.kill("SIGKILL");
-      throw new Error(`The child did not reach ${hangAt}. Logs: ${logs}`);
-    }
-    await new Promise((r) => setTimeout(r, 25));
-  }
+  await waitForChild(child, () => fs.existsSync(path.join(dir, "hanging")), hangAt, () => logs);
   child.kill("SIGKILL");
   await exited;
 
@@ -153,7 +147,7 @@ describe("night", () => {
     expect(count("migrate")).toBe(1);
     expect(count("opened pull request")).toBe(0);
     expect(count("verify")).toBe(0);
-  }, 30000);
+  }, CHILD_TEST_TIMEOUT_MS);
 
   it("verifies and guards the existing fix PR after a kill that followed the agent", async () => {
     const result = await resumeAfterKill("migrate", { ...newWorld(), agentFinished: true });
@@ -164,7 +158,7 @@ describe("night", () => {
     expect(count("opened pull request")).toBe(1);
     expect(count("verify")).toBe(1);
     expect(count("guard")).toBe(1);
-  }, 30000);
+  }, CHILD_TEST_TIMEOUT_MS);
 
   it("runs verify again after a kill during it, without migrating again", async () => {
     const result = await resumeAfterKill("verify");
@@ -173,7 +167,7 @@ describe("night", () => {
     expect(count("migrate")).toBe(1);
     expect(count("opened pull request")).toBe(1);
     expect(count("verify")).toBe(2);
-  }, 30000);
+  }, CHILD_TEST_TIMEOUT_MS);
 
   it("posts nothing for a fix GitHub merged after a kill that followed success, and records the merge", async () => {
     await killNightAt("guard-success");
@@ -196,7 +190,7 @@ describe("night", () => {
     expect(events(result.ledgerFile, "merged").filter((r) => r.step === "guard.provenance")).toHaveLength(1);
     const runKey = `verify-v1-KaustubhUp025-keep-a-changelog-${FIX_SHA}-ubuntu-24.04--ubuntu-26.04`;
     fs.rmSync(path.join(".brownout-state", runKey), { recursive: true, force: true });
-  }, 30000);
+  }, CHILD_TEST_TIMEOUT_MS);
 
   it.each(["pending", "armed"])(
     "finishes a Guard killed once it was %s, arming at most once and repeating nothing else",
@@ -229,7 +223,7 @@ describe("night", () => {
       const runKey = `verify-v1-KaustubhUp025-keep-a-changelog-${FIX_SHA}-ubuntu-24.04--ubuntu-26.04`;
       fs.rmSync(path.join(".brownout-state", runKey), { recursive: true, force: true });
     },
-    30000
+    CHILD_TEST_TIMEOUT_MS
   );
 
   it("records one handoff per stage boundary, with the keys of the result and none of its values", async () => {
@@ -606,7 +600,7 @@ describe("night: re-checks", () => {
     ]);
     expect(count("opened pull request")).toBe(1);
     expect(count("paid migration")).toBe(1);
-  }, 30000);
+  }, CHILD_TEST_TIMEOUT_MS);
 
   it("runs the real canary on new branches in each slot and night, and not again within one", async () => {
     const gh = fixGitHub();

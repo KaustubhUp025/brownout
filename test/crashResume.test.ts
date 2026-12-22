@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { resumeScoutWorkflow } from "../src/crew/scoutWorkflow.js";
 import { FakeGitHubClient } from "./fakes/FakeGitHubClient.js";
 import { CheckpointStore } from "../src/store/checkpointStore.js";
+import { CHILD_TEST_TIMEOUT_MS, waitForChild } from "./helpers/waitForChild.js";
 
 function readEffects(dir: string): Array<{ op: string; ts: number }> {
   const effectsFile = path.join(dir, "effects.jsonl");
@@ -32,18 +33,12 @@ describe("Crash and Resume Workflow (Recipe 39 style)", () => {
     child.stderr?.on("data", (d) => { childLogs += d.toString(); });
 
     // Wait until child process reaches load_manifest
-    const start = Date.now();
-    while (true) {
-      const effects = readEffects(testDir);
-      if (effects.some((e) => e.op === "load_manifest")) {
-        break;
-      }
-      if (Date.now() - start > 15000) {
-        child.kill("SIGKILL");
-        throw new Error(`Timed out waiting for child process to reach load_manifest. Logs: ${childLogs}`);
-      }
-      await new Promise((r) => setTimeout(r, 50));
-    }
+    await waitForChild(
+      child,
+      () => readEffects(testDir).some((e) => e.op === "load_manifest"),
+      "load_manifest",
+      () => childLogs
+    );
 
     // Kill the child mid-workflow during load_manifest
     child.kill("SIGKILL");
@@ -105,5 +100,5 @@ describe("Crash and Resume Workflow (Recipe 39 style)", () => {
     expect(scoreCountPost).toBe(1);
 
     fs.rmSync(testDir, { recursive: true, force: true });
-  }, 20000);
+  }, CHILD_TEST_TIMEOUT_MS);
 });

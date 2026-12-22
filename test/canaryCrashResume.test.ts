@@ -8,6 +8,7 @@ import { SavedRunsData, resumeCanaryWorkflow } from "../src/crew/canaryWorkflow.
 import { FakeGitHubClient } from "./fakes/FakeGitHubClient.js";
 import { CheckpointStore } from "../src/store/checkpointStore.js";
 import { Ledger } from "../src/store/ledger.js";
+import { CHILD_TEST_TIMEOUT_MS, waitForChild } from "./helpers/waitForChild.js";
 
 function readEffects(dir: string): Array<{ op: string; ts: number; details?: unknown }> {
   const effectsFile = path.join(dir, "effects.jsonl");
@@ -35,18 +36,12 @@ describe("Pull-the-plug Canary Workflow Crash & Resume", () => {
 
     // Wait until child process reaches await_runs polling
     console.log("Waiting for child process...");
-    const start = Date.now();
-    while (true) {
-      const effects = readEffects(testDir);
-      if (effects.some((e) => e.op === "await_runs_polling_started")) {
-        break;
-      }
-      if (Date.now() - start > 15000) {
-        child.kill("SIGKILL");
-        throw new Error(`Timed out waiting for child process to reach await_runs_polling_started. Logs: ${childLogs}`);
-      }
-      await new Promise((r) => setTimeout(r, 50));
-    }
+    await waitForChild(
+      child,
+      () => readEffects(testDir).some((e) => e.op === "await_runs_polling_started"),
+      "await_runs_polling_started",
+      () => childLogs
+    );
 
     child.kill("SIGKILL");
     await new Promise((r) => setTimeout(r, 200));
@@ -171,5 +166,5 @@ describe("Pull-the-plug Canary Workflow Crash & Resume", () => {
     expect(settledRecord).toBeDefined();
 
     fs.rmSync(testDir, { recursive: true, force: true });
-  }, 25000);
+  }, CHILD_TEST_TIMEOUT_MS);
 });
