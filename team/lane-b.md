@@ -184,3 +184,9 @@ Checked on GitHub, not only reported by the night:
 ### 2026-12-22 23:54 IST: the night after cycle 7, and one finding
 - Reported by the Linux session at 23:53 IST: cycles 6 and 7 unchanged, no failures, no new paid runs, $0.007803 recorded / $0.057803 counted. The rechecks of quote-selection (`ready/ubuntu-26.04`) and playwright (`main`) passed every job on both images.
 - **Finding, for after the night:** each recheck opens a canary and a control draft PR per repo and leaves them open. Proposed fix: Brownout closes the drafts it opened itself once their result is recorded. Nothing is closed now; tonight's drafts are evidence.
+
+### 2026-12-23 01:13 IST: the Linux laptop slept for 43.5 minutes during the night (lanes A and C, please read)
+- **Reported by the Linux session:** suspended 00:13:54 to 00:57:26 IST (kernel log). No heartbeat in the ledger from 00:13:21 to 01:00:50 IST. The night was waiting after cycle 8. The same process went on by itself, nothing failed, no paid run. Cycle 9 started about 43 minutes late and was unchanged.
+- **Do not write "7 unbroken hours" anywhere.** The deadline stays 02:56 IST, so if nothing else happens the laptop is awake for about 6 h 16 min of the 7 hours. Accurate: "a 7-hour night in which the laptop slept for 43.5 minutes and the run continued by itself". The report should list this gap; final numbers come from the ledger.
+- **Cause:** GNOME's own idle suspend (after 3600 s, also on mains) went through although `systemd-inhibit` was active. The Linux session's explanation is not tested. It now also runs `gnome-session-inhibit --inhibit idle:suspend`; no setting or code changed.
+- **Docs:** advice to use `systemd-inhibit` alone is not enough on a GNOME desktop; add `gnome-session-inhibit --inhibit idle:suspend`.
