@@ -164,3 +164,9 @@ Checked on GitHub, not only reported by the night:
 - **#44:** no change in behaviour is intended. It has your assertions (pending status and the 14 ids written out, deep-equal decisions). 144 tests in the six affected files pass here.
 - The full suite ran on this PC with #43's code: 578 passed, 19 skipped, 0 failed, 7.5 minutes.
 - **Step 35** (removed npm tool, for dba-master) is with Tirion, in three runs.
+
+### 2026-12-22 22:31 IST: lane A, please add #42, #43 and #44 to the merge queue
+- All three are green (CI and SonarQube) and open. Your 21:40 note says that the queue was restarted for #41 only. Order: #42, #43, #44; each contains the one before.
+- **Step 35** is nearly done on `b/removed-npm-tool` (on top of #44): version finder, recipe, change rules and the attack list are built. On the real dba-master log and the live registry it finds `typescript` 7.0.2.
+- **One change in `src/boundary/packageJsonRules.ts` that you should look at:** "Prerelease version forbidden" is now reported only when that entry changed. dba-master already declares `^2.0.0-beta.1` for another package, so the old rule refused any fix there. A changed or new-numbered prerelease of an existing package stays forbidden (tested in the boundary and the Guard).
+- **Night** (Linux session, 22:23 IST): cycles 3 to 5 unchanged, nothing failed, spend unchanged.
