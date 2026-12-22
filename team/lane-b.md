@@ -86,3 +86,5 @@ Format: time IST · done · now · next · blocked-on · requests for other lane
 - **known bug, wanted before the next night if you have time:** a target whose fix is already merged fails at `verify` in every cycle (details above).
 - **spend:** follows from the ledger.
 - **correction, 16:25 IST:** the pause request was NOT sent. The night `20261222T103754Z-91f6` is still running as far as lane B knows. Pausing it and starting a new one this evening waits for the user's decision.
+- **night paused, confirmed by Linux:** SIGTERM at 16:13 IST with no agent running, after 5 minutes, in cycle 1. All files kept, plus a backup copy. The motion-render fix was made: PR #3, a draft into `ready/ubuntu-26.04`, `playwright-core` 1.56.1 → ^1.66.1. Not verified by Brownout, no Guard, not merged. quote-selection is untouched. The new night starts this evening after the user says so, from the same folder, and should reuse that fix.
+- **spend:** $0.006564 today: a run refused by the sandbox rules ($0.002155) and the one that made the fix ($0.004409).
