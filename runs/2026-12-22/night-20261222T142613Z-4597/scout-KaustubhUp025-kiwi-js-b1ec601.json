@@ -1,0 +1,33 @@
+{
+  "repo": "KaustubhUp025/kiwi-js",
+  "baseSha": "b1ec601f8a2b50b57d0b64845f577247c192ab24",
+  "jobs": [
+    {
+      "job": "build",
+      "workflowPath": ".github/workflows/build.yml",
+      "label": "ubuntu-latest",
+      "risk": "low",
+      "reasons": [
+        "Explicitly pinned Node.js version (22) via setup action"
+      ]
+    },
+    {
+      "job": "release",
+      "workflowPath": ".github/workflows/release.yml",
+      "label": "ubuntu-latest",
+      "risk": "low",
+      "reasons": [
+        "Explicitly pinned Node.js version (22) via setup action"
+      ]
+    },
+    {
+      "job": "test",
+      "workflowPath": ".github/workflows/release.yml",
+      "label": "ubuntu-latest",
+      "risk": "low",
+      "reasons": [
+        "Explicitly pinned Node.js version (22) via setup action"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "repo": "KaustubhUp025/playwright",
+  "baseSha": "6aecabf5570cce063963326691b29b8ac7a2f121",
+  "jobs": [
+    {
+      "job": "publish",
+      "workflowPath": ".github/workflows/release.yml",
+      "label": "ubuntu-latest",
+      "risk": "high",
+      "reasons": [
+        "OS change ubuntu-24.04 -> ubuntu-26.04: Playwright --with-deps installs OS-coupled packages",
+        "Default version changed for Node.js (22.* (default) -> 24.* (default)): no explicit setup pin"
+      ]
+    },
+    {
+      "job": "test",
+      "workflowPath": ".github/workflows/ci.yml",
+      "label": "ubuntu-latest",
+      "risk": "high",
+      "reasons": [
+        "OS change ubuntu-24.04 -> ubuntu-26.04: Playwright --with-deps installs OS-coupled packages",
+        "Default version changed for Node.js (22.* (default) -> 24.* (default)): no explicit setup pin"
+      ]
+    }
+  ]
+}

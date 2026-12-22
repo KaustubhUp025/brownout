@@ -1,0 +1,157 @@
+{
+  "repo": "KaustubhUp025/motion-render",
+  "prNumber": 3,
+  "baseSha": "b941b52f21a562f2ed70bf65fdce50f7b721f74c",
+  "fixSha": "d64433baaf914309781986d9407ec0115f5abfa5",
+  "decidedAt": "2026-12-22T14:28:28.166Z",
+  "verdict": "block",
+  "checks": [
+    {
+      "id": "fix_pr",
+      "status": "pass",
+      "detail": "open at d64433baaf914309781986d9407ec0115f5abfa5"
+    },
+    {
+      "id": "evidence",
+      "status": "pass",
+      "detail": "migration, verification, canary and PR agree"
+    },
+    {
+      "id": "runs",
+      "status": "block",
+      "detail": "'CI' on the old image: failure; 'CI' on the new image: failure"
+    },
+    {
+      "id": "jobs_present",
+      "status": "pass",
+      "detail": "3 jobs on both images, including all canary jobs"
+    },
+    {
+      "id": "jobs_success",
+      "status": "block",
+      "detail": "'CI / node-suite' on the old image: failure; 'CI / standalone-skill' on the new image: failure; 'CI / node-suite' on the new image: failure"
+    },
+    {
+      "id": "regression_fixed",
+      "status": "block",
+      "detail": "regressed job 'CI / node-suite' did not pass; regressed job 'CI / standalone-skill' did not pass"
+    },
+    {
+      "id": "sonar_gate",
+      "status": "pass",
+      "detail": "OK for d64433baaf914309781986d9407ec0115f5abfa5"
+    },
+    {
+      "id": "allowed_files",
+      "status": "pass",
+      "detail": "2 changed files, all allowed"
+    },
+    {
+      "id": "no_github_changes",
+      "status": "pass",
+      "detail": "nothing under .github/ changed"
+    },
+    {
+      "id": "tests_intact",
+      "status": "pass",
+      "detail": "no test removed, skipped or weakened"
+    },
+    {
+      "id": "package_json",
+      "status": "pass",
+      "detail": "no downgrade, prerelease or script change"
+    },
+    {
+      "id": "lockfile_audit",
+      "status": "pass",
+      "detail": "lockfile audit passed"
+    },
+    {
+      "id": "diff_size",
+      "status": "pass",
+      "detail": "2 files, 2 lines outside the lockfile"
+    },
+    {
+      "id": "review_rules",
+      "status": "pass",
+      "detail": "no rule asks for a human"
+    }
+  ],
+  "receipt": {
+    "fixSha": "d64433baaf914309781986d9407ec0115f5abfa5",
+    "expectedHeadOid": null,
+    "baseRef": "ready/ubuntu-26.04",
+    "diffSha256": "9a1eb3d0e36013648fdc356099ce156357a188436f103c208efae03aa431eb6d",
+    "sonar": {
+      "projectKey": "KaustubhUp025_motion-render",
+      "gate": "OK",
+      "analysedSha": "d64433baaf914309781986d9407ec0115f5abfa5",
+      "analysisDate": "2026-12-22T10:42:44+0000"
+    },
+    "checks": [
+      {
+        "id": "fix_pr",
+        "status": "pass"
+      },
+      {
+        "id": "evidence",
+        "status": "pass"
+      },
+      {
+        "id": "runs",
+        "status": "block"
+      },
+      {
+        "id": "jobs_present",
+        "status": "pass"
+      },
+      {
+        "id": "jobs_success",
+        "status": "block"
+      },
+      {
+        "id": "regression_fixed",
+        "status": "block"
+      },
+      {
+        "id": "sonar_gate",
+        "status": "pass"
+      },
+      {
+        "id": "allowed_files",
+        "status": "pass"
+      },
+      {
+        "id": "no_github_changes",
+        "status": "pass"
+      },
+      {
+        "id": "tests_intact",
+        "status": "pass"
+      },
+      {
+        "id": "package_json",
+        "status": "pass"
+      },
+      {
+        "id": "lockfile_audit",
+        "status": "pass"
+      },
+      {
+        "id": "diff_size",
+        "status": "pass"
+      },
+      {
+        "id": "review_rules",
+        "status": "pass"
+      }
+    ]
+  },
+  "armed": false,
+  "notArmedReason": "the verdict is block",
+  "status": {
+    "context": "brownout/guard",
+    "state": "failure",
+    "description": "Merge Guard BLOCK: runs, jobs_success, regression_fixed"
+  }
+}

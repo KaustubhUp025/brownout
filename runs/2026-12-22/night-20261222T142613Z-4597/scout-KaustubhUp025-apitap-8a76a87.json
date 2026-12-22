@@ -1,0 +1,16 @@
+{
+  "repo": "KaustubhUp025/apitap",
+  "baseSha": "8a76a873c7363dd35185d4ae72d4523497e0f453",
+  "jobs": [
+    {
+      "job": "test",
+      "workflowPath": ".github/workflows/ci.yml",
+      "label": "ubuntu-latest",
+      "risk": "high",
+      "reasons": [
+        "OS change ubuntu-24.04 -> ubuntu-26.04: Playwright --with-deps installs OS-coupled packages",
+        "Default version changed for Node.js (22.* (default) -> 24.* (default)): no explicit setup pin"
+      ]
+    }
+  ]
+}

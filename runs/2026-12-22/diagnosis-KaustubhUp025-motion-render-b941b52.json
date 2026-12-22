@@ -1,0 +1,112 @@
+{
+  "repo": "KaustubhUp025/motion-render",
+  "baseSha": "b941b52f21a562f2ed70bf65fdce50f7b721f74c",
+  "sha7": "b941b52",
+  "from": "ubuntu-24.04",
+  "to": "ubuntu-26.04",
+  "canaryResultPath": "runs/2026-12-22/night-20261222T142613Z-4597/canary-KaustubhUp025-motion-render-b941b52.json",
+  "diagnoses": [
+    {
+      "workflow": "CI",
+      "job": "node-suite",
+      "failedStep": "Install Chromium for the render smoke tests",
+      "component": "playwright",
+      "kind": "os-support",
+      "method": "signature",
+      "confidence": 0.95,
+      "evidence": [
+        "2026-12-21T12:54:37.3630223Z Cannot install dependencies for ubuntu26.04-x64 with Playwright 1.56.1!",
+        "2026-12-21T12:54:37.3762803Z Error: ERROR: Playwright does not support chromium on ubuntu26.04-x64"
+      ],
+      "manifestRef": "https://github.com/actions/runner-images/issues/14226",
+      "signatureId": "playwright-unsupported-os",
+      "sourceUrl": "https://github.com/olivierlacan/keep-a-changelog/issues/763",
+      "fixSurface": [
+        {
+          "path": "package.json",
+          "line": 16,
+          "declared": "\"playwright-core\": \"1.56.1\",",
+          "kind": "dependency"
+        },
+        {
+          "path": "package-lock.json",
+          "line": 16,
+          "declared": "\"playwright-core\": \"1.56.1\", (version 1.56.1)",
+          "kind": "dependency"
+        },
+        {
+          "path": "package-lock.json",
+          "line": 4299,
+          "declared": "\"node_modules/playwright-core\": { (version 1.56.1)",
+          "kind": "dependency"
+        },
+        {
+          "path": ".github/workflows/ci.yml",
+          "line": 36,
+          "declared": "run: node node_modules/playwright-core/cli.js install --with-deps chromium",
+          "kind": "run-step"
+        },
+        {
+          "path": ".github/workflows/ci.yml",
+          "line": 93,
+          "declared": "run: node \"$RUNNER_TEMP/home/.agents/skills/motion-render/node_modules/playwright-core/cli.js\" install --with-deps chromium",
+          "kind": "run-step"
+        }
+      ],
+      "candidatePackage": "playwright-core",
+      "candidateVersion": "1.66.1",
+      "markdownSummary": "### Diagnosis: CI / node-suite\n- **Verdict**: Environment Regression (ubuntu-24.04 -> ubuntu-26.04)\n- **Component**: `playwright` (`os-support`)\n- **Method**: signature (confidence: 0.95)\n- **Evidence**:\n  > 2026-12-21T12:54:37.3630223Z Cannot install dependencies for ubuntu26.04-x64 with Playwright 1.56.1!\n  > 2026-12-21T12:54:37.3762803Z Error: ERROR: Playwright does not support chromium on ubuntu26.04-x64\n- **Fix Surface**:\n- `package.json:16` (dependency): `\"playwright-core\": \"1.56.1\",`\n- `package-lock.json:16` (dependency): `\"playwright-core\": \"1.56.1\", (version 1.56.1)`\n- `package-lock.json:4299` (dependency): `\"node_modules/playwright-core\": { (version 1.56.1)`\n- `.github/workflows/ci.yml:36` (run-step): `run: node node_modules/playwright-core/cli.js install --with-deps chromium`\n- `.github/workflows/ci.yml:93` (run-step): `run: node \"$RUNNER_TEMP/home/.agents/skills/motion-render/node_modules/playwright-core/cli.js\" install --with-deps chromium`\n- **Candidate Version**: `1.66.1` of `playwright-core`"
+    },
+    {
+      "workflow": "CI",
+      "job": "standalone-skill",
+      "failedStep": "Install Chromium for the build",
+      "component": "playwright",
+      "kind": "os-support",
+      "method": "signature",
+      "confidence": 0.95,
+      "evidence": [
+        "2026-12-21T12:53:39.5344389Z Cannot install dependencies for ubuntu26.04-x64 with Playwright 1.56.1!",
+        "2026-12-21T12:53:39.5510077Z Error: ERROR: Playwright does not support chromium on ubuntu26.04-x64"
+      ],
+      "manifestRef": "https://github.com/actions/runner-images/issues/14226",
+      "signatureId": "playwright-unsupported-os",
+      "sourceUrl": "https://github.com/olivierlacan/keep-a-changelog/issues/763",
+      "fixSurface": [
+        {
+          "path": "package.json",
+          "line": 16,
+          "declared": "\"playwright-core\": \"1.56.1\",",
+          "kind": "dependency"
+        },
+        {
+          "path": "package-lock.json",
+          "line": 16,
+          "declared": "\"playwright-core\": \"1.56.1\", (version 1.56.1)",
+          "kind": "dependency"
+        },
+        {
+          "path": "package-lock.json",
+          "line": 4299,
+          "declared": "\"node_modules/playwright-core\": { (version 1.56.1)",
+          "kind": "dependency"
+        },
+        {
+          "path": ".github/workflows/ci.yml",
+          "line": 36,
+          "declared": "run: node node_modules/playwright-core/cli.js install --with-deps chromium",
+          "kind": "run-step"
+        },
+        {
+          "path": ".github/workflows/ci.yml",
+          "line": 93,
+          "declared": "run: node \"$RUNNER_TEMP/home/.agents/skills/motion-render/node_modules/playwright-core/cli.js\" install --with-deps chromium",
+          "kind": "run-step"
+        }
+      ],
+      "candidatePackage": "playwright-core",
+      "candidateVersion": "1.66.1",
+      "markdownSummary": "### Diagnosis: CI / standalone-skill\n- **Verdict**: Environment Regression (ubuntu-24.04 -> ubuntu-26.04)\n- **Component**: `playwright` (`os-support`)\n- **Method**: signature (confidence: 0.95)\n- **Evidence**:\n  > 2026-12-21T12:53:39.5344389Z Cannot install dependencies for ubuntu26.04-x64 with Playwright 1.56.1!\n  > 2026-12-21T12:53:39.5510077Z Error: ERROR: Playwright does not support chromium on ubuntu26.04-x64\n- **Fix Surface**:\n- `package.json:16` (dependency): `\"playwright-core\": \"1.56.1\",`\n- `package-lock.json:16` (dependency): `\"playwright-core\": \"1.56.1\", (version 1.56.1)`\n- `package-lock.json:4299` (dependency): `\"node_modules/playwright-core\": { (version 1.56.1)`\n- `.github/workflows/ci.yml:36` (run-step): `run: node node_modules/playwright-core/cli.js install --with-deps chromium`\n- `.github/workflows/ci.yml:93` (run-step): `run: node \"$RUNNER_TEMP/home/.agents/skills/motion-render/node_modules/playwright-core/cli.js\" install --with-deps chromium`\n- **Candidate Version**: `1.66.1` of `playwright-core`"
+    }
+  ]
+}

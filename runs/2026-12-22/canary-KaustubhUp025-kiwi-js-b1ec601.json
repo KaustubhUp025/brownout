@@ -4,7 +4,7 @@
   "sha7": "b1ec601",
   "from": "ubuntu-24.04",
   "to": "ubuntu-26.04",
-  "timestamp": "2026-12-22T06:43:42.374Z",
+  "timestamp": "2026-12-22T15:17:17.131Z",
   "canaryPrUrl": "https://github.com/KaustubhUp025/kiwi-js/pull/1",
   "controlPrUrl": "https://github.com/KaustubhUp025/kiwi-js/pull/2",
   "canaryRunUrl": "https://github.com/KaustubhUp025/kiwi-js/actions/runs/50992665544",
@@ -21,7 +21,7 @@
         "durationS": 57,
         "url": "https://github.com/KaustubhUp025/kiwi-js/actions/runs/50992665544/job/157426661039",
         "failedStep": "Build",
-        "logExcerptPath": ".brownout-state\\canary-v2-KaustubhUp025-kiwi-js-b1ec601-ubuntu-24.04--ubuntu-26.04\\logs\\canary-build-Build--24-.log"
+        "logExcerptPath": ".brownout-state/canary-v2-KaustubhUp025-kiwi-js-b1ec601-ubuntu-24.04--ubuntu-26.04/logs/canary-build-Build--24-.log"
       },
       "control": {
         "workflowName": "build",
@@ -42,7 +42,7 @@
         "durationS": 71,
         "url": "https://github.com/KaustubhUp025/kiwi-js/actions/runs/50992665544/job/157426661335",
         "failedStep": "Build",
-        "logExcerptPath": ".brownout-state\\canary-v2-KaustubhUp025-kiwi-js-b1ec601-ubuntu-24.04--ubuntu-26.04\\logs\\canary-build-Build--26-.log"
+        "logExcerptPath": ".brownout-state/canary-v2-KaustubhUp025-kiwi-js-b1ec601-ubuntu-24.04--ubuntu-26.04/logs/canary-build-Build--26-.log"
       },
       "control": {
         "workflowName": "build",
@@ -63,7 +63,7 @@
         "durationS": 49,
         "url": "https://github.com/KaustubhUp025/kiwi-js/actions/runs/50992665544/job/157426661484",
         "failedStep": "Build",
-        "logExcerptPath": ".brownout-state\\canary-v2-KaustubhUp025-kiwi-js-b1ec601-ubuntu-24.04--ubuntu-26.04\\logs\\canary-build-Build--22-.log"
+        "logExcerptPath": ".brownout-state/canary-v2-KaustubhUp025-kiwi-js-b1ec601-ubuntu-24.04--ubuntu-26.04/logs/canary-build-Build--22-.log"
       },
       "control": {
         "workflowName": "build",

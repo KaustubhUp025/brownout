@@ -1,0 +1,24 @@
+{
+  "repo": "KaustubhUp025/EX-Installer",
+  "baseSha": "d72aa130884a26082ac707b754a52fade733eeb0",
+  "jobs": [
+    {
+      "job": "build",
+      "workflowPath": ".github/workflows/docs.yml",
+      "label": "ubuntu-latest",
+      "risk": "high",
+      "reasons": [
+        "OS change ubuntu-24.04 -> ubuntu-26.04: command uses apt package manager"
+      ]
+    },
+    {
+      "job": "add_to_project",
+      "workflowPath": ".github/workflows/new-items.yml",
+      "label": "ubuntu-latest",
+      "risk": "none",
+      "reasons": [
+        "No risk factors identified for runner shift"
+      ]
+    }
+  ]
+}

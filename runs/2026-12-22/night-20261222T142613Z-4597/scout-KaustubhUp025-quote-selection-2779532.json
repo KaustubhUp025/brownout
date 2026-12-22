@@ -1,0 +1,51 @@
+{
+  "repo": "KaustubhUp025/quote-selection",
+  "baseSha": "27795321cc2e38129d4fbbed64fed2324fcf866c",
+  "jobs": [
+    {
+      "job": "bump-version",
+      "workflowPath": ".github/workflows/release.yml",
+      "label": "ubuntu-latest",
+      "risk": "medium",
+      "reasons": [
+        "Default version changed for Node.js (22.* (default) -> 24.* (default)): no explicit setup pin"
+      ]
+    },
+    {
+      "job": "publish",
+      "workflowPath": ".github/workflows/release.yml",
+      "label": "ubuntu-latest",
+      "risk": "medium",
+      "reasons": [
+        "Default version changed for Node.js (22.* (default) -> 24.* (default)): no explicit setup pin"
+      ]
+    },
+    {
+      "job": "publish-npm",
+      "workflowPath": ".github/workflows/publish.yml",
+      "label": "ubuntu-latest",
+      "risk": "medium",
+      "reasons": [
+        "Default version changed for Node.js (22.* (default) -> 24.* (default)): no explicit setup pin"
+      ]
+    },
+    {
+      "job": "build",
+      "workflowPath": ".github/workflows/nodejs.yml",
+      "label": "ubuntu-latest",
+      "risk": "low",
+      "reasons": [
+        "Explicitly pinned Node.js version (24.x) via setup action"
+      ]
+    },
+    {
+      "job": "create-release",
+      "workflowPath": ".github/workflows/release.yml",
+      "label": "ubuntu-latest",
+      "risk": "none",
+      "reasons": [
+        "No risk factors identified for runner shift"
+      ]
+    }
+  ]
+}

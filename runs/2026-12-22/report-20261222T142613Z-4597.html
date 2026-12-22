@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>Brownout night 20261222T142613Z-4597</title>
+<style>
+:root{color-scheme:light dark;--fg:#1b1f24;--bg:#fff;--link:#0550ae;--warn:#fff1c2;--line:#d0d7de}
+@media (prefers-color-scheme:dark){:root{--fg:#e6edf3;--bg:#0d1117;--link:#79c0ff;--warn:#4d3800;--line:#30363d}}
+body{margin:0 auto;max-width:48rem;padding:1rem;font:16px/1.5 system-ui,sans-serif;color:var(--fg);background:var(--bg);overflow-wrap:anywhere}
+a{color:var(--link)}
+h2{border-bottom:1px solid var(--line);font-size:1.25rem}
+h3{font-size:1.05rem}
+.lead{font-weight:700;font-size:1.15rem}
+.warning{background:var(--warn);padding:.5rem;border-radius:.3rem}
+.item{margin:.25rem 0;padding-left:.75rem;border-left:2px solid var(--line)}
+</style>
+</head>
+<body>
+<p class="lead">Needs your attention: the Merge Guard blocked the fix for KaustubhUp025/motion-render; the fix pull request for KaustubhUp025/quote-selection is waiting for your review; 1 job(s) regressed in KaustubhUp025/EX-Installer and there is no fix; 1 job(s) regressed in KaustubhUp025/dba-master and there is no fix; 3 job(s) regressed in KaustubhUp025/kiwi-js and there is no fix; a human is needed; 7 stage failure(s); 1 gap(s) of more than 10 minutes.</p>
+<h2>Run facts</h2>
+<p class="item">Night: 20261222T142613Z-4597</p>
+<p class="item">Start: 2026-12-22T14:26:13.667Z</p>
+<p class="item">End: 2026-12-22T21:26:13.766Z</p>
+<p class="item">Time alive (from 96 heartbeats): 6 h 11 min</p>
+<p class="item">Gaps over 10 minutes: 1</p>
+<p class="item">Gap: no heartbeat from 2026-12-22T18:43:21.189Z to 2026-12-22T19:30:50.747Z</p>
+<p class="item">Resumes: 1</p>
+<p class="item">Cycles with work: 1</p>
+<p class="item">Unchanged cycles: 10</p>
+<p class="item">Failed cycles: 1</p>
+<h2>Result per target</h2>
+<h3>KaustubhUp025/motion-render at b941b52</h3>
+<p class="item">Reused: this result was saved at 2026-12-22T10:39:43.045Z, before this night started</p>
+<p class="item">Regressed job: CI / node-suite: <a href="https://github.com/KaustubhUp025/motion-render/actions/runs/50804923801/job/156788129346">ubuntu-24.04 run</a>, <a href="https://github.com/KaustubhUp025/motion-render/actions/runs/50804923573/job/156788130343">ubuntu-26.04 run</a></p>
+<p class="item">Regressed job: CI / standalone-skill: <a href="https://github.com/KaustubhUp025/motion-render/actions/runs/50804923801/job/156788129648">ubuntu-24.04 run</a>, <a href="https://github.com/KaustubhUp025/motion-render/actions/runs/50804923573/job/156788130701">ubuntu-26.04 run</a></p>
+<p class="item">Cause for CI / node-suite: playwright (os-support), found by signature, confidence 0.95</p>
+<p class="item">Evidence: 2026-12-21T12:54:37.3630223Z Cannot install dependencies for ubuntu26.04-x64 with Playwright 1.56.1!</p>
+<p class="item">Evidence: 2026-12-21T12:54:37.3762803Z Error: ERROR: Playwright does not support chromium on ubuntu26.04-x64</p>
+<p class="item">Cause for CI / standalone-skill: playwright (os-support), found by signature, confidence 0.95</p>
+<p class="item">Evidence: 2026-12-21T12:53:39.5344389Z Cannot install dependencies for ubuntu26.04-x64 with Playwright 1.56.1!</p>
+<p class="item">Evidence: 2026-12-21T12:53:39.5510077Z Error: ERROR: Playwright does not support chromium on ubuntu26.04-x64</p>
+<p class="item">Fix pull request: <a href="https://github.com/KaustubhUp025/motion-render/pull/3">#3</a></p>
+<p class="item">Reused: this result was saved at 2026-12-22T10:42:38.999Z, before this night started</p>
+<p class="item">Verified fix SHA: d64433baaf914309781986d9407ec0115f5abfa5</p>
+<p class="item">ubuntu-24.04: CI / skills-ref: success <a href="https://github.com/KaustubhUp025/motion-render/actions/runs/51037069948/job/157575491504">run</a></p>
+<p class="item">ubuntu-24.04: CI / node-suite: failure <a href="https://github.com/KaustubhUp025/motion-render/actions/runs/51037069948/job/157575491906">run</a></p>
+<p class="item">ubuntu-24.04: CI / standalone-skill: success <a href="https://github.com/KaustubhUp025/motion-render/actions/runs/51037069948/job/157575492075">run</a></p>
+<p class="item">ubuntu-26.04: CI / standalone-skill: failure <a href="https://github.com/KaustubhUp025/motion-render/actions/runs/51037059335/job/157575455510">run</a></p>
+<p class="item">ubuntu-26.04: CI / node-suite: failure <a href="https://github.com/KaustubhUp025/motion-render/actions/runs/51037059335/job/157575455963">run</a></p>
+<p class="item">ubuntu-26.04: CI / skills-ref: success <a href="https://github.com/KaustubhUp025/motion-render/actions/runs/51037059335/job/157575456190">run</a></p>
+<p class="item">SonarQube gate: OK (analysed d64433baaf914309781986d9407ec0115f5abfa5)</p>
+<p class="item">Merge Guard: BLOCK</p>
+<p class="item">Check runs: block: &#39;CI&#39; on the old image: failure; &#39;CI&#39; on the new image: failure</p>
+<p class="item">Check jobs_success: block: &#39;CI / node-suite&#39; on the old image: failure; &#39;CI / standalone-skill&#39; on the new image: failure; &#39;CI / node-suite&#39; on the new image: failure</p>
+<p class="item">Check regression_fixed: block: regressed job &#39;CI / node-suite&#39; did not pass; regressed job &#39;CI / standalone-skill&#39; did not pass</p>
+<p class="item">Two keys: <a href="https://sonarcloud.io/dashboard?id=KaustubhUp025_motion-render&amp;pullRequest=3">SonarQube gate OK</a>, brownout/guard BLOCK, not armed: the verdict is block</p>
+<h3>KaustubhUp025/quote-selection at 2779532</h3>
+<p class="item">Regressed job: Node CI / build (24.x): <a href="https://github.com/KaustubhUp025/quote-selection/actions/runs/50804935092/job/156788165939">ubuntu-24.04 run</a>, <a href="https://github.com/KaustubhUp025/quote-selection/actions/runs/50804934638/job/156788164854">ubuntu-26.04 run</a></p>
+<p class="item">Cause for Node CI / build (24.x): playwright (os-support), found by signature, confidence 0.95</p>
+<p class="item">Evidence: 2026-12-21T12:54:20.5422231Z Error: ERROR: Playwright does not support chromium on ubuntu26.04-x64</p>
+<p class="item">Fix pull request: <a href="https://github.com/KaustubhUp025/quote-selection/pull/3">#3</a></p>
+<p class="item">Verified fix SHA: 1ea6944b812b892bf2c821de713a0fff1f9af533</p>
+<p class="item">ubuntu-24.04: Node CI / build (24.x): success <a href="https://github.com/KaustubhUp025/quote-selection/actions/runs/51090177919/job/157757825689">run</a></p>
+<p class="item">ubuntu-24.04: Node CI / build (26.x): success <a href="https://github.com/KaustubhUp025/quote-selection/actions/runs/51090177919/job/157757826744">run</a></p>
+<p class="item">ubuntu-26.04: Node CI / build (26.x): success <a href="https://github.com/KaustubhUp025/quote-selection/actions/runs/51090168057/job/157757828644">run</a></p>
+<p class="item">ubuntu-26.04: Node CI / build (24.x): success <a href="https://github.com/KaustubhUp025/quote-selection/actions/runs/51090168057/job/157757829268">run</a></p>
+<p class="item">SonarQube gate: OK (analysed 1ea6944b812b892bf2c821de713a0fff1f9af533)</p>
+<p class="item">Merge Guard: PASS</p>
+<p class="item">Two keys: <a href="https://sonarcloud.io/dashboard?id=KaustubhUp025_quote-selection&amp;pullRequest=3">SonarQube gate OK</a>, brownout/guard PASS, merged into ready/ubuntu-26.04 by GitHub at 2026-12-22T15:05:40Z as d495775; at merge: SonarCloud (app 12526) success, brownout/guard success; head matches the armed SHA; fork main unchanged; diff sha256 8c56ed0cd223</p>
+<h3>KaustubhUp025/apitap at 8a76a87</h3>
+<p class="item">Regressed jobs: none. 0 of 1 jobs regressed</p>
+<p class="item">Fix pull request: none recorded</p>
+<p class="item">Job results on both images: not recorded</p>
+<p class="item">Merge Guard: no verdict recorded</p>
+<h3>KaustubhUp025/crx-gcal-url-opener at 40127ad</h3>
+<p class="item">Regressed jobs: none. 0 of 3 jobs regressed</p>
+<p class="item">Fix pull request: none recorded</p>
+<p class="item">Job results on both images: not recorded</p>
+<p class="item">Merge Guard: no verdict recorded</p>
+<h3>KaustubhUp025/playwright at 6aecabf</h3>
+<p class="item">Regressed jobs: none. 0 of 1 jobs regressed</p>
+<p class="item">Fix pull request: none recorded</p>
+<p class="item">Job results on both images: not recorded</p>
+<p class="item">Merge Guard: no verdict recorded</p>
+<h3>KaustubhUp025/EX-Installer at d72aa13</h3>
+<p class="item">Regressed job: Docs / build: <a href="https://github.com/KaustubhUp025/EX-Installer/actions/runs/50992656577/job/157431222746">ubuntu-24.04 run</a>, <a href="https://github.com/KaustubhUp025/EX-Installer/actions/runs/50992655215/job/157431208046">ubuntu-26.04 run</a></p>
+<p class="item">Cause for Docs / build: python (version-upgrade), found by llm, confidence 0.75</p>
+<p class="item">Evidence: Collecting Pillow==10.3.0 (from -r requirements.txt (line 6))</p>
+<p class="item">Evidence: Downloading pillow-10.3.0.tar.gz (46.6 MB)</p>
+<p class="item">Evidence: Getting requirements to build wheel: finished with status &#39;error&#39;</p>
+<p class="item">Evidence: KeyError: &#39;__version__&#39;</p>
+<p class="item">Evidence: &lt;tmp&gt;/pip-build-env-9m_w9i3o/overlay/local/lib/python3.14/dist-packages/setuptools/build_meta.py</p>
+<p class="item">Fix pull request: none. Outcome needs-human: No usable diagnosis (Docs / build: the fix surface is empty). No workspace was prepared and Tirion was not started.</p>
+<p class="item">Job results on both images: not recorded</p>
+<p class="item">Merge Guard: no verdict recorded</p>
+<h3>KaustubhUp025/dba-master at 4b95aab</h3>
+<p class="item">Regressed job: CI / build: <a href="https://github.com/KaustubhUp025/dba-master/actions/runs/50992659897/job/157426644307">ubuntu-24.04 run</a>, <a href="https://github.com/KaustubhUp025/dba-master/actions/runs/50992659694/job/157426644086">ubuntu-26.04 run</a></p>
+<p class="item">Cause for CI / build: typescript (removed-tool), found by signature, confidence 0.9</p>
+<p class="item">Evidence: 2026-12-22T06:41:54.6020823Z sh: 1: tsc: not found</p>
+<p class="item">Fix pull request: none recorded</p>
+<p class="item">Job results on both images: not recorded</p>
+<p class="item">Merge Guard: no verdict recorded</p>
+<h3>KaustubhUp025/kiwi-js at b1ec601</h3>
+<p class="item">Regressed job: build / Build (24): <a href="https://github.com/KaustubhUp025/kiwi-js/actions/runs/50992667029/job/157426665157">ubuntu-24.04 run</a>, <a href="https://github.com/KaustubhUp025/kiwi-js/actions/runs/50992665544/job/157426661039">ubuntu-26.04 run</a></p>
+<p class="item">Regressed job: build / Build (26): <a href="https://github.com/KaustubhUp025/kiwi-js/actions/runs/50992667029/job/157426664760">ubuntu-24.04 run</a>, <a href="https://github.com/KaustubhUp025/kiwi-js/actions/runs/50992665544/job/157426661335">ubuntu-26.04 run</a></p>
+<p class="item">Regressed job: build / Build (22): <a href="https://github.com/KaustubhUp025/kiwi-js/actions/runs/50992667029/job/157426665348">ubuntu-24.04 run</a>, <a href="https://github.com/KaustubhUp025/kiwi-js/actions/runs/50992665544/job/157426661484">ubuntu-26.04 run</a></p>
+<p class="item">Cause for build / Build (24): typescript (removed-tool), found by signature, confidence 0.9</p>
+<p class="item">Evidence: 2026-12-22T06:42:39.0821405Z /home/runner/work/_temp/aaff10a2-6f0c-435c-a101-c71f333be201.sh: line 1: tsc: command not found</p>
+<p class="item">Cause for build / Build (26): typescript (removed-tool), found by signature, confidence 0.9</p>
+<p class="item">Evidence: 2026-12-22T06:42:41.8186792Z /home/runner/work/_temp/511eb628-26b5-4d92-ae9c-73b4ca33a973.sh: line 1: tsc: command not found</p>
+<p class="item">Cause for build / Build (22): typescript (removed-tool), found by signature, confidence 0.9</p>
+<p class="item">Evidence: 2026-12-22T06:42:17.7752255Z /home/runner/work/_temp/8025aae0-bad9-4c13-b100-698073848b9b.sh: line 1: tsc: command not found</p>
+<p class="item">Fix pull request: none. Outcome needs-human: No usable diagnosis (build / Build (24): Only a workflow change could fix this: the fix surface has no dependency item, only .github/workflows/build.yml:52 (run-step).; build / Build (26): Only a workflow change could fix this: the fix surface has no dependency item, only .github/workflows/build.yml:52 (run-step).; build / Build (22): Only a workflow change could fix this: the fix surface has no dependency item, only .github/workflows/build.yml:52 (ru</p>
+<p class="item">Job results on both images: not recorded</p>
+<p class="item">Merge Guard: no verdict recorded</p>
+<h2>Re-checks</h2>
+<p class="item">KaustubhUp025/quote-selection ready/ubuntu-26.04: 3 re-check(s); last result: ubuntu-24.04 2 of 2 jobs success; ubuntu-26.04 2 of 2 jobs success</p>
+<p class="item">KaustubhUp025/playwright main: 3 re-check(s); last result: ubuntu-24.04 1 of 1 jobs success; ubuntu-26.04 1 of 1 jobs success</p>
+<h2>Omega handoffs</h2>
+<p class="item">KaustubhUp025/motion-render: scout → (b30dac75) canary → (reused) diagnose → (703872ac) migrate → (reused) verify → (b70f5bab) guard</p>
+<p class="item">KaustubhUp025/quote-selection: scout → (5b9e6808) canary → (3ce0a8c7) diagnose → (01d0d231) migrate → (57133d8d) verify → (caac2a6c) guard</p>
+<p class="item">KaustubhUp025/apitap: scout → (36042036) canary</p>
+<p class="item">KaustubhUp025/crx-gcal-url-opener: scout → (fa105e13) canary</p>
+<p class="item">KaustubhUp025/playwright: scout → (e28c3b89) canary</p>
+<p class="item">KaustubhUp025/EX-Installer: scout → (93b27bc6) canary → (74639f75) diagnose → (009a7eb3) migrate</p>
+<p class="item">KaustubhUp025/dba-master: scout → (04ac9bc7) canary → (d844be90) diagnose</p>
+<p class="item">KaustubhUp025/kiwi-js: scout → (1dd758f3) canary → (48036a97) diagnose → (125a354c) migrate</p>
+<h2>What went wrong</h2>
+<p class="item">Stage canary of KaustubhUp025/quote-selection failed: Canary workflow failed: step canary_await_runs: Command failed: gh api https://api.github.com/repos/KaustubhUp025/quote-selection/actions/runs?head_sha=cc5b9bc0580fd141a94a362498672afc20bf9aca&amp;per_page=100&amp;page=1 -i error connecting to api.github.com check your internet connection or https://githubstatus.com  [2026-12-22T14:29:40.592Z]</p>
+<p class="item">Stage probe of KaustubhUp025/apitap failed: Command failed: gh api https://api.github.com/repos/KaustubhUp025/apitap/commits/main -i error connecting to api.github.com check your internet connection or https://githubstatus.com  [2026-12-22T14:29:40.627Z]</p>
+<p class="item">Stage probe of KaustubhUp025/crx-gcal-url-opener failed: Command failed: gh api https://api.github.com/repos/KaustubhUp025/crx-gcal-url-opener/commits/main -i error connecting to api.github.com check your internet connection or https://githubstatus.com  [2026-12-22T14:29:40.659Z]</p>
+<p class="item">Stage probe of KaustubhUp025/playwright failed: Command failed: gh api https://api.github.com/repos/KaustubhUp025/playwright/commits/main -i error connecting to api.github.com check your internet connection or https://githubstatus.com  [2026-12-22T14:29:40.692Z]</p>
+<p class="item">Stage probe of KaustubhUp025/EX-Installer failed: Command failed: gh api https://api.github.com/repos/KaustubhUp025/EX-Installer/commits/main -i error connecting to api.github.com check your internet connection or https://githubstatus.com  [2026-12-22T14:29:40.726Z]</p>
+<p class="item">Stage probe of KaustubhUp025/dba-master failed: Command failed: gh api https://api.github.com/repos/KaustubhUp025/dba-master/commits/pre-fix -i error connecting to api.github.com check your internet connection or https://githubstatus.com  [2026-12-22T14:29:40.757Z]</p>
+<p class="item">Stage probe of KaustubhUp025/kiwi-js failed: Command failed: gh api https://api.github.com/repos/KaustubhUp025/kiwi-js/commits/pre-fix -i error connecting to api.github.com check your internet connection or https://githubstatus.com  [2026-12-22T14:29:40.788Z]</p>
+<p class="item">The agent run ended with exit code 1 (migrator:KaustubhUp025/quote-selection:2779532) [2026-12-22T15:01:43.924Z]</p>
+<p class="item">run_tirion failed (migrator:KaustubhUp025/quote-selection:2779532): tirion: session sess_7b83e3a422ae3930 error: non-interactive prompt requested permission; rerun with --prompt-permission-mode auto-approve-ask to answer every Ask in this run with Allow/Once, or settle this call durably by adding its rules to your User or Local settings: `[permissions]` `allow = [&quot;N [2026-12-22T15:01:43.943Z]</p>
+<p class="item">migrator.needs_human needs_human (migrator:KaustubhUp025/EX-Installer:d72aa13): No usable diagnosis (Docs / build: the fix surface is empty). No workspace was prepared and Tirion was not started. [2026-12-22T15:13:15.412Z]</p>
+<p class="item">needs-human: migrate of KaustubhUp025/EX-Installer: needs-human: No usable diagnosis (Docs / build: the fix surface is empty). No workspace was prepared and Tirion was not started. [2026-12-22T15:13:15.413Z]</p>
+<p class="item">needs-human: diagnose of KaustubhUp025/dba-master: no diagnosis names a component to change [2026-12-22T15:15:04.777Z]</p>
+<p class="item">migrator.needs_human needs_human (migrator:KaustubhUp025/kiwi-js:b1ec601): No usable diagnosis (build / Build (24): Only a workflow change could fix this: the fix surface has no dependency item, only .github/workflows/build.yml:52 (run-step).; build / Build (26): Only a workflow change could fix this: the fix surface has no dependency item, only .github/workflows/build.yml [2026-12-22T15:17:23.393Z]</p>
+<p class="item">needs-human: migrate of KaustubhUp025/kiwi-js: needs-human: No usable diagnosis (build / Build (24): Only a workflow change could fix this: the fix surface has no dependency item, only .github/workflows/build.yml:52 (run-step).; build / Build (26): Only a workflow change could fix this: the fix surface has no dependency item, only .github/workflows/build.yml:52 (run-step).; build / Build (22): Only a workflow change could fix this: the fix surface has no dependency item, only .github/workflows/b</p>
+<p class="item">Rejected fix: the Merge Guard blocked the fix for KaustubhUp025/motion-render</p>
+<h2>Cost</h2>
+<p class="item">Recorded cost: $0.0078</p>
+<p class="item">Runs with unknown cost: 1</p>
+<p class="item">Counted against the budget: $0.0578 (a run with unknown cost counts as its assumed cost, at least $0.0500)</p>
+<p class="item">Budget: $4.9600</p>
+<p>The budget is checked before a run starts, so a single attempt can go over the limit.</p>
+<h2>Not covered</h2>
+<p class="item">KaustubhUp025/apitap: not run: diagnose, migrate, verify, guard. canary gave no usable result: 0 of 1 jobs regressed</p>
+<p class="item">KaustubhUp025/crx-gcal-url-opener: not run: diagnose, migrate, verify, guard. canary gave no usable result: 0 of 3 jobs regressed</p>
+<p class="item">KaustubhUp025/playwright: not run: diagnose, migrate, verify, guard. canary gave no usable result: 0 of 1 jobs regressed</p>
+<p class="item">KaustubhUp025/EX-Installer: not run: verify, guard. migrate gave no usable result: needs-human: No usable diagnosis (Docs / build: the fix surface is empty). No workspace was prepared and Tirion was not started.</p>
+<p class="item">KaustubhUp025/dba-master: not run: migrate, verify, guard. diagnose gave no usable result: no diagnosis names a component to change</p>
+<p class="item">KaustubhUp025/kiwi-js: not run: verify, guard. migrate gave no usable result: needs-human: No usable diagnosis (build / Build (24): Only a workflow change could fix this: the fix surface has no dependency item, only .github/workflows/build.yml:52 (run-step).; build / Build (26): Only a workflow change could fix this: the fix surface has no dependency item, only .github/workflows/build.yml:52 (run-step).; build / Build (22): Only a workflow change could fix this: the fix surface has no dependency</p>
+<p class="item">KaustubhUp025/motion-render: the diagnosis for CI / standalone-skill was not migrated on its own</p>
+<p class="item">KaustubhUp025/quote-selection: job Node CI / build (26.x) was not judged for a regression (incomplete)</p>
+<p class="item">KaustubhUp025/apitap: job CI / test was not judged for a regression (both-fail)</p>
+<p class="item">KaustubhUp025/crx-gcal-url-opener: job CI / e2e was not judged for a regression (both-fail)</p>
+<p class="item">KaustubhUp025/kiwi-js: the diagnosis for build / Build (26) was not migrated on its own</p>
+<p class="item">KaustubhUp025/kiwi-js: the diagnosis for build / Build (22) was not migrated on its own</p>
+</body>
+</html>

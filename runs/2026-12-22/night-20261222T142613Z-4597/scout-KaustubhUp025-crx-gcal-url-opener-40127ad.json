@@ -1,0 +1,53 @@
+{
+  "repo": "KaustubhUp025/crx-gcal-url-opener",
+  "baseSha": "40127ad30497f65a9de2a3cbbc986914a5f91bc1",
+  "jobs": [
+    {
+      "job": "e2e",
+      "workflowPath": ".github/workflows/CI.yml",
+      "label": "ubuntu-latest",
+      "risk": "high",
+      "reasons": [
+        "OS change ubuntu-24.04 -> ubuntu-26.04: Playwright --with-deps installs OS-coupled packages",
+        "Default version changed for Node.js (22.* (default) -> 24.* (default)): no explicit setup pin"
+      ]
+    },
+    {
+      "job": "updatesnapshots",
+      "workflowPath": ".github/workflows/update-snapshots.yml",
+      "label": "ubuntu-latest",
+      "risk": "high",
+      "reasons": [
+        "OS change ubuntu-24.04 -> ubuntu-26.04: Playwright --with-deps installs OS-coupled packages",
+        "Default version changed for Node.js (22.* (default) -> 24.* (default)): no explicit setup pin"
+      ]
+    },
+    {
+      "job": "build",
+      "workflowPath": ".github/workflows/CI.yml",
+      "label": "ubuntu-latest",
+      "risk": "medium",
+      "reasons": [
+        "Default version changed for Node.js (22.* (default) -> 24.* (default)): no explicit setup pin"
+      ]
+    },
+    {
+      "job": "deploy",
+      "workflowPath": ".github/workflows/CD.yml",
+      "label": "ubuntu-latest",
+      "risk": "medium",
+      "reasons": [
+        "Default version changed for Node.js (22.* (default) -> 24.* (default)): no explicit setup pin"
+      ]
+    },
+    {
+      "job": "test",
+      "workflowPath": ".github/workflows/CI.yml",
+      "label": "ubuntu-latest",
+      "risk": "medium",
+      "reasons": [
+        "Default version changed for Node.js (22.* (default) -> 24.* (default)): no explicit setup pin"
+      ]
+    }
+  ]
+}

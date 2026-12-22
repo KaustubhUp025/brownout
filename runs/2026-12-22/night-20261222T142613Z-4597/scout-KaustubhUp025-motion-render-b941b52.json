@@ -1,0 +1,35 @@
+{
+  "repo": "KaustubhUp025/motion-render",
+  "baseSha": "b941b52f21a562f2ed70bf65fdce50f7b721f74c",
+  "jobs": [
+    {
+      "job": "node-suite",
+      "workflowPath": ".github/workflows/ci.yml",
+      "label": "ubuntu-24.04",
+      "risk": "high",
+      "reasons": [
+        "OS change ubuntu-24.04 -> ubuntu-26.04: Playwright --with-deps installs OS-coupled packages",
+        "Default version changed for Node.js (22.* (default) -> 24.* (default)): no explicit setup pin"
+      ]
+    },
+    {
+      "job": "standalone-skill",
+      "workflowPath": ".github/workflows/ci.yml",
+      "label": "ubuntu-24.04",
+      "risk": "high",
+      "reasons": [
+        "OS change ubuntu-24.04 -> ubuntu-26.04: Playwright --with-deps installs OS-coupled packages",
+        "Default version changed for Node.js (22.* (default) -> 24.* (default)): no explicit setup pin"
+      ]
+    },
+    {
+      "job": "skills-ref",
+      "workflowPath": ".github/workflows/ci.yml",
+      "label": "ubuntu-24.04",
+      "risk": "low",
+      "reasons": [
+        "Explicitly pinned Python version (3.12) via setup action"
+      ]
+    }
+  ]
+}

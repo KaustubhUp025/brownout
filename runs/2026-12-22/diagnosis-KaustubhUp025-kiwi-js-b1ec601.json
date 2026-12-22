@@ -4,7 +4,7 @@
   "sha7": "b1ec601",
   "from": "ubuntu-24.04",
   "to": "ubuntu-26.04",
-  "canaryResultPath": "runs/2026-12-22/canary-KaustubhUp025-kiwi-js-b1ec601.json",
+  "canaryResultPath": "runs/2026-12-22/night-20261222T142613Z-4597/canary-KaustubhUp025-kiwi-js-b1ec601.json",
   "diagnoses": [
     {
       "workflow": "build",

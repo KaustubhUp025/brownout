@@ -1,0 +1,24 @@
+{
+  "repo": "KaustubhUp025/dba-master",
+  "baseSha": "4b95aab9fc4773c57bfe17c1459bd949d23efd3f",
+  "jobs": [
+    {
+      "job": "build",
+      "workflowPath": ".github/workflows/ci.yml",
+      "label": "ubuntu-latest",
+      "risk": "medium",
+      "reasons": [
+        "Default version changed for Node.js (22.* (default) -> 24.* (default)): no explicit setup pin"
+      ]
+    },
+    {
+      "job": "publish-npm",
+      "workflowPath": ".github/workflows/release.yml",
+      "label": "ubuntu-latest",
+      "risk": "low",
+      "reasons": [
+        "Explicitly pinned Node.js version (22) via setup action"
+      ]
+    }
+  ]
+}

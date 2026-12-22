@@ -1,0 +1,20 @@
+{
+  "repo": "KaustubhUp025/EX-Installer",
+  "baseSha": "d72aa130884a26082ac707b754a52fade733eeb0",
+  "sha7": "d72aa13",
+  "branchName": "",
+  "prUrl": "",
+  "prNumber": 0,
+  "component": "python",
+  "to": "ubuntu-26.04",
+  "tier": "human-review",
+  "tierReasons": [
+    "No usable diagnosis (Docs / build: the fix surface is empty). No workspace was prepared and Tirion was not started."
+  ],
+  "tirionCostUsdMicros": 0,
+  "changedFiles": [],
+  "summary": "No usable diagnosis (Docs / build: the fix surface is empty). No workspace was prepared and Tirion was not started.",
+  "migratedAt": "2026-12-22T15:13:15.412Z",
+  "outcome": "needs-human",
+  "reason": "No usable diagnosis (Docs / build: the fix surface is empty). No workspace was prepared and Tirion was not started."
+}

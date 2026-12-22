@@ -1,0 +1,20 @@
+{
+  "repo": "KaustubhUp025/kiwi-js",
+  "baseSha": "b1ec601f8a2b50b57d0b64845f577247c192ab24",
+  "sha7": "b1ec601",
+  "branchName": "",
+  "prUrl": "",
+  "prNumber": 0,
+  "component": "typescript",
+  "to": "ubuntu-26.04",
+  "tier": "human-review",
+  "tierReasons": [
+    "No usable diagnosis (build / Build (24): Only a workflow change could fix this: the fix surface has no dependency item, only .github/workflows/build.yml:52 (run-step).; build / Build (26): Only a workflow change could fix this: the fix surface has no dependency item, only .github/workflows/build.yml:52 (run-step).; build / Build (22): Only a workflow change could fix this: the fix surface has no dependency item, only .github/workflows/build.yml:52 (run-step).). No workspace was prepared and Tirion was not started."
+  ],
+  "tirionCostUsdMicros": 0,
+  "changedFiles": [],
+  "summary": "No usable diagnosis (build / Build (24): Only a workflow change could fix this: the fix surface has no dependency item, only .github/workflows/build.yml:52 (run-step).; build / Build (26): Only a workflow change could fix this: the fix surface has no dependency item, only .github/workflows/build.yml:52 (run-step).; build / Build (22): Only a workflow change could fix this: the fix surface has no dependency item, only .github/workflows/build.yml:52 (run-step).). No workspace was prepared and Tirion was not started.",
+  "migratedAt": "2026-12-22T15:17:23.393Z",
+  "outcome": "needs-human",
+  "reason": "No usable diagnosis (build / Build (24): Only a workflow change could fix this: the fix surface has no dependency item, only .github/workflows/build.yml:52 (run-step).; build / Build (26): Only a workflow change could fix this: the fix surface has no dependency item, only .github/workflows/build.yml:52 (run-step).; build / Build (22): Only a workflow change could fix this: the fix surface has no dependency item, only .github/workflows/build.yml:52 (run-step).). No workspace was prepared and Tirion was not started."
+}
