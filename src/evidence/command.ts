@@ -37,7 +37,7 @@ async function buildFiles(options: EvidenceOptions): Promise<Map<string, string>
   const drills = new DrillIndex(runs);
   // First: it may find fixes to be drills, which the other builders must know.
   const provenance = await buildProvenance(runs, drills, root, gh);
-  const audit = gh ? await buildAudit(gh, git) : { records: [], cases: [], status: "offline" };
+  const audit = gh ? await buildAudit(gh, git) : { records: [], cases: [], status: "offline", auditedMain: null };
   const records = {
     matrix: buildMatrix(runs, drills),
     timeline: buildTimeline(runs, drills),
@@ -57,6 +57,11 @@ async function buildFiles(options: EvidenceOptions): Promise<Map<string, string>
   const summary = buildSummary(runs, drills, records, audit.status);
   const files = new Map(Object.entries(records).map(([name, list]) => [`${name}.json`, json({ records: list })]));
   files.set("summary.json", json({ summary }));
+  const auditEnvelope = { ...envelope, generatedFrom: { ...envelope.generatedFrom, auditedMain: audit.auditedMain } };
+  files.set(
+    "tirion-audit.json",
+    `${JSON.stringify(scrub({ ...auditEnvelope, records: records["tirion-audit"] }), null, 2)}\n`
+  );
   const outDir = resolveInside(root, options.out);
   const link = (file: string) => path.relative(outDir, path.resolve(root, file)).split(path.sep).join("/");
   files.set("tables.md", renderTables(scrub({ summary, ...records }), link));

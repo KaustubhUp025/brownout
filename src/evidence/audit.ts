@@ -49,14 +49,14 @@ interface Commit {
 const isTirion = (subject: string, body: string) =>
   subject.trimEnd().endsWith("(built by Tirion)") || body.includes("written by Tirion from prompts/");
 
-async function tirionCommits(git: Git): Promise<Commit[]> {
+async function tirionCommits(git: Git, head: string): Promise<Commit[]> {
   const log = await git([
     "log",
     "--first-parent",
     "--diff-merges=first-parent",
     "--name-status",
     "--format=%x1e%H%x1f%s%x1f%b%x1f",
-    "main"
+    head
   ]);
   return log.split("\x1e").flatMap((entry) => {
     const [sha, subject = "", body = "", files = ""] = entry.split("\x1f");
@@ -131,6 +131,18 @@ async function auditOne(gh: GitHubClient, repo: string, { sha, spec }: Commit, c
   }
 }
 
+/** The head SHA of the repo's default branch on GitHub; local `main` is never updated on the machine that merges. */
+async function defaultBranchHead(gh: GitHubClient, repo: string): Promise<string> {
+  const info = await gh.api(`repos/${repo}`);
+  const branch = typeof info?.default_branch === "string" ? info.default_branch : "";
+  if (!branch) throw new Error(`GitHub gave no default branch for ${repo}`);
+  const ref = branch.split("/").map(encodeURIComponent).join("/");
+  const head = await gh.api(`repos/${repo}/branches/${ref}`);
+  const sha = head?.commit?.sha;
+  if (typeof sha !== "string" || !/^[0-9a-f]{40}$/i.test(sha)) throw new Error(`GitHub gave no head commit for ${repo} ${branch}`);
+  return sha;
+}
+
 export async function buildAudit(gh: GitHubClient, git: Git) {
   const cases = new Map<number, SonarCase>();
   const records = [];
@@ -138,9 +150,20 @@ export async function buildAudit(gh: GitHubClient, git: Git) {
     const origin = await git(["remote", "get-url", "origin"]);
     const repo = /github\.com[:/]([\w.-]+\/[\w.-]+?)(?:\.git)?\s*$/.exec(origin)?.[1];
     if (!repo) throw new Error("origin is not a GitHub repository");
-    for (const commit of await tirionCommits(git)) records.push(await auditOne(gh, repo, commit, cases));
-    return { records, cases: [...cases.values()], status: "online" };
+    const auditedMain = await defaultBranchHead(gh, repo);
+    const local = await git(["cat-file", "-e", `${auditedMain}^{commit}`]).then(
+      () => true,
+      () => false
+    );
+    if (!local) throw new Error(`main ${auditedMain.slice(0, 7)} is not in the local repository; run git fetch`);
+    for (const commit of await tirionCommits(git, auditedMain)) records.push(await auditOne(gh, repo, commit, cases));
+    return { records, cases: [...cases.values()], status: "online", auditedMain: auditedMain as string | null };
   } catch (err: unknown) {
-    return { records: [], cases: [], status: `failed: ${err instanceof Error ? err.message : String(err)}` };
+    return {
+      records: [],
+      cases: [],
+      status: `failed: ${err instanceof Error ? err.message : String(err)}`,
+      auditedMain: null
+    };
   }
 }

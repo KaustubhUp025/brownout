@@ -11,7 +11,7 @@ import { FakeGitHubClient } from "./fakes/FakeGitHubClient.js";
 const REPO = "acme/brownout";
 const OTHER_APP_ID = SONAR_INTEGRATION_ID + 1;
 const sha = (digit: string) => digit.repeat(40);
-const [A, B, C, P1, P2, P3] = ["a", "b", "c", "1", "2", "3"].map(sha);
+const [A, B, C, P1, P2, P3, MAIN] = ["a", "b", "c", "1", "2", "3", "d"].map(sha);
 
 let root: string;
 
@@ -40,12 +40,29 @@ const builtByTirion = (commit: string, subject = "Add a thing"): LogEntry => ({
   body: `Spec: prompts/${commit.slice(0, 2)}-thing.md\n`
 });
 
-function fakeGit(log: string, origin = `git@github.com:${REPO}.git`) {
+interface FakeGitOptions {
+  origin?: string;
+  /** What a `git log` of the local branch named `main` would print: the stale one. */
+  staleMainLog?: string;
+  /** Whether GitHub's head SHA is in the local repository. */
+  hasMain?: boolean;
+}
+
+function fakeGit(log: string, { origin = `git@github.com:${REPO}.git`, staleMainLog = "", hasMain = true }: FakeGitOptions = {}) {
   const calls: string[][] = [];
   const git: Git = async (args) => {
     calls.push(args);
     if (args[0] === "remote") return `${origin}\n`;
-    if (args[0] === "log") return log;
+    if (args[0] === "cat-file") {
+      if (!hasMain) throw new Error("fatal: Not a valid object name");
+      return "";
+    }
+    if (args[0] === "log") {
+      const last = args[args.length - 1];
+      if (last === MAIN) return log;
+      if (last === "main") return staleMainLog;
+      throw new Error(`unexpected log revision: ${last}`);
+    }
     if (args[0] === "rev-parse") return `${sha("f")}\n`;
     throw new Error(`unexpected git call: ${args.join(" ")}`);
   };
@@ -60,7 +77,13 @@ const sonar = (conclusion: string | null, extra: Partial<CheckRun> = {}, appId: 
   ...extra
 });
 
-const newFake = () => new FakeGitHubClient(sha("9"));
+/** A fake GitHub whose default branch is `main` with head `MAIN`. */
+function newFake() {
+  const gh = new FakeGitHubClient(sha("9"));
+  gh.apiResponses.set(`repos/${REPO}`, { default_branch: "main" });
+  gh.apiResponses.set(`repos/${REPO}/branches/main`, { commit: { sha: MAIN } });
+  return gh;
+}
 
 /** One merged pull request for `commit`, whose own commits and their checks are given in order. */
 function seedPull(
@@ -271,15 +294,63 @@ describe("brownout evidence: Tirion build audit", () => {
     expect(calls).toContainEqual(["remote", "get-url", "origin"]);
     const logCall = calls.find((args) => args[0] === "log");
     expect(logCall).toContain("--first-parent");
-    expect(logCall?.[logCall.length - 1]).toBe("main");
+    expect(logCall?.[logCall.length - 1]).toBe(MAIN);
+    expect(calls).toContainEqual(["cat-file", "-e", `${MAIN}^{commit}`]);
     expect(calls).toContainEqual(["rev-parse", "HEAD"]);
   });
 
   it("reports a failed audit, with no records, when origin is not a GitHub repository", async () => {
-    const { git } = fakeGit(logText(builtByTirion(A)), "https://example.com/acme/brownout.git");
+    const { git } = fakeGit(logText(builtByTirion(A)), { origin: "https://example.com/acme/brownout.git" });
     const { records, brownoutCases, summary } = await runAudit(newFake(), git);
     expect(records).toEqual([]);
     expect(brownoutCases).toEqual([]);
     expect(summary.tirionAudit).toBe("failed: origin is not a GitHub repository");
+  });
+
+  it("walks the head SHA of GitHub's default branch, never the word main, and records it as auditedMain", async () => {
+    const gh = newFake();
+    gh.apiResponses.set(`repos/${REPO}`, { default_branch: "trunk" });
+    gh.apiResponses.set(`repos/${REPO}/branches/trunk`, { commit: { sha: MAIN } });
+    seedPull(gh, A, 7, [{ sha: P1, checks: [sonar("success")] }]);
+    const { git, calls } = fakeGit(logText(builtByTirion(A)));
+    const { records } = await runAudit(gh, git);
+    expect(records.map((r) => r.tirionCommit)).toEqual([A]);
+    const logCalls = calls.filter((args) => args[0] === "log");
+    expect(logCalls).toHaveLength(1);
+    expect(logCalls[0].slice(0, 2)).toEqual(["log", "--first-parent"]);
+    expect(logCalls[0][logCalls[0].length - 1]).toBe(MAIN);
+    expect(logCalls.flat()).not.toContain("main");
+    expect(gh.apiCalls.slice(0, 2)).toEqual([`repos/${REPO}`, `repos/${REPO}/branches/trunk`]);
+    const file = JSON.parse(fs.readFileSync(path.join(root, "evidence", "tirion-audit.json"), "utf8"));
+    expect(file.generatedFrom.auditedMain).toBe(MAIN);
+    expect(file.generatedFrom.commit).toBe(sha("f"));
+  });
+
+  it("does not care that local main is stale: the commits under GitHub's SHA are listed", async () => {
+    const gh = newFake();
+    seedPull(gh, A, 7, [{ sha: P1, checks: [sonar("success")] }]);
+    seedPull(gh, B, 8, [{ sha: P2, checks: [sonar("success")] }]);
+    const { git } = fakeGit(logText(builtByTirion(A), builtByTirion(B)), {
+      staleMainLog: logText(builtByTirion(C))
+    });
+    const { records, summary } = await runAudit(gh, git);
+    expect(records.map((r) => r.tirionCommit)).toEqual([A, B]);
+    expect(byCommit(records, C)).toBeUndefined();
+    expect(summary.tirionAudit).toBe("online");
+  });
+
+  it("fails with a git fetch hint, no records and no log call when GitHub's SHA is not local", async () => {
+    const gh = newFake();
+    seedPull(gh, A, 7, [{ sha: P1, checks: [sonar("success")] }]);
+    const { git, calls } = fakeGit(logText(builtByTirion(A)), { hasMain: false });
+    const { records, brownoutCases, summary } = await runAudit(gh, git);
+    expect(summary.tirionAudit).toBe(`failed: main ${MAIN.slice(0, 7)} is not in the local repository; run git fetch`);
+    expect(records).toEqual([]);
+    expect(brownoutCases).toEqual([]);
+    expect(calls.map((args) => args[0])).toEqual(["remote", "cat-file", "rev-parse"]);
+    expect(calls.some((args) => args[0] === "fetch")).toBe(false);
+    const file = JSON.parse(fs.readFileSync(path.join(root, "evidence", "tirion-audit.json"), "utf8"));
+    expect(file.records).toEqual([]);
+    expect(file.generatedFrom.auditedMain).toBeNull();
   });
 });

@@ -31,6 +31,11 @@ Every file has this shape:
 
 `summary.json` is the one exception: it has `summary` (one object) in place of `records`.
 
+`tirion-audit.json` adds `generatedFrom.auditedMain`: the head SHA of the repo's default branch on GitHub, which
+`git log --first-parent` walked (local `main` is never used). It is `null` when the audit did not run (`--offline`) or
+failed. When that SHA is not in the local repository the audit fails with
+`failed: main <sha7> is not in the local repository; run git fetch`, and `records` is empty.
+
 ### `source`
 
 ```json
