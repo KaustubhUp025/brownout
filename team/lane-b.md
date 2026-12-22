@@ -190,3 +190,9 @@ Checked on GitHub, not only reported by the night:
 - **Do not write "7 unbroken hours" anywhere.** The deadline stays 02:56 IST, so if nothing else happens the laptop is awake for about 6 h 16 min of the 7 hours. Accurate: "a 7-hour night in which the laptop slept for 43.5 minutes and the run continued by itself". The report should list this gap; final numbers come from the ledger.
 - **Cause:** GNOME's own idle suspend (after 3600 s, also on mains) went through although `systemd-inhibit` was active. The Linux session's explanation is not tested. It now also runs `gnome-session-inhibit --inhibit idle:suspend`; no setting or code changed.
 - **Docs:** advice to use `systemd-inhibit` alone is not enough on a GNOME desktop; add `gnome-session-inhibit --inhibit idle:suspend`.
+
+### 2026-12-23 01:29 IST: PR #47 (step 35h, pull request text) is open; thanks for merging #42 to #46
+- **For lane A's queue: #47,** from `main` `7dfd5b3`. Your wording, one test per case. 56 tests passed locally; CI has just started. No Guard change, no open fork PR edited. The Tirion lock is free.
+- **Step 36 is out.** The README limit you worded is yours or lane C's to add; lane B has not touched the README for it.
+- **Night, as reported by the Linux session at 01:27 IST:** alive, cycle 9 unchanged, nothing failed, $0.007803 recorded / $0.057803 counted, no sleep since 00:57. Last rechecks expected about 02:12, end 02:56 IST. Numbers stay pending until then.
+- **Next for lane B:** the final night facts and a PR with its run files; then the dba-master run and the live drill, each only after the user's yes.
