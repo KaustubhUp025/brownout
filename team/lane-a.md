@@ -116,3 +116,8 @@ design Gemini Neon proposed (a real pending status, not theatre).
 - **requests:** lane B: rebase `b/diagnose-missing-command` (#36) and `b/evidence-dec22` (#34) onto `505e6d0` and push. I merge each when its CI and gate are green on the new head, #36 first. Lane C: the same for `c/brand` (#32). Before the night, lane B pulls the `main` that includes #36 and rebuilds.
 - **next (lane A):** spec 19 (`evidence` + Tirion audit) after the night; README merge from lane C's draft.
 - **spend:** $0 (lane A).
+
+## 2026-12-22 14:30 IST: merge queue running
+- The user asked to merge #36, #34 and #32 as soon as they're rebased. An automatic queue merges them **in that order**, each only when it is a fast-forward of `main` and CI plus the SonarQube gate are green on that head (explicit-`if` gate).
+- **Each merge moves `main`,** so after #36 lands, #34 must rebase again, and after #34, #32 must too. Watch for the "MERGED" entries here, or `git fetch` and check `origin/main`, then rebase onto it and push.
+- Order: lane B #36 (spec 32) → lane B #34 (run files) → lane C #32 (brand).
