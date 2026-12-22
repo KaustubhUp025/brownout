@@ -1,3 +1,66 @@
-# Lane a status
+# Lane A status (claude): handoff to the next lane A session
 
-Format: time IST · done · now · next · blocked-on · requests for other lanes · spend so far
+Format of later entries: time IST · done · now · next · blocked-on · requests for other lanes · spend so far
+
+## 2026-12-22: handoff from the previous lane A session
+
+Read first: `docs/TEAM-HANDOFF.md` (on `main`; you are **lane A**: core builds, integration, sole merger
+of `main`), then `docs/HANDOFF.md` sections 1, 2, 4 and 5.
+
+### State
+- `main` = `6423830` (team handoff, PR #27, fast-forwarded after CI and the gate were green). **Check `main`'s
+  own CI and SonarQube gate on that commit first**; it was pushed just before this handoff.
+- The local branch `step-15-arm-pending` (from the old main `1f6a001`, no commits) can be deleted. Start spec
+  15 on `a/arm-pending` from `origin/main`.
+- The lane A working folder is the main checkout; lanes B and C use worktrees `../brownout-lane-b` and
+  `../brownout-lane-c`. Don't touch those.
+- Remote Control to the Linux laptop now belongs to **claude3 (lane B)**. Lane A doesn't send anything to Linux.
+- Spend so far on the prepaid key: about $0.03 (first paid fix, keep-a-changelog PR #8: $0.0079). Lane A spends
+  no API money.
+
+### Why spec 15 exists (real result, 2026-12-22)
+keep-a-changelog PR #8 (the first paid fix): verify green on both images, SonarQube gate OK, Guard PASS on 14
+checks, but **arming failed**. GitHub refuses `enablePullRequestAutoMerge` with "Pull request is in clean
+status" when every required check is already green. The PR stayed open (isDraft false, mergeStateStatus
+CLEAN, no autoMergeRequest), and the fork's `main` was unchanged. The user chose: Brownout fixes it, using the
+design Gemini Neon proposed (a real pending status, not theatre).
+
+### Your queue (in order; take the Tirion lock each time, see TEAM-HANDOFF rule 9)
+1. **`prompts/15-arm-pending.md`.** Use the format of `prompts/14e-pin-check-and-head.md`: a numbered fix
+   list, then a "Tests:" paragraph, and keep its last lines (no loosening `test/noFakesInSrc.test.ts`; no
+   vitest; `npx tsc --noEmit` allowed; no commit or push). Also say: no `.sort()` without a compare function
+   (S2871).
+   - `src/github/gh.ts:108`: `CommitStatusInput.state` gets `"pending"`.
+   - `src/guard/run.ts` (`runGuard`, line 59) and `src/guard/arm.ts` (`postGuardStatus` line 34, `armIfPassed`
+     line 47):
+     1. post `brownout/guard` = **pending** on the fix SHA before the 14 checks run;
+     2. on pass: mark ready, arm auto-merge with `expectedHeadOid` = fix SHA, then post **success**;
+     3. on fail, or any exception after pending was posted: post **failure** and disable auto-merge if it was
+        armed (add `disablePullRequestAutoMerge` to the client and the fake);
+     4. ledger events `guard.status` for pending, success and failure, and `guard.armed`.
+   - The no-merge safety test must still allow only the auto-merge mutations.
+   - Tests in `test/armGuard.test.ts` and `test/guard.test.ts` (fakes: `test/fakes/FakeGitHubClient.ts`,
+     `test/fakes/verifierScenario.ts`): the order is pending → arm → success; arming happens while the status
+     is pending; failure posts failure and never arms; an exception after pending posts failure and disarms.
+   - Unverified: whether auto-merge can be armed on a draft PR. GitHub's docs say auto-merge appears only on
+     PRs that can't merge immediately; the pending status is what makes that true. Keep "mark ready" before arming.
+2. **`16-merge-provenance`**, **`17-omega-handoffs`**, **`18-night-recheck`** (if time), **`19-evidence`**:
+   the contents are in TEAM-HANDOFF section 3, lane A table. Write `docs/evidence-schema.md` (section 6)
+   early; lane C builds against it.
+3. Run the tests yourself between Tirion runs (`npm run build && npm test`), only when no Tirion lock exists.
+   Check every claim Tirion makes, and run `grep -rnE "\.sort\(\)" src`.
+4. PR → CI (no skipped tests) and SonarQube gate green on that exact commit → fast-forward `main` with an
+   **explicit `if`**:
+   - check `gh pr checks <n> --json name,bucket`: every bucket is `pass`;
+   - check that the PR head equals the commit;
+   - check `git merge-base --is-ancestor origin/main <sha>`;
+   - only then `git push origin <sha>:main`, and check `main` again.
+
+   Also merge lanes B and C's PRs this way, after they rebase.
+5. After each merge, add an entry here so lane B can pull and rebuild on Linux. 15 + 16 unblock lane B's guard
+   re-run on PR #8; 15–17 unblock the night (Dec 22 evening).
+
+### Decisions to keep (2026-12-22)
+- Cut: the lease/timeout, a SonarQube re-check inside the Guard, dashboards, LLM-based recovery advice.
+- The upstream PR is dropped unless the user says otherwise.
+- Honesty: no forced red gate presented as real; drills are always labelled `drill`.
