@@ -1,0 +1,120 @@
+{
+  "repo": "KaustubhUp025/keep-a-changelog",
+  "prNumber": 8,
+  "prUrl": "https://github.com/KaustubhUp025/keep-a-changelog/pull/8",
+  "baseSha": "08d0df5a7e93b71d902def8be0f0d40025b56289",
+  "fixSha": "9b75440ac128bb36bd6c83ad38bfb9e6bdb1ff91",
+  "sha7": "9b75440",
+  "from": "ubuntu-24.04",
+  "to": "ubuntu-26.04",
+  "commits": {
+    "old": {
+      "sha": "5097f926f8228c6f72219fe7e7135ca01b3f9ca1",
+      "branch": "tm/verify/9b75440/ubuntu-24.04",
+      "prNumber": 10,
+      "prUrl": "https://github.com/KaustubhUp025/keep-a-changelog/pull/10"
+    },
+    "new": {
+      "sha": "53b72a85ceb20ab3f2b9d2682fa7ff4451a18df3",
+      "branch": "tm/verify/9b75440/ubuntu-26.04",
+      "prNumber": 9,
+      "prUrl": "https://github.com/KaustubhUp025/keep-a-changelog/pull/9"
+    }
+  },
+  "runs": {
+    "new": [
+      {
+        "id": 50873610030,
+        "name": "CSS Lint",
+        "headSha": "53b72a85ceb20ab3f2b9d2682fa7ff4451a18df3",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/KaustubhUp025/keep-a-changelog/actions/runs/50873610030"
+      },
+      {
+        "id": 50873609931,
+        "name": "CI checks",
+        "headSha": "53b72a85ceb20ab3f2b9d2682fa7ff4451a18df3",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/KaustubhUp025/keep-a-changelog/actions/runs/50873609931"
+      }
+    ],
+    "old": [
+      {
+        "id": 50873613881,
+        "name": "CSS Lint",
+        "headSha": "5097f926f8228c6f72219fe7e7135ca01b3f9ca1",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/KaustubhUp025/keep-a-changelog/actions/runs/50873613881"
+      },
+      {
+        "id": 50873613809,
+        "name": "CI checks",
+        "headSha": "5097f926f8228c6f72219fe7e7135ca01b3f9ca1",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/KaustubhUp025/keep-a-changelog/actions/runs/50873613809"
+      }
+    ]
+  },
+  "jobs": {
+    "old": [
+      {
+        "workflowName": "CSS Lint",
+        "name": "stylelint",
+        "conclusion": "success",
+        "durationS": 19,
+        "url": "https://github.com/KaustubhUp025/keep-a-changelog/actions/runs/50873613881/job/157026625599"
+      },
+      {
+        "workflowName": "CI checks",
+        "name": "axe",
+        "conclusion": "success",
+        "durationS": 126,
+        "url": "https://github.com/KaustubhUp025/keep-a-changelog/actions/runs/50873613809/job/157026624994"
+      },
+      {
+        "workflowName": "CI checks",
+        "name": "test (3.3)",
+        "conclusion": "success",
+        "durationS": 104,
+        "url": "https://github.com/KaustubhUp025/keep-a-changelog/actions/runs/50873613809/job/157026625484"
+      }
+    ],
+    "new": [
+      {
+        "workflowName": "CSS Lint",
+        "name": "stylelint",
+        "conclusion": "success",
+        "durationS": 15,
+        "url": "https://github.com/KaustubhUp025/keep-a-changelog/actions/runs/50873610030/job/157026612922"
+      },
+      {
+        "workflowName": "CI checks",
+        "name": "test (3.3)",
+        "conclusion": "success",
+        "durationS": 77,
+        "url": "https://github.com/KaustubhUp025/keep-a-changelog/actions/runs/50873609931/job/157026612679"
+      },
+      {
+        "workflowName": "CI checks",
+        "name": "axe",
+        "conclusion": "success",
+        "durationS": 114,
+        "url": "https://github.com/KaustubhUp025/keep-a-changelog/actions/runs/50873609931/job/157026613365"
+      }
+    ]
+  },
+  "gate": {
+    "projectKey": "KaustubhUp025_keep-a-changelog",
+    "pullRequest": 8,
+    "status": "OK",
+    "analysedSha": "9b75440ac128bb36bd6c83ad38bfb9e6bdb1ff91",
+    "analysisDate": "2026-12-21T18:48:26+0000",
+    "checkedAt": "2026-12-21T18:53:06.834Z"
+  },
+  "startedAt": "2026-12-21T18:50:01.976Z",
+  "completedAt": "2026-12-21T18:53:07.587Z"
+}

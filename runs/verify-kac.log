@@ -1,0 +1,14 @@
+Running verifier workflow for runs/2026-12-21/migration-KaustubhUp025-keep-a-changelog-08d0df5.json...
+(node:121867) [OMEGA_WORKFLOW_TOOL_JOURNAL_ABSENT] Warning: tool calls re-run on resume: no durable tool journal. Set up a tool journal, or move effects after the last workflowInterrupt() call; see https://docs.futureagi.com/docs/omega/orchestration/workflows-execution#pause-inside-a-tool-step
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+=== Verification Results ===
+Repo: KaustubhUp025/keep-a-changelog (fix: 9b75440ac128bb36bd6c83ad38bfb9e6bdb1ff91)
+ubuntu-24.04    | CSS Lint / stylelint                     | success
+ubuntu-24.04    | CI checks / axe                          | success
+ubuntu-24.04    | CI checks / test (3.3)                   | success
+ubuntu-26.04    | CSS Lint / stylelint                     | success
+ubuntu-26.04    | CI checks / test (3.3)                   | success
+ubuntu-26.04    | CI checks / axe                          | success
+SonarQube gate: OK
+Verification written to ./runs/2026-12-21/verification-KaustubhUp025-keep-a-changelog-9b75440.json

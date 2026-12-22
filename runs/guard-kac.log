@@ -1,0 +1,19 @@
+CHECK              | STATUS | DETAIL
+------------------------------------------------------------------------------------------
+fix_pr             | PASS   | open at 9b75440ac128bb36bd6c83ad38bfb9e6bdb1ff91
+evidence           | PASS   | migration, verification, canary and PR agree
+runs               | PASS   | every workflow run succeeded on both images
+jobs_present       | PASS   | 3 jobs on both images, including all canary jobs
+jobs_success       | PASS   | every job succeeded on both images
+regression_fixed   | PASS   | passed on the new image: CI checks / axe
+sonar_gate         | PASS   | OK for 9b75440ac128bb36bd6c83ad38bfb9e6bdb1ff91
+allowed_files      | PASS   | 2 changed files, all allowed
+no_github_changes  | PASS   | nothing under .github/ changed
+tests_intact       | PASS   | no test removed, skipped or weakened
+package_json       | PASS   | no downgrade, prerelease or script change
+lockfile_audit     | PASS   | lockfile audit passed
+diff_size          | PASS   | 2 files, 2 lines outside the lockfile
+review_rules       | PASS   | no rule asks for a human
+Verdict: PASS
+Status brownout/guard: success; auto-merge not armed: arming failed: GitHub GraphQL refused: Pull request Pull request is in clean status
+Guard decision written to ./runs/2026-12-21/guard-KaustubhUp025-keep-a-changelog-9b75440.json
