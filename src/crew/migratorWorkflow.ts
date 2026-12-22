@@ -18,6 +18,7 @@ import { fixPrBase } from "../github/ready.js";
 import { Diagnosis } from "./diagnoserWorkflow.js";
 import { GitHubClient, GhCliClient } from "../github/gh.js";
 import { checkBoundary, BoundaryResult, ChangeSet } from "../boundary/index.js";
+import { renderPrBody } from "../migrator/prBody.js";
 import { renderTask } from "../migrator/taskTemplate.js";
 import { runTirionSubagent, TirionRunResult, getTirionVersion } from "../migrator/tirionRunner.js";
 import { RUN_LIMIT_SECS } from "../sandbox/agentWatch.js";
@@ -33,7 +34,7 @@ import { CheckpointStore, OmegaEvent, omegaCheckpointSaver } from "../store/chec
 import { Ledger } from "../store/ledger.js";
 import { createWorkflowRunner } from "./omegaRunner.js";
 import { resolveInside } from "../util/safePath.js";
-import { neutralizeMentions, sanitizeTerminalOutput } from "../util/sanitize.js";
+import { sanitizeTerminalOutput } from "../util/sanitize.js";
 import { openablePath } from "../util/localPaths.js";
 import { FixRecipe, RecipeId, noDependencyReason, recipeById, recipeFor } from "../recipes/recipes.js";
 
@@ -781,30 +782,17 @@ export function createMigratorTools({
       const tier = boundaryResult.tier ?? "auto";
       const tierReasons = boundaryResult.tierReasons ?? [];
       const title = `[brownout] fix ${component} for ${to} @ ${sha7}`;
-      const evidenceStr = (diagnosis.evidence ?? []).map((e) => `> ${sanitizeTerminalOutput(e)}`).join("\n");
       const costUsd = ((tirionResult.costMicros ?? 0) / 1e6).toFixed(4);
       const summaryText = tirionResult.outcome?.summary ?? "Upgraded dependency for forward compatibility.";
-
-      const tierNotice =
-        tier === "human-review"
-          ? `\n\n> **Attention: Tier is human-review due to:**\n> - ${tierReasons.map(sanitizeTerminalOutput).join("\n> - ")}\n> **Brownout never merges: a person must review and merge this PR.**`
-          : `\n\n*Tier: auto. Brownout never merges: a person must merge this PR.*`;
-
-      // Logs and the agent's summary must not notify anybody.
-      const body = neutralizeMentions(`### Brownout Forward Fix: ${sanitizeTerminalOutput(component)}${tierNotice}
-
-#### Diagnosis & Evidence
-${evidenceStr.length > 0 ? evidenceStr : "> (None provided)"}
-
-#### What Changed
-${sanitizeTerminalOutput(summaryText)}
-
-#### Tirion Execution Info
-- **Session ID**: \`${sanitizeTerminalOutput(tirionResult.sessionId ?? "N/A")}\`
-- **Cost**: $${costUsd}
-
----
-*Note: The Verifier will run both runner images (${diagnosis.workflow ?? "CI"}). Merge only after the SonarQube gate and the Brownout Merge Guard pass.*`);
+      const body = renderPrBody({
+        component,
+        diagnosis,
+        tier,
+        tierReasons,
+        summaryText,
+        sessionId: tirionResult.sessionId ?? "N/A",
+        costUsd
+      });
 
       const prBase = await fixPrBase(gh, repo, to, baseRef);
       const newPr = await gh.createDraftPr(repo, title, body, branchName, prBase);

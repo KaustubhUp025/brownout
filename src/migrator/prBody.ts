@@ -1,0 +1,54 @@
+import type { Diagnosis } from "../crew/diagnoserWorkflow.js";
+import { recipeFor } from "../recipes/recipes.js";
+import { neutralizeMentions, sanitizeTerminalOutput } from "../util/sanitize.js";
+
+export interface PrBodyInput {
+  component: string;
+  diagnosis: Diagnosis;
+  tier: string;
+  tierReasons: string[];
+  summaryText: string;
+  sessionId: string;
+  costUsd: string;
+}
+
+/**
+ * The text of the recipe `removed-npm-tool`: a new dependency is a decision for a person, and the version is an
+ * inference. Says nothing that is not true of that recipe alone.
+ */
+function addedToolNotice(diagnosis: Diagnosis): string {
+  const version = sanitizeTerminalOutput(diagnosis.candidateVersion ?? "");
+  const name = sanitizeTerminalOutput(diagnosis.candidatePackage ?? "typescript");
+  return `
+
+> **A person must decide: this pull request adds a new dependency, \`${name}\`.** Brownout never arms auto-merge for it.
+> **Why this version:** \`${version}\` was the newest release at the date the old runner image was built. That is an inference. The image does not say which version it had, so this may not be the same one. A newer version may also work.`;
+}
+
+/** The body of the fix pull request. The text for every recipe but `removed-npm-tool` is the one Brownout always wrote. */
+export function renderPrBody(input: PrBodyInput): string {
+  const { component, diagnosis, tier, tierReasons, summaryText, sessionId, costUsd } = input;
+  const evidenceStr = (diagnosis.evidence ?? []).map((e) => `> ${sanitizeTerminalOutput(e)}`).join("\n");
+
+  const tierNotice =
+    tier === "human-review"
+      ? `\n\n> **Attention: Tier is human-review due to:**\n> - ${tierReasons.map(sanitizeTerminalOutput).join("\n> - ")}\n> **Brownout never merges: a person must review and merge this PR.**`
+      : `\n\n*Tier: auto. Brownout never merges: a person must merge this PR.*`;
+  const recipeNotice = recipeFor(diagnosis).recipe?.id === "removed-npm-tool" ? addedToolNotice(diagnosis) : "";
+
+  // Logs and the agent's summary must not notify anybody.
+  return neutralizeMentions(`### Brownout Forward Fix: ${sanitizeTerminalOutput(component)}${tierNotice}${recipeNotice}
+
+#### Diagnosis & Evidence
+${evidenceStr.length > 0 ? evidenceStr : "> (None provided)"}
+
+#### What Changed
+${sanitizeTerminalOutput(summaryText)}
+
+#### Tirion Execution Info
+- **Session ID**: \`${sanitizeTerminalOutput(sessionId)}\`
+- **Cost**: $${costUsd}
+
+---
+*Note: The Verifier will run both runner images (${diagnosis.workflow ?? "CI"}). Merge only after the SonarQube gate and the Brownout Merge Guard pass.*`);
+}

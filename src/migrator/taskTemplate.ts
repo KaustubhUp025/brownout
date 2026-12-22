@@ -1,5 +1,6 @@
 import { Diagnosis } from "../crew/diagnoserWorkflow.js";
 import { candidateLabel } from "../diagnoser/fixSurface.js";
+import { recipeFor } from "../recipes/recipes.js";
 import { validateComponent } from "../util/sanitize.js";
 
 const PLAIN_VERSION = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/;
@@ -20,7 +21,56 @@ function commandExamples({ fixSurface, candidatePackage: name, candidateVersion 
   return `Copy commands like \`npm view "${name}" version\` and \`npm install "${name}@^${candidateVersion}"\``;
 }
 
+/**
+ * The task of the recipe `removed-npm-tool`: declare the one tool that the old image provided, with the one command.
+ * The version is the candidate's, which `recipeFor` only accepts as three plain numbers.
+ */
+function renderRemovedToolTask(diagnosis: Diagnosis): string {
+  const name = diagnosis.candidatePackage ?? "typescript";
+  const version = diagnosis.candidateVersion ?? "";
+  const evidenceStr = (diagnosis.evidence ?? []).map((e) => `- ${e}`).join("\n");
+  const declaredStr = (diagnosis.fixSurface ?? [])
+    .map((item) => `- \`${item.path}:${item.line}\` (${item.kind}): \`${item.declared}\``)
+    .join("\n");
+  const origin = diagnosis.reason ? `\n> ${diagnosis.reason}\n` : "";
+
+  return `# Fix Task: Declare ${name} for ubuntu-26.04 compatibility
+
+## Context & Evidence
+- **Component**: \`${diagnosis.component}\`
+- **Failed Step**: \`${diagnosis.failedStep ?? "N/A"}\`
+- **Version to declare**: \`${version}\` of \`${name}\`
+
+### Failure Evidence
+${evidenceStr.length > 0 ? evidenceStr : "- None provided"}
+
+### Npm Scripts That Call \`${diagnosis.component}\`
+${declaredStr.length > 0 ? declaredStr : "- None found"}
+
+### Where the Version Comes From
+The ubuntu-24.04 image installed \`${name}\` globally; the ubuntu-26.04 image no longer does, and \`package.json\` does not declare it.
+\`${version}\` is an inference: the newest release at the date the old image was built. The image does not say which version it had, so this may not be the same one. A newer version may also work; do not look for one.
+${origin}
+## Policy
+- **Nothing under \`.github/\` may be edited, added or deleted.** Any change there discards the fix.
+- The only files you may change are \`package.json\` and \`package-lock.json\`.
+- \`package.json\` gains exactly one entry: \`devDependencies.${name}\`, with the exact version \`${version}\` and no \`^\` or \`~\`. Change nothing else in it: no script, no other dependency, no \`overrides\`.
+- Do not delete, skip or weaken tests.
+- If the project already declares \`${name}\`, change nothing and answer \`no-forward-fix\`.
+
+## Instructions
+CI on both runner images is the real verification. You cannot run those images locally.
+Commands already start in \`/workspace\`. Run one command at a time: a command with \`&&\`, \`||\`, \`;\` or \`|\` is refused and ends the run. Run exactly this one command, with the package spec in double quotes:
+\`npm install --save-dev --save-exact "${name}@${version}"\`
+Any other network command ends the run.
+End your final message with a JSON object on its own line:
+\`{"brownout":"done","changed":[...files],"summary":"..."}\` or
+\`{"brownout":"no-forward-fix","reason":"..."}\`.
+`;
+}
+
 export function renderTask(diagnosis: Diagnosis): string {
+  if (recipeFor(diagnosis).recipe?.id === "removed-npm-tool") return renderRemovedToolTask(diagnosis);
   const evidenceStr = (diagnosis.evidence ?? [])
     .map((e) => `- ${e}`)
     .join("\n");
