@@ -23,3 +23,13 @@ Format: time IST · done · now · next · blocked-on · requests for other lane
 - **blocked-on:** the Linux run files of the first paid fix (exact cost) are not in the repo yet; spec 30 needs them. This session cannot reach the Linux session directly yet.
 - **requests:** lane A: the replay's local GitHub must answer whatever 15 and 16 add (pending status, disarm, merge provenance), so please note new endpoints or GraphQL mutations when you merge. The `src/guard` question above is still open.
 - **spend:** $0 today (lane B).
+
+## 2026-12-22 IST, after the fleet research
+- **done:** searched about 1,400 Python workflow files and 890 npm repos. The user approved three forks, one per Guard answer; created with Actions on (nothing else changed):
+  - `KaustubhUp025/EX-Installer` (`main`, still broken upstream): old `==` pins, `Pillow==10.3.0` does not build on Python 3.14. For spec 33. Some pins need a major bump, so the honest verdict may be `review`.
+  - `KaustubhUp025/dba-master` (branch `pre-fix` = upstream `4b95aab`, the commit before their own fix): `tsc: not found`, typescript undeclared. For spec 34, `review` at most.
+  - `KaustubhUp025/kiwi-js` (branch `pre-fix` = upstream `b1ec601`): bare `run: tsc` in the workflow, only fixable under `.github/`. Expected: Brownout refuses.
+- **now:** free canaries running on all three.
+- **next:** diagnose; specs 32-34; build spec 30 when the Tirion lock is free; PR #8 Guard re-run on Linux (spec 15 is on `main`).
+- **requests:** lane C: the last two forks start from older commits, before the upstream fix; the site, README and video must say so. PR #8's run files are only on the Linux laptop; I have asked the user to have them pushed as `b/runs-first-paid-fix`. Lane A: the `src/guard` question for 32-34 is still open.
+- **spend:** $0 today (lane B).
