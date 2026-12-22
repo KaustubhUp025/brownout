@@ -173,7 +173,7 @@ html.anim .gates.is-on .gate__green { animation: gateGreen 6s steps(1, end) infi
 
 /* identity */
 .ident { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 4fr) minmax(0, 4fr); gap: var(--gap-columns); }
-.marks { display: flex; align-items: flex-end; gap: var(--space-xl); padding: var(--space-xl); }
+.marks { color: var(--color-ink); display: flex; align-items: flex-end; gap: var(--space-xl); padding: var(--space-xl); }
 .chips { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border: var(--rule-bar) solid var(--color-ink); }
 .chips li { display: flex; flex-direction: column; font-size: var(--text-xs); border-right: var(--rule-hair) solid var(--color-rule); min-width: 0; }
 .chips li:last-child { border-right: 0; }
@@ -232,7 +232,7 @@ html.anim .ledger.is-on ol { animation: scroll 12s linear infinite; }
 <header class="mast">
   <div class="container">
     <a class="brand" href="#top" aria-label="Brownout CI, home">
-      <svg width="48" height="40" viewBox="0 0 48 40" fill="none" aria-hidden="true"><path d="M3 10H45" stroke="var(--color-ink)" stroke-width="4" stroke-linecap="square"/><path d="M3 28H11" stroke="var(--color-ink)" stroke-width="4" stroke-linecap="square"/><path d="M11 28L15 35H22L26 28" stroke="var(--color-accent)" stroke-width="4" stroke-linecap="square" stroke-linejoin="miter"/><path d="M26 28H45" stroke="var(--color-ink)" stroke-width="4" stroke-linecap="square"/><rect x="32" y="18" width="4" height="8" fill="var(--color-ink)"/><rect x="39" y="18" width="4" height="8" fill="var(--color-ink)"/></svg>
+      <svg width="44" height="44" viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect x="14" y="3" width="6" height="11" fill="currentColor"/><rect x="28" y="3" width="6" height="11" fill="currentColor"/><rect x="8" y="13" width="32" height="19" rx="4" fill="currentColor"/><path d="M16 32H32L28.5 38H19.5Z" fill="currentColor"/><path d="M21 38H27V40C27 43.5 30 45 33 45H44V48H33C27.5 48 24 46 24 41.5C24 46 20.5 48 15 48H4V45H15C18 45 21 43.5 21 40Z" fill="var(--color-accent)"/></svg>
       <span class="brand__name">Brownout <span>CI</span></span>
     </a>
     <nav aria-label="Main">
@@ -506,21 +506,21 @@ html.anim .ledger.is-on ol { animation: scroll 12s linear infinite; }
 <section class="sec" id="identity">
   <div class="container">
     <div class="sec__head">
-      <h2>The mark: two rails, one fix, two keys.</h2>
-      <p>The top rail is 24.04. The lower rail is 26.04: it dips where Tirion’s fix goes, then passes two keys. The favicon keeps only the dip and the keys.</p>
+      <h2>The mark: a plug, pulled and put back.</h2>
+      <p>The judges pull the plug on Brownout and it resumes. Two prongs are the two keys; the rust cord sags once, like the night’s one regression. Below 24 pixels the plug keeps its prongs and a short cord.</p>
     </div>
     <div class="ident">
       <div class="card marks">
-        <svg width="144" height="120" viewBox="0 0 48 40" fill="none" role="img" aria-label="Brownout CI mark"><path d="M3 10H45" stroke="var(--color-ink)" stroke-width="4" stroke-linecap="square"/><path d="M3 28H11" stroke="var(--color-ink)" stroke-width="4" stroke-linecap="square"/><path d="M11 28L15 35H22L26 28" stroke="var(--color-accent)" stroke-width="4" stroke-linecap="square" stroke-linejoin="miter"/><path d="M26 28H45" stroke="var(--color-ink)" stroke-width="4" stroke-linecap="square"/><rect x="32" y="18" width="4" height="8" fill="var(--color-ink)"/><rect x="39" y="18" width="4" height="8" fill="var(--color-ink)"/></svg>
-        <svg width="48" height="40" viewBox="0 0 48 40" fill="none" aria-hidden="true"><path d="M3 10H45" stroke="var(--color-ink)" stroke-width="4" stroke-linecap="square"/><path d="M3 28H11" stroke="var(--color-ink)" stroke-width="4" stroke-linecap="square"/><path d="M11 28L15 35H22L26 28" stroke="var(--color-accent)" stroke-width="4" stroke-linecap="square" stroke-linejoin="miter"/><path d="M26 28H45" stroke="var(--color-ink)" stroke-width="4" stroke-linecap="square"/><rect x="32" y="18" width="4" height="8" fill="var(--color-ink)"/><rect x="39" y="18" width="4" height="8" fill="var(--color-ink)"/></svg>
-        <svg width="32" height="32" viewBox="0 0 16 16" aria-hidden="true"><rect width="16" height="16" fill="var(--color-ink)"/><path d="M2 9.5H3.5L5 12.5H7.5L9 9.5" fill="none" stroke="var(--color-accent)" stroke-width="2" stroke-linecap="square"/><rect x="10.5" y="4" width="2" height="6" fill="var(--color-paper)"/><rect x="13.5" y="4" width="1.5" height="6" fill="var(--color-paper)"/></svg>
-        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect width="16" height="16" fill="var(--color-ink)"/><path d="M2 9.5H3.5L5 12.5H7.5L9 9.5" fill="none" stroke="var(--color-accent)" stroke-width="2" stroke-linecap="square"/><rect x="10.5" y="4" width="2" height="6" fill="var(--color-paper)"/><rect x="13.5" y="4" width="1.5" height="6" fill="var(--color-paper)"/></svg>
+        <svg width="132" height="132" viewBox="0 0 48 48" fill="none" role="img" aria-label="Brownout CI mark, a plug"><rect x="14" y="3" width="6" height="11" fill="currentColor"/><rect x="28" y="3" width="6" height="11" fill="currentColor"/><rect x="8" y="13" width="32" height="19" rx="4" fill="currentColor"/><path d="M16 32H32L28.5 38H19.5Z" fill="currentColor"/><path d="M21 38H27V40C27 43.5 30 45 33 45H44V48H33C27.5 48 24 46 24 41.5C24 46 20.5 48 15 48H4V45H15C18 45 21 43.5 21 40Z" fill="var(--color-accent)"/></svg>
+        <svg width="44" height="44" viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect x="14" y="3" width="6" height="11" fill="currentColor"/><rect x="28" y="3" width="6" height="11" fill="currentColor"/><rect x="8" y="13" width="32" height="19" rx="4" fill="currentColor"/><path d="M16 32H32L28.5 38H19.5Z" fill="currentColor"/><path d="M21 38H27V40C27 43.5 30 45 33 45H44V48H33C27.5 48 24 46 24 41.5C24 46 20.5 48 15 48H4V45H15C18 45 21 43.5 21 40Z" fill="var(--color-accent)"/></svg>
+        <svg width="32" height="32" viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="0.5" width="2.5" height="4" fill="currentColor"/><rect x="9.5" y="0.5" width="2.5" height="4" fill="currentColor"/><rect x="2" y="4" width="12" height="7" rx="1.5" fill="currentColor"/><rect x="6" y="11" width="4" height="5" fill="var(--color-accent)"/></svg>
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="0.5" width="2.5" height="4" fill="currentColor"/><rect x="9.5" y="0.5" width="2.5" height="4" fill="currentColor"/><rect x="2" y="4" width="12" height="7" rx="1.5" fill="currentColor"/><rect x="6" y="11" width="4" height="5" fill="var(--color-accent)"/></svg>
       </div>
       <div>
         <ul class="chips" aria-label="Colours">
-          <li><i class="c-paper"></i><span>Paper, the morning report</span></li>
-          <li><i class="c-ink"></i><span>Ink, the night’s logs</span></li>
-          <li><i class="c-rust"></i><span>Rust, the regression and its fix</span></li>
+          <li><i class="c-paper"></i><span>Paper: the report</span></li>
+          <li><i class="c-ink"></i><span>Ink: the logs</span></li>
+          <li><i class="c-rust"></i><span>Rust: the fix</span></li>
           <li><i class="c-pass"></i><span>Pass</span></li>
           <li><i class="c-fail"></i><span>Block</span></li>
         </ul>
