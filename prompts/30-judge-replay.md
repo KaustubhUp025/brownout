@@ -58,11 +58,7 @@ New code goes in `src/replay/**`. The only other edits are one `else if` block, 
 6. **`npm run judge:kill-test`** builds and runs the replay with the default kill point. It must work on Windows
    and Linux with Node and git only: no Docker, `gh`, Tirion or network.
 
-Tests, in `test/replay.test.ts`: every kill point ends with exit code 0, 0 duplicate pull requests and one paid call;
-`migrate` finds the existing pull request instead of opening another; `agent` ends as `needs-human` with one paid
-call; `--kill-at none` completes all six stages; the child's environment has no token; a request to another host is
-refused; an unknown endpoint fails the replay; and a server told to report a second pull request makes the replay
-exit 1, so the check itself is proven to fail.
+Step 30b adds the tests. Do not write any in this step, and leave existing tests as they are.
 
 `src/` must not name test helpers: `test/noFakesInSrc.test.ts` rejects the words it lists (such as "fixtures"), so
 use "recording" and "replayed". Do not loosen that test. Give every `.sort()` a compare function (SonarQube S2871).
