@@ -122,7 +122,7 @@
     "source": "https://sonarcloud.io/dashboard?id=KaustubhUp025_keep-a-changelog&pullRequest=8"
   },
   "agent": {
-    "costMicros": null,
-    "source": null
+    "costMicros": 7872,
+    "source": "runs/2026-12-21/migration-KaustubhUp025-keep-a-changelog-08d0df5.json"
   }
 }
