@@ -1,0 +1,128 @@
+{
+  "note": "Recorded from real runs. brownout replay serves these values from local servers; a replay is not a live run.",
+  "repo": "KaustubhUp025/keep-a-changelog",
+  "baseSha": "08d0df5a7e93b71d902def8be0f0d40025b56289",
+  "from": "ubuntu-24.04",
+  "to": "ubuntu-26.04",
+  "canary": {
+    "source": "runs/2026-12-18/canary-KaustubhUp025-keep-a-changelog-08d0df5.json",
+    "old": [
+      {
+        "workflowName": "CSS Lint",
+        "name": "stylelint",
+        "conclusion": "success",
+        "durationS": 20,
+        "url": "https://github.com/KaustubhUp025/keep-a-changelog/actions/runs/50267330346/job/155040547493"
+      },
+      {
+        "workflowName": "CI checks",
+        "name": "axe",
+        "conclusion": "success",
+        "durationS": 154,
+        "url": "https://github.com/KaustubhUp025/keep-a-changelog/actions/runs/50267330276/job/155040546961"
+      },
+      {
+        "workflowName": "CI checks",
+        "name": "test (3.3)",
+        "conclusion": "success",
+        "durationS": 81,
+        "url": "https://github.com/KaustubhUp025/keep-a-changelog/actions/runs/50267330276/job/155040546654"
+      }
+    ],
+    "new": [
+      {
+        "workflowName": "CSS Lint",
+        "name": "stylelint",
+        "conclusion": "success",
+        "durationS": 14,
+        "url": "https://github.com/KaustubhUp025/keep-a-changelog/actions/runs/50267320903/job/155040515722"
+      },
+      {
+        "workflowName": "CI checks",
+        "name": "axe",
+        "conclusion": "failure",
+        "durationS": 74,
+        "url": "https://github.com/KaustubhUp025/keep-a-changelog/actions/runs/50267321227/job/155040516779",
+        "failedStep": "Install Playwright Chromium"
+      },
+      {
+        "workflowName": "CI checks",
+        "name": "test (3.3)",
+        "conclusion": "success",
+        "durationS": 84,
+        "url": "https://github.com/KaustubhUp025/keep-a-changelog/actions/runs/50267321227/job/155040517026"
+      }
+    ],
+    "failureLog": {
+      "job": "axe",
+      "source": "https://github.com/KaustubhUp025/keep-a-changelog/actions/runs/50267321227/job/155040516779",
+      "lines": [
+        "ERROR: Playwright does not support chromium on ubuntu26.04-x64"
+      ]
+    }
+  },
+  "fix": {
+    "source": "https://github.com/KaustubhUp025/keep-a-changelog/pull/8",
+    "sha": "9b75440ac128bb36bd6c83ad38bfb9e6bdb1ff91",
+    "changedFiles": [
+      "package.json",
+      "package-lock.json"
+    ]
+  },
+  "verify": {
+    "old": {
+      "source": "https://github.com/KaustubhUp025/keep-a-changelog/pull/10",
+      "jobs": [
+        {
+          "workflowName": "CI checks",
+          "name": "axe",
+          "conclusion": "success",
+          "url": "https://github.com/KaustubhUp025/keep-a-changelog/actions/runs/50873613809/job/157026624994"
+        },
+        {
+          "workflowName": "CI checks",
+          "name": "test (3.3)",
+          "conclusion": "success",
+          "url": "https://github.com/KaustubhUp025/keep-a-changelog/actions/runs/50873613809/job/157026625484"
+        },
+        {
+          "workflowName": "CSS Lint",
+          "name": "stylelint",
+          "conclusion": "success",
+          "url": "https://github.com/KaustubhUp025/keep-a-changelog/actions/runs/50873613881/job/157026625599"
+        }
+      ]
+    },
+    "new": {
+      "source": "https://github.com/KaustubhUp025/keep-a-changelog/pull/9",
+      "jobs": [
+        {
+          "workflowName": "CI checks",
+          "name": "test (3.3)",
+          "conclusion": "success",
+          "url": "https://github.com/KaustubhUp025/keep-a-changelog/actions/runs/50873609931/job/157026612679"
+        },
+        {
+          "workflowName": "CI checks",
+          "name": "axe",
+          "conclusion": "success",
+          "url": "https://github.com/KaustubhUp025/keep-a-changelog/actions/runs/50873609931/job/157026613365"
+        },
+        {
+          "workflowName": "CSS Lint",
+          "name": "stylelint",
+          "conclusion": "success",
+          "url": "https://github.com/KaustubhUp025/keep-a-changelog/actions/runs/50873610030/job/157026612922"
+        }
+      ]
+    }
+  },
+  "sonar": {
+    "status": "OK",
+    "source": "https://sonarcloud.io/dashboard?id=KaustubhUp025_keep-a-changelog&pullRequest=8"
+  },
+  "agent": {
+    "costMicros": null,
+    "source": null
+  }
+}
