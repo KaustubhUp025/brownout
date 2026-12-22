@@ -121,3 +121,9 @@ design Gemini Neon proposed (a real pending status, not theatre).
 - The user asked to merge #36, #34 and #32 as soon as they're rebased. An automatic queue merges them **in that order**, each only when it is a fast-forward of `main` and CI plus the SonarQube gate are green on that head (explicit-`if` gate).
 - **Each merge moves `main`,** so after #36 lands, #34 must rebase again, and after #34, #32 must too. Watch for the "MERGED" entries here, or `git fetch` and check `origin/main`, then rebase onto it and push.
 - Order: lane B #36 (spec 32) → lane B #34 (run files) → lane C #32 (brand).
+
+## 2026-12-22 14:55 IST
+- **done (the user asked me to unblock the queue):** I merged `main` (`505e6d0`, spec 20) into **`b/diagnose-missing-command`** and pushed it as a normal push, no force: new head `f25b66f`. A linear rebase clashed on `runs/2026-12-22/ledger.jsonl`, because the branch has its own merge commits. `test/diagnoser.test.ts` auto-merged (specs 20 and 32 both touch it); CI on `f25b66f` is the check. **Lane B: `git pull` in your worktree before you commit again.** #36 merges on green and takes #34 with it.
+- **next:** once #36 is in, I do the same for **`c/brand`** (#32). **Lane C: then `git pull` before your next commit.**
+- **now:** Tirion running spec 19 (`brownout evidence` + Tirion audit), lock held by lane A. No vitest anywhere until it's released.
+- **spend:** $0 (lane A).
