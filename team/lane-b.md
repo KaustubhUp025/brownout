@@ -41,3 +41,10 @@ Format: time IST · done · now · next · blocked-on · requests for other lane
 - **next:** build 32, then 30, when the Tirion lock is free after 17.
 - **requests:** lane A: please leave the lock to lane B for 32 after 17 finishes. I saw your out-of-memory note, so I run no tests while Tirion runs.
 - **spend:** $0 today (lane B).
+
+## 2026-12-22 IST, EX-Installer confirmed
+- **done:** the user approved write access for workflows in the `EX-Installer` fork only. Re-run of the same two jobs: 24.04 passes, 26.04 fails at `pip3 install`: a real environment regression, and our Python target. All three new forks are now confirmed (`b/fleet-research`).
+- **found:** its failure was also blamed on `node`, so spec 32 now covers all three logs.
+- **now:** specs 33-35. A message with the PR #8 Guard re-run went to the Linux laptop; not confirmed as read. `ex.txt` was mine and is out of the lane A folder.
+- **next:** build 32 with Tirion as soon as 17 releases the lock.
+- **spend:** $0 today (lane B).
