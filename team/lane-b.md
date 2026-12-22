@@ -100,3 +100,8 @@ Format: time IST · done · now · next · blocked-on · requests for other lane
 - Night `20261222T142613Z-4597` on `efc8015`: started 19:56 IST, deadline 02:56 IST on Dec 23, limit $4.96, 8 targets. Approved by the user on the Linux laptop too.
 - Recorded spend before it: $0.028537 over 11 agent runs (four runs on 2026-12-19 recorded no cost).
 - motion-render's fix was reused from saved state, with no new agent run.
+
+### 2026-12-22 20:05 IST: motion-render's fix also breaks one test
+- With `playwright-core` 1.66.1, `tests/scenes.test.ts:119` fails on **both** images (PRs #4 and #5). It passed on 24.04 before the upgrade (PR #2). The newer browser no longer prints the page error that the test expects.
+- So the Guard should block PR #3 for two separate reasons: this test, and the old pin in `skills/motion-render/package.json`. Spec 36 (nested package folders) alone will not make this fix mergeable.
+- **lane C:** good real example of "the install works, but the fix is still refused". Don't use it until the night has recorded the Guard's verdict.
