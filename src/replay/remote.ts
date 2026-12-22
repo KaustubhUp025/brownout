@@ -42,9 +42,46 @@ export interface GitOptions {
   input?: string | Buffer;
 }
 
+/** An absolute path: on Windows with a drive letter or a UNC prefix, so that no current drive or folder is involved. */
+function isAbsoluteEntry(entry: string): boolean {
+  if (process.platform === "win32") return /^(?:[A-Za-z]:[\\/]|[\\/]{2}[^\\/])/.test(entry);
+  return path.isAbsolute(entry);
+}
+
+function isGitFile(file: string): boolean {
+  try {
+    if (!fs.statSync(file).isFile()) return false;
+    if (process.platform !== "win32") fs.accessSync(file, fs.constants.X_OK);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The absolute path of git: the first `PATH` entry, in order, that is absolute and holds `git` (`git.exe` on Windows)
+ * as an existing regular file. Empty and relative entries are skipped, so neither the current folder nor the order of
+ * relative entries decides what runs.
+ */
+export function findGit(env: NodeJS.ProcessEnv = process.env): string {
+  const key = Object.keys(env).find((k) => k === "PATH") ?? Object.keys(env).find((k) => k.toUpperCase() === "PATH");
+  const entries = (key === undefined ? "" : (env[key] ?? "")).split(path.delimiter);
+  const name = process.platform === "win32" ? "git.exe" : "git";
+  for (const raw of entries) {
+    const entry = process.platform === "win32" ? raw.trim().replace(/^"(.*)"$/, "$1") : raw;
+    if (entry === "" || !isAbsoluteEntry(entry)) continue;
+    const candidate = path.join(entry, name);
+    if (isGitFile(candidate)) return candidate;
+  }
+  throw new Error("git was not found in PATH");
+}
+
+let gitPath: string | undefined;
+
 /** The output of one git command, untouched. A failing command throws. */
 export function gitRaw(cwd: string, args: string[], options: GitOptions = {}): string {
-  return execFileSync("git", args, {
+  gitPath ??= findGit();
+  return execFileSync(gitPath, args, {
     cwd,
     env: options.env ?? process.env,
     input: options.input,

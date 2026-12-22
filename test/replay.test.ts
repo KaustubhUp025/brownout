@@ -5,7 +5,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { type JudgeFacts, KILL_POINTS, judge, parseKillPoint } from "../src/replay/run.js";
-import { type Recording, git, gitEnv } from "../src/replay/remote.js";
+import { type Recording, findGit, git, gitEnv } from "../src/replay/remote.js";
 import { type World, startWorld } from "../src/replay/world.js";
 
 const REPO = "owner/repo";
@@ -196,6 +196,21 @@ describe("startWorld", () => {
     expect(w.counts.unknownEndpoints).toEqual([`GET ${repo}/nowhere`]);
   });
 
+  it("answers compare for two full SHAs with the changed file", async () => {
+    const { request, baseSha, fixSha } = await start();
+    const res = await request("GET", `${repo}/compare/${baseSha}...${fixSha}`);
+    expect(res.status).toBe(200);
+    expect(res.body.merge_base_commit.sha).toBe(baseSha);
+    expect(res.body.files).toEqual([expect.objectContaining({ filename: "README.md", status: "modified" })]);
+  });
+
+  it("answers compare with a branch name instead of a SHA as an unknown endpoint", async () => {
+    const { request, world: w, baseSha } = await start();
+    const res = await request("GET", `${repo}/compare/main...${baseSha}`);
+    expect(res.status).toBe(501);
+    expect(w.counts.unknownEndpoints).toEqual([`GET ${repo}/compare/main...${baseSha}`]);
+  });
+
   async function openArmedFixPull(s: Awaited<ReturnType<typeof start>>) {
     const created = await s.request("POST", `${repo}/pulls`, { title: "fix", body: "b", head: "tm/fix/x", base: READY });
     expect(created.body.number).toBe(1);
@@ -236,6 +251,55 @@ describe("startWorld", () => {
     await s.request("POST", `${repo}/pulls`, { title: "fix", head: "tm/fix/x", base: READY });
     await s.request("POST", `${repo}/statuses/${s.fixSha}`, { state: "success", context: "brownout/guard" });
     expect(s.rev(READY)).toBe(s.baseSha);
+  });
+});
+
+describe("findGit", () => {
+  const gitName = process.platform === "win32" ? "git.exe" : "git";
+  const made: string[] = [];
+
+  afterAll(() => {
+    for (const dir of made) fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  function folderWithGit(parent: string): string {
+    const dir = fs.mkdtempSync(path.join(parent, "find-git-"));
+    made.push(dir);
+    const file = path.join(dir, gitName);
+    fs.writeFileSync(file, "");
+    fs.chmodSync(file, 0o755);
+    return dir;
+  }
+
+  const envOf = (...entries: string[]): NodeJS.ProcessEnv => ({ PATH: entries.join(path.delimiter) });
+
+  it("skips empty, `.` and relative entries and takes the first absolute one", () => {
+    const relative = path.relative(process.cwd(), folderWithGit(process.cwd()));
+    expect(path.isAbsolute(relative)).toBe(false);
+    const first = folderWithGit(os.tmpdir());
+    const second = folderWithGit(os.tmpdir());
+    expect(findGit(envOf("", ".", relative, first, second))).toBe(path.join(first, gitName));
+  });
+
+  it("throws when only unusable entries are left", () => {
+    const relative = path.relative(process.cwd(), folderWithGit(process.cwd()));
+    const emptyDir = fs.mkdtempSync(path.join(os.tmpdir(), "find-git-empty-"));
+    made.push(emptyDir);
+    fs.mkdirSync(path.join(emptyDir, gitName));
+    expect(() => findGit(envOf("", ".", relative, emptyDir))).toThrow("git was not found in PATH");
+    expect(() => findGit({})).toThrow("git was not found in PATH");
+  });
+
+  it.skipIf(process.platform === "win32")("skips a file that is not executable", () => {
+    const plain = folderWithGit(os.tmpdir());
+    fs.chmodSync(path.join(plain, gitName), 0o644);
+    const good = folderWithGit(os.tmpdir());
+    expect(findGit(envOf(plain, good))).toBe(path.join(good, gitName));
+  });
+
+  it.skipIf(process.platform !== "win32")("reads the variable when it is called Path", () => {
+    const dir = folderWithGit(os.tmpdir());
+    expect(findGit({ Path: dir })).toBe(path.join(dir, gitName));
   });
 });
 

@@ -664,7 +664,7 @@ const REPO_ROUTES: Route[] = [
   get(/^\/git\/trees\/([0-9a-f]+)$/, ({ env, match }) =>
     json({ sha: match[1], tree: treeEntries(env, mustTree(env, match[1]), ["-r", "-t"]), truncated: false })
   ),
-  get(/^\/compare\/(.+?)\.\.\.(.+)$/, ({ env, match }) => json(compare(env, match[1], match[2]))),
+  get(/^\/compare\/([0-9a-f]{40})\.\.\.([0-9a-f]{40})$/, ({ env, match }) => json(compare(env, match[1], match[2]))),
   get(/^\/pulls$/, listPulls),
   post(/^\/pulls$/, ({ env, body }) => createPull(env, body)),
   get(/^\/pulls\/(\d+)$/, (ctx) => json(pullJson(ctx.env, pullByNumber(ctx.env, numberOf(ctx))))),
