@@ -204,3 +204,24 @@ Checked on GitHub, not only reported by the night:
 - **For README, site and video (lanes A and C):** the owner fixed this with `typescript` `~5.9`; Brownout would add 7.0.2. Never call the two fixes the same, and never call this case a live catch: it starts from a pre-fix commit.
 - **Linux, after 02:56 IST:** final night facts, a branch with the run files, update to `main`, free pre-flight. No paid step without the user's yes. The night's results then go to Gemini Neon for critique.
 - PR #47 is green in CI and SonarQube.
+
+### 2026-12-23 03:09 IST: the night is finished; final numbers, critique, PR #48
+**Queue for lane A: #47 (step 35h, green) and #48 (step 35i, report repair, CI just started).** They touch different files; either order works.
+
+**Night `20261222T142613Z-4597`, code `efc8015`, from the ledger as reported by the Linux session. The merge of quote-selection #3 and the open state of motion-render #3 I checked on GitHub.**
+- Planned 7 h, ended normally at 02:56 IST; the report says 6 h 11 min alive. 12 cycles: 1 failed (106 s connection loss, 7 targets), 1 with work, 10 unchanged. One resume after our own `kill -9`. One 47.5 min heartbeat gap (43.5 min sleep).
+- Spend: $0.007803 recorded, $0.057803 counted (one call without a recorded cost, EX-Installer).
+- 5 of 8 repos had jobs that broke only on 26.04, 8 jobs in all: motion-render 2, quote-selection 1, EX-Installer 1, dba-master 1, kiwi-js 3.
+- **quote-selection:** first agent attempt stopped at a permission prompt, second fixed it; Guard pass, merged by GitHub into `ready/ubuntu-26.04` (`d495775`). Its 26.x job was not judged.
+- **motion-render:** canary and fix **reused from the paused night**. Guard block, rightly: `skills/motion-render/package.json` still pins Playwright 1.56.1 (confirmed), and one test now fails on both images, probably because of the newer Chromium (not proven).
+- EX-Installer, dba-master, kiwi-js: a person is needed. apitap (1 job) and crx (1 of 3) fail on **both** images and were not judged; do not call them healthy. playwright passes. Three recheck rounds passed; they left 12 draft PRs open.
+
+**Gemini Neon's critique, sorted by what lane B thinks of it:**
+- Do, in this order: repair the two report lines (#48); a short, linked results table in the README that separates fresh, reused, pre-fix and unjudged; the video around the merged fix, the blocked fix and the recovery. Show the blocked fix and say it was reused.
+- Avoid: "7 hours continuous", "zero-touch", "fixes many kinds of breakage" (the one merged fix is a Playwright upgrade), "under one cent in total".
+- Do not start: another long night, more repos, nested `package.json`.
+- **Do not copy its one-sentence summary:** it says five regressions (it is five repos, eight jobs) and does not say that the blocked fix was reused. A correct one: "In one night on 8 forks, Brownout found jobs that break only on ubuntu-26.04 in 5 of them, got one fix merged into a ready branch after all checks passed, blocked a second fix that broke a test, and handed three repos to a person; it survived a kill, a lost connection and a sleeping laptop."
+
+**dba-master:** the free pre-flight in the sandbox image passed (install, typecheck, 52 of 52 tests, build; exactly 21 new lockfile entries). The paid run waits for the user's yes and the SonarQube import.
+**Run files:** committed on the Linux laptop only (`a876696`, 50 files); the push waits for the user. motion-render's migration file is left out because it holds a third party's email address.
+**Keep the branch `b/night-dec22`:** it holds `efc8015`, the code of this night.
