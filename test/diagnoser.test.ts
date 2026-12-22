@@ -704,12 +704,12 @@ describe("Diagnoser Module Tests", () => {
     const start = Date.now();
     while (true) {
       const effects = readEffects(testDir);
-      if (effects.some((e) => e.op === "match_signatures_started")) {
+      if (effects.some((e) => e.op === "match_manifest_started")) {
         break;
       }
       if (Date.now() - start > 15000) {
         child.kill("SIGKILL");
-        throw new Error(`Timed out waiting for diagnoser child process to reach match_signatures. Logs: ${childLogs}`);
+        throw new Error(`Timed out waiting for diagnoser child process to reach match_manifest. Logs: ${childLogs}`);
       }
       await new Promise((r) => setTimeout(r, 50));
     }
@@ -723,6 +723,9 @@ describe("Diagnoser Module Tests", () => {
 
     expect(saved).not.toBeNull();
     expect(saved?.checkpoint?.completedNodeIds).toContain("load_canary_result");
+    expect(saved?.checkpoint?.completedNodeIds).toContain("match_signatures");
+    const ran = () => ["load_canary_result", "match_signatures"].map((op) => readEffects(testDir).filter((e) => e.op === op).length);
+    expect(ran()).toEqual([1, 1]);
 
     const baseSha = "08d0df5c1234567890abcdef1234567890abcdef";
     const gh = new FakeGitHubClient(
@@ -738,9 +741,11 @@ describe("Diagnoser Module Tests", () => {
       runKey,
       gh,
       store,
-      runsDir: path.join(testDir, "runs")
+      runsDir: path.join(testDir, "runs"),
+      onToolStart: (op) => fs.appendFileSync(path.join(testDir, "effects.jsonl"), `${JSON.stringify({ op, ts: Date.now() })}\n`, "utf8")
     });
 
+    expect(ran()).toEqual([1, 1]);
     expect(resumeResult.status).toBe("succeeded");
     expect(resumeResult.diagnoses.length).toBeGreaterThan(0);
 

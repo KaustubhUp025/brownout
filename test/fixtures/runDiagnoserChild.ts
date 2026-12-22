@@ -97,8 +97,8 @@ async function main() {
     runsDir: path.join(dir, "runs"),
     onToolStart: async (toolName) => {
       logEffect(toolName);
-      if (shouldHang && toolName === "match_signatures") {
-        logEffect("match_signatures_started");
+      if (shouldHang && toolName === "match_manifest") {
+        logEffect("match_manifest_started");
         await new Promise(() => {
           setInterval(() => {}, 1000);
         });

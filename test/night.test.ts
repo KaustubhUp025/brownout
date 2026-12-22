@@ -17,7 +17,7 @@ import type { NightStages } from "../src/night/types.js";
 import { createReport } from "../src/report/report.js";
 import { CheckpointStore } from "../src/store/checkpointStore.js";
 import { FakeGitHubClient } from "./fakes/FakeGitHubClient.js";
-import { guardedStages } from "./fakes/guardedNight.js";
+import { MERGE_SHA, guardedStages, mergeOnDisk } from "./fakes/guardedNight.js";
 import {
   FakeClock,
   HEALTHY,
@@ -33,7 +33,7 @@ import {
   scriptedStages,
   startNight
 } from "./fakes/nightScenario.js";
-import { BASE_SHA, FAST_VERIFY, FIX_SHA, REPO, fixGitHub, scriptRuns } from "./fakes/verifierScenario.js";
+import { BASE_SHA, FAST_VERIFY, FIX_PR, FIX_SHA, REPO, fixGitHub, scriptRuns } from "./fakes/verifierScenario.js";
 
 let runId: string;
 let dir: string;
@@ -128,29 +128,75 @@ describe("night", () => {
     expect(stagesRun()).toEqual([...STAGE_NAMES, "verify", "guard"]);
   });
 
-  it.each(["migrate", "verify"])(
-    "continues the same night after the process is killed during %s, paying and opening nothing twice",
-    async (hangAt) => {
-      const { saved, ledger } = await killNightAt(hangAt);
-      const lastBeforeKill = recordsOf(ledger).at(-1)?.ts;
-      const result = await startNight(dir, newWorld(), { clock: new FakeClock(START + 45 * MINUTE) });
+  /** Kills a night at `hangAt`, resumes it in `world` and checks what holds for every such kill. */
+  async function resumeAfterKill(hangAt: string, world: World = newWorld()) {
+    const { saved, ledger } = await killNightAt(hangAt);
+    const lastBeforeKill = recordsOf(ledger).at(-1)?.ts;
+    const result = await startNight(dir, world, { clock: new FakeClock(START + 45 * MINUTE) });
 
-      expect(result.nightId).toBe(saved.id);
-      expect(events(result.ledgerFile, "night.resumed")[0].data.lastEventAt).toBe(lastBeforeKill);
-      expect(count("paid migration")).toBe(1);
-      expect(count("opened pull request")).toBe(1);
-      expect(count("scout")).toBe(1);
-      expect(count("canary")).toBe(1);
-      expect(count("migrate")).toBe(1);
-      expect(count("verify")).toBe(hangAt === "verify" ? 2 : 0);
-      expect(events(result.ledgerFile, "migrate.not_repeated")).toHaveLength(hangAt === "migrate" ? 1 : 0);
+    expect(result.nightId).toBe(saved.id);
+    expect(events(result.ledgerFile, "night.resumed")[0].data.lastEventAt).toBe(lastBeforeKill);
+    expect(count("paid migration")).toBe(1);
+    expect(count("scout")).toBe(1);
+    expect(count("canary")).toBe(1);
 
-      const report = await reportText(result.nightId);
-      expect(report).toContain("Resumes: 1");
-      expect(report).toContain(`Gap: no heartbeat from ${new Date(START).toISOString()}`);
-    },
-    30000
-  );
+    const report = await reportText(result.nightId);
+    expect(report).toContain("Resumes: 1");
+    expect(report).toContain(`Gap: no heartbeat from ${new Date(START).toISOString()}`);
+    return result;
+  }
+
+  it("does not run the agent again after a kill during it", async () => {
+    const result = await resumeAfterKill("agent");
+
+    expect(events(result.ledgerFile, "migrate.not_repeated")).toHaveLength(1);
+    expect(count("migrate")).toBe(1);
+    expect(count("opened pull request")).toBe(0);
+    expect(count("verify")).toBe(0);
+  }, 30000);
+
+  it("verifies and guards the existing fix PR after a kill that followed the agent", async () => {
+    const result = await resumeAfterKill("migrate", { ...newWorld(), agentFinished: true });
+
+    expect(events(result.ledgerFile, "migrate.not_repeated")).toEqual([]);
+    // The migrate stage is finished from what the agent left; the agent and the PR are not made again.
+    expect(count("migrate")).toBe(2);
+    expect(count("opened pull request")).toBe(1);
+    expect(count("verify")).toBe(1);
+    expect(count("guard")).toBe(1);
+  }, 30000);
+
+  it("runs verify again after a kill during it, without migrating again", async () => {
+    const result = await resumeAfterKill("verify");
+
+    expect(events(result.ledgerFile, "migrate.not_repeated")).toEqual([]);
+    expect(count("migrate")).toBe(1);
+    expect(count("opened pull request")).toBe(1);
+    expect(count("verify")).toBe(2);
+  }, 30000);
+
+  it("posts nothing for a fix GitHub merged after a kill that followed success, and records the merge", async () => {
+    await killNightAt("guard-success");
+    expect(count("status brownout/guard success")).toBe(1);
+    mergeOnDisk(dir);
+
+    const world = newWorld();
+    const clock = new FakeClock(START + 45 * MINUTE);
+    const result = await startNight(dir, world, { clock, stages: guardedStages(world, dir) });
+
+    const stepData = (step: string) => recordsOf(result.ledgerFile).filter((r) => r.step === step).map((r) => r.data);
+    expect(events(result.ledgerFile, "stage.failed")).toEqual([]);
+    expect(count("guard")).toBe(2);
+    expect(effects(dir).filter((e) => e.startsWith("status "))).toEqual([
+      "status brownout/guard pending",
+      "status brownout/guard success"
+    ]);
+    expect(count("enableAutoMerge")).toBe(1);
+    expect(stepData("guard.already_merged")).toMatchObject([{ repo: REPO, prNumber: FIX_PR, fixSha: FIX_SHA, mergeCommit: MERGE_SHA }]);
+    expect(events(result.ledgerFile, "merged").filter((r) => r.step === "guard.provenance")).toHaveLength(1);
+    const runKey = `verify-v1-KaustubhUp025-keep-a-changelog-${FIX_SHA}-ubuntu-24.04--ubuntu-26.04`;
+    fs.rmSync(path.join(".brownout-state", runKey), { recursive: true, force: true });
+  }, 30000);
 
   it.each(["pending", "armed"])(
     "finishes a Guard killed once it was %s, arming at most once and repeating nothing else",

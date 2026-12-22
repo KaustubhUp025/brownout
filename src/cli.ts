@@ -543,7 +543,8 @@ export async function main() {
       });
       console.log(renderTable(record));
       console.log(`Guard decision written to ${sanitizeTerminalOutput(outFile)}`);
-      if ("comment" in options) {
+      // On a merged or closed PR the Guard posts nothing, the receipt comment included.
+      if ("comment" in options && record.status && !record.alreadyMerged) {
         await postReceipt(gh, record);
       }
       process.exitCode = EXIT_CODES[record.verdict];

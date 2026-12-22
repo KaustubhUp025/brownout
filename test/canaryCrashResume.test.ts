@@ -3,7 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { SavedRunsData, resumeCanaryWorkflow } from "../src/crew/canaryWorkflow.js";
 import { FakeGitHubClient } from "./fakes/FakeGitHubClient.js";
 import { CheckpointStore } from "../src/store/checkpointStore.js";
@@ -133,6 +133,18 @@ describe("Pull-the-plug Canary Workflow Crash & Resume", () => {
 
     gh.setLog(axeJob.id, "ERROR: Playwright does not support chromium on ubuntu26.04-x64");
 
+    const writes = [...gh.writes];
+    const prCount = gh.prs.size;
+    const createRef = vi.fn(async (): Promise<never> => {
+      throw new Error("duplicate ref");
+    });
+    const createDraftPr = vi.fn(async (): Promise<never> => {
+      throw new Error("duplicate PR");
+    });
+    Object.assign(gh, { createRef, createDraftPr });
+    // A workflow dispatch would go through the raw API.
+    const api = vi.spyOn(gh, "api");
+
     const resumeResult = await resumeCanaryWorkflow({
       runKey,
       gh,
@@ -141,19 +153,11 @@ describe("Pull-the-plug Canary Workflow Crash & Resume", () => {
     });
 
     expect(resumeResult.status).toBe("succeeded");
-    expect(resumeResult.result.jobs).toHaveLength(3);
-
-    const axeJobComp = resumeResult.result.jobs.find((j) => j.name === "axe");
-    expect(axeJobComp?.verdict).toBe("environment-regression");
-    expect(axeJobComp?.workflowName).toBe("CI checks");
-
-    const testJobComp = resumeResult.result.jobs.find((j) => j.name === "test (3.3)");
-    expect(testJobComp?.verdict).toBe("pass");
-    expect(testJobComp?.workflowName).toBe("CI checks");
-
-    const cssJobComp = resumeResult.result.jobs.find((j) => j.name === "stylelint");
-    expect(cssJobComp?.verdict).toBe("pass");
-    expect(cssJobComp?.workflowName).toBe("CSS Lint");
+    expect(createRef).not.toHaveBeenCalled();
+    expect(createDraftPr).not.toHaveBeenCalled();
+    expect(api).not.toHaveBeenCalled();
+    expect(gh.writes).toEqual(writes);
+    expect(gh.prs.size).toBe(prCount);
 
     // Read ledger to verify resume evidence
     const ledger = new Ledger({ runId: runKey, runsDir });

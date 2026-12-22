@@ -3,6 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { runVerifierWorkflow } from "../../src/crew/verifierWorkflow.js";
+import { readProvenance } from "../../src/guard/provenance.js";
 import { runGuard } from "../../src/guard/run.js";
 import type { NightStages, StageContext, StageOutput } from "../../src/night/types.js";
 import { CheckpointStore } from "../../src/store/checkpointStore.js";
@@ -10,8 +11,18 @@ import type { FakeGitHubClient } from "./FakeGitHubClient.js";
 import { World, scriptedStages } from "./nightScenario.js";
 import { BASE_SHA, FAST_VERIFY, FIX_PR, fakeSonar, fixGitHub, scriptRuns, writeInputs } from "./verifierScenario.js";
 
-/** `pending`: the Guard posted it. `armed`: GitHub turned auto-merge on, and the Guard has not heard back. */
-export type GuardStep = "pending" | "armed";
+/**
+ * `pending`: the Guard posted it. `armed`: GitHub turned auto-merge on, and the Guard has not heard back.
+ * `success`: the Guard posted it, and has written no record yet.
+ */
+export type GuardStep = "pending" | "armed" | "success";
+
+export const MERGE_SHA = "c".repeat(40);
+
+/** GitHub merges the armed fix while no process runs. */
+export function mergeOnDisk(dir: string): void {
+  fs.writeFileSync(path.join(dir, "merged"), MERGE_SHA, "utf8");
+}
 
 function diskGitHub(dir: string, reached: (step: GuardStep) => Promise<void>): FakeGitHubClient {
   const gh = fixGitHub();
@@ -23,6 +34,9 @@ function diskGitHub(dir: string, reached: (step: GuardStep) => Promise<void>): F
   const read = gh.getPullRequest.bind(gh);
   gh.getPullRequest = async (repo, prNumber) => {
     const pr = await read(repo, prNumber);
+    if (fs.existsSync(path.join(dir, "merged"))) {
+      return { ...pr, state: "closed", draft: false, merged: true, mergeCommitSha: MERGE_SHA };
+    }
     return fs.existsSync(armedFile) ? { ...pr, draft: false, autoMerge: true } : pr;
   };
   const enable = gh.enableAutoMerge.bind(gh);
@@ -37,6 +51,7 @@ function diskGitHub(dir: string, reached: (step: GuardStep) => Promise<void>): F
     await post(repo, sha, status);
     note(`status ${status.context} ${status.state}`);
     if (status.state === "pending") await reached("pending");
+    if (status.state === "success" && status.context === "brownout/guard") await reached("success");
   };
   return gh;
 }
@@ -64,5 +79,6 @@ export function guardedStages(
     const { record, outFile } = await runGuard(options);
     return { usable: true, detail: `Merge Guard: ${record.verdict}`, file: outFile };
   };
-  return { ...stages, run: { ...stages.run, verify, guard } };
+  const provenance: NightStages["readProvenance"] = (record) => readProvenance(gh, record);
+  return { ...stages, run: { ...stages.run, verify, guard }, readProvenance: provenance };
 }

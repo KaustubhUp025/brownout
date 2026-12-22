@@ -53,8 +53,8 @@ export interface World {
   modelCostUsd?: number;
   /** Stages that throw. */
   failing: Partial<Record<StageName | "recheck", string>>;
-  /** Called while a stage runs, after it has recorded its effects. */
-  during?: (stage: StageName | "recheck") => Promise<void>;
+  /** Called while a stage runs, after its effects; `agent` while the agent run has started and not finished. */
+  during?: (stage: StageName | "agent" | "recheck") => Promise<void>;
   /** Repos whose canary does not find a regression: every job passes, fails on both images, or it throws. */
   canaries?: Record<string, "pass" | "both-fail" | "error">;
   /** When set, the Guard arms its fix and GitHub says whether that was merged into `ready/`. */
@@ -101,10 +101,11 @@ function results(world: World, context: StageContext): Record<StageName, unknown
   };
 }
 
-function runAgent(world: World, context: StageContext, dir: string): void {
+async function runAgent(world: World, context: StageContext, dir: string): Promise<void> {
   const ledger = new Ledger({ runId: `migrator:${context.repo}:${context.baseSha.slice(0, 7)}`, runsDir: context.runsDir });
   ledger.append("tirion.started", "started", { attempt: 1 });
   note(dir, "paid migration");
+  await world.during?.("agent");
   ledger.append("tirion.finished", "completed", { attempt: 1, exitCode: 0, costMicros: world.costMicros });
   note(dir, "opened pull request");
 }
@@ -163,7 +164,7 @@ function scriptedRecheck(world: World, dir: string) {
 export function scriptedStages(world: World, dir: string): NightStages {
   const stage = (name: StageName) => async (context: StageContext): Promise<StageOutput> => {
     note(dir, name);
-    if (name === "migrate" && !world.agentFinished) runAgent(world, context, dir);
+    if (name === "migrate" && !world.agentFinished) await runAgent(world, context, dir);
     if (name === "diagnose") callModel(world, context, dir);
     await world.during?.(name);
     const verdict = name === "canary" ? world.canaries?.[context.repo] : undefined;

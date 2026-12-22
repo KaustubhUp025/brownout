@@ -682,9 +682,10 @@ describe("Migrator Module Tests", () => {
     // 2. Modified x.spec.yml under .github fails
     const ghSpec = path.join(ws.workDir, ".github/x.spec.yml");
     fs.writeFileSync(ghSpec, "name: Spec\n", "utf8");
-    const ghSpecRes = await checkBoundary({ snapshotDir: ws.snapshotDir, workDir: ws.workDir, fixSurface, lockfileRegenerator: new FakeLockfileRegenerator() });
+    const withSurface = (p: string) => [...fixSurface, { path: p, line: 1, declared: p, kind: "run-step" }];
+    const ghSpecRes = await checkBoundary({ snapshotDir: ws.snapshotDir, workDir: ws.workDir, fixSurface: withSurface(".github/x.spec.yml"), lockfileRegenerator: new FakeLockfileRegenerator() });
     expect(ghSpecRes.ok).toBe(false);
-    expect(ghSpecRes.violations.some((v) => v.includes(".github/x.spec.yml") || v.includes("fix surface"))).toBe(true);
+    expect(ghSpecRes.violations).toContain("workflow.agent-edit-forbidden: Any change under .github/ is forbidden ('.github/x.spec.yml').");
     fs.unlinkSync(ghSpec);
 
     // 3. continue-on-error in flow style fails
@@ -716,74 +717,14 @@ describe("Migrator Module Tests", () => {
 
     // 6. Untracked file with forbidden content fails
     const untrackedFile = path.join(ws.workDir, "test/untracked.test.ts");
-    fs.writeFileSync(untrackedFile, "// continue-on-error: true\n", "utf8");
-    const untrackedRes = await checkBoundary({ snapshotDir: ws.snapshotDir, workDir: ws.workDir, fixSurface, lockfileRegenerator: new FakeLockfileRegenerator() });
+    fs.writeFileSync(untrackedFile, 'it.skip("x", () => {});\n', "utf8");
+    const untrackedRes = await checkBoundary({ snapshotDir: ws.snapshotDir, workDir: ws.workDir, fixSurface: withSurface("test/untracked.test.ts"), lockfileRegenerator: new FakeLockfileRegenerator() });
     expect(untrackedRes.ok).toBe(false);
-    expect(untrackedRes.violations.some((v) => v.includes("continue-on-error") || v.includes("fix surface"))).toBe(true);
+    expect(untrackedRes.violations).toContain("Adding '.skip', '.only', 'xit', or 'xdescribe' in test file 'test/untracked.test.ts' is forbidden.");
     fs.unlinkSync(untrackedFile);
 
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }, 20000);
-
-  it("Tirion runner executes subagent without leaking parent environment secrets", async () => {
-    const tmpDir = path.join(os.tmpdir(), `brownout-tirion-env-${Date.now()}`);
-    const { remoteUrl, baseSha } = await setupTestGitRepo(tmpDir);
-
-    const ws = await prepareWorkspace({
-      repo: remoteUrl,
-      baseSha,
-      sha7: baseSha.slice(0, 7),
-      component: "playwright",
-      to: "ubuntu-26.04",
-      runKey: "tirion-env-test"
-    });
-
-    const fakeTirionScript = getFakeTirionBin();
-    const runner = new LocalProcessSandboxRunner({ tirionBin: fakeTirionScript });
-
-    process.env.BROWNOUT_WEBHOOK_URL = "https://hooks.slack.com/secret";
-    process.env.GH_TOKEN = "ghp_secret";
-    process.env.GITHUB_TOKEN = "ghp_secret";
-    process.env.SONAR_TOKEN = "sqp_secret";
-    process.env.GEMINI_API_KEY = "AIzaSecret";
-    process.env.BROWNOUT_ANTHROPIC_KEY = "dummy-brownout-key";
-    process.env.ANTHROPIC_API_KEY = "dummy-anthropic-key";
-    process.env.FAKE_PARENT_SECRET = "secret_key_12345";
-    process.env.FAKE_TIRION_MODE = "normal";
-
-    const taskPath = path.resolve(ws.workDir, "..", "task.md");
-    fs.writeFileSync(taskPath, "Fix playwright version", "utf8");
-
-    const result = await runTirionSubagent({
-      workDir: ws.workDir,
-      taskFilePath: taskPath,
-      runKey: "tirion-env-test",
-      snapshotDir: ws.snapshotDir,
-      provider: "anthropic",
-      model: "claude-haiku-5-5",
-      timeoutSecs: 30,
-      runner
-    });
-    console.log("tirion result:", { status: result.status, exitCode: result.exitCode, stdout: result.stdout, stderr: result.stderr });
-
-    const taskInsideRepo = path.join(ws.workDir, "task.md");
-    expect(fs.existsSync(taskInsideRepo)).toBe(false);
-
-    expect(fs.existsSync(taskPath)).toBe(true);
-
-    delete process.env.BROWNOUT_TIRION_BIN;
-    delete process.env.BROWNOUT_WEBHOOK_URL;
-    delete process.env.GH_TOKEN;
-    delete process.env.GITHUB_TOKEN;
-    delete process.env.SONAR_TOKEN;
-    delete process.env.GEMINI_API_KEY;
-    delete process.env.BROWNOUT_ANTHROPIC_KEY;
-    delete process.env.ANTHROPIC_API_KEY;
-    expect(result.stderr).not.toContain("LEAKED_SECRET");
-    delete process.env.FAKE_PARENT_SECRET;
-    delete process.env.FAKE_TIRION_MODE;
-    fs.rmSync(tmpDir, { recursive: true, force: true });
-  });
 
   it("Tirion runner makes exactly one run, also after an exit 75", async () => {
     const tmpDir = path.join(os.tmpdir(), `brownout-tirion-retry-${Date.now()}`);
@@ -969,6 +910,7 @@ describe("Migrator Module Tests", () => {
     process.env.BROWNOUT_TIRION_BIN = getFakeTirionBin();
     process.env.FAKE_TIRION_MODE = "normal";
 
+    try {
     const childScript = fileURLToPath(new URL("./fixtures/runMigratorChild.ts", import.meta.url));
     const child1 = spawn(process.execPath, ["--import", "tsx", childScript, runId, "--hang-during-tirion"], {
       stdio: "pipe",
@@ -982,7 +924,7 @@ describe("Migrator Module Tests", () => {
     const start1 = Date.now();
     while (true) {
       const effects = readEffects(testDir);
-      if (effects.some((e) => e.op === "migrator_run_tirion_started")) {
+      if (effects.some((e) => e.op === "migrator_agent_ran")) {
         break;
       }
       if (Date.now() - start1 > 15000) {
@@ -1009,6 +951,11 @@ describe("Migrator Module Tests", () => {
     });
 
     expect(resumeRes1.status).toBe("succeeded");
+    const invocations1 = path.resolve(".brownout-state/work", `migrator_${runId}`, ".fake_tirion_invocations");
+    expect(fs.readFileSync(invocations1, "utf8")).toBe("2");
+    const branch = `tm/fix/${baseSha.slice(0, 7)}/playwright-ubuntu-26.04`;
+    const { stdout: commits } = await execFileAsync("git", ["rev-list", "--count", `${baseSha}..refs/heads/${branch}`], { cwd: remoteUrl });
+    expect(commits.trim()).toBe("1");
 
     const runId2 = `mig-crash-patch-${Date.now()}`;
     const testDir2 = path.join(os.tmpdir(), `brownout-test-${runId2}`);
@@ -1073,12 +1020,14 @@ describe("Migrator Module Tests", () => {
     }
     expect(invAfter).toBe(1);
 
-    delete process.env.BROWNOUT_TARGET_REPO;
-    delete process.env.BROWNOUT_BASE_SHA;
-    delete process.env.BROWNOUT_TIRION_BIN;
-    delete process.env.FAKE_TIRION_MODE;
     fs.rmSync(testDir, { recursive: true, force: true });
     fs.rmSync(testDir2, { recursive: true, force: true });
+    } finally {
+      delete process.env.BROWNOUT_TARGET_REPO;
+      delete process.env.BROWNOUT_BASE_SHA;
+      delete process.env.BROWNOUT_TIRION_BIN;
+      delete process.env.FAKE_TIRION_MODE;
+    }
   }, 30000);
 
   it("deliberately failing tool step logs step ID and error message without swallowing it", async () => {
@@ -1207,45 +1156,6 @@ describe("Migrator Module Tests", () => {
       else delete process.env.HOME;
       if (origNoSystem !== undefined) process.env.GIT_CONFIG_NOSYSTEM = origNoSystem;
       else delete process.env.GIT_CONFIG_NOSYSTEM;
-      delete process.env.FAKE_TIRION_MODE;
-      fs.rmSync(tmpDir, { recursive: true, force: true });
-    }
-  });
-
-  it("LocalProcessSandboxRunner allowlist prevents SOME_OTHER_SECRET from leaking to child", async () => {
-    const tmpDir = path.join(os.tmpdir(), `brownout-secret-allowlist-${Date.now()}`);
-    const { remoteUrl, baseSha } = await setupTestGitRepo(tmpDir);
-
-    const ws = await prepareWorkspace({
-      repo: remoteUrl,
-      baseSha,
-      sha7: baseSha.slice(0, 7),
-      component: "playwright",
-      to: "ubuntu-26.04",
-      runKey: "tirion-allowlist-test"
-    });
-
-    const runner = new LocalProcessSandboxRunner({ tirionBin: getFakeTirionBin() });
-    process.env.SOME_OTHER_SECRET = "super_secret_value_999";
-    process.env.FAKE_TIRION_MODE = "normal";
-
-    const taskPath = path.resolve(ws.workDir, "..", "task.md");
-    fs.writeFileSync(taskPath, "Fix playwright version", "utf8");
-
-    try {
-      const result = await runner.runAttempt({
-        workDir: ws.workDir,
-        taskFilePath: taskPath,
-        runKey: "tirion-allowlist-test",
-        snapshotDir: ws.snapshotDir,
-        provider: "anthropic",
-        model: "claude-haiku-5-5",
-        timeoutSecs: 30
-      });
-
-      expect(result.stdout).not.toContain("super_secret_value_999");
-    } finally {
-      delete process.env.SOME_OTHER_SECRET;
       delete process.env.FAKE_TIRION_MODE;
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }

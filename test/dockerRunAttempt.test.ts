@@ -26,6 +26,7 @@ vi.mock("../src/sandbox/tirionResult.js", async (importOriginal) => {
 describe("DockerSandboxRunner.runAttempt arguments", () => {
   it("captures args used in runAttempt containing prompt, proxy, work folder mount and never the secret key value", async () => {
     process.env.BROWNOUT_ANTHROPIC_KEY = "secret_key_12345";
+    process.env.SOME_OTHER_SECRET = "other_secret_999";
     try {
       const runner = new DockerSandboxRunner("brownout-sandbox:test");
       const workDir = os.tmpdir();
@@ -69,7 +70,11 @@ describe("DockerSandboxRunner.runAttempt arguments", () => {
       const resolvedWorkDir = path.resolve(workDir);
       expect(args.some((a) => a.includes(resolvedWorkDir))).toBe(true);
       expect(args.join(" ")).not.toContain("secret_key_12345");
+      // The model key has to be in docker's environment for `-e NAME`; no other parent secret may be.
+      expect(args.join(" ")).not.toContain("other_secret_999");
+      expect(Object.values(lastCall.env)).not.toContain("other_secret_999");
     } finally {
+      delete process.env.SOME_OTHER_SECRET;
       delete process.env.BROWNOUT_ANTHROPIC_KEY;
     }
   });
