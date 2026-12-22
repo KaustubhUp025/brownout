@@ -196,8 +196,9 @@ function parseCommit(env: Env, sha: string): Json {
   return { sha, tree: { sha: tree }, parents, message: rest.join("\n\n") };
 }
 
-function treeEntries(env: Env, rev: string, extraArgs: string[]): Json[] {
-  const raw = gitRaw(env.bare, ["ls-tree", "-z", ...extraArgs, rev], { env: env.gitEnv });
+/** The revision goes before `--`; after it git reads it as a path. */
+function treeEntries(env: Env, rev: string, flags: string[], paths: string[] = []): Json[] {
+  const raw = gitRaw(env.bare, ["ls-tree", "-z", ...flags, rev, ...(paths.length > 0 ? ["--", ...paths] : [])], { env: env.gitEnv });
   return raw
     .split("\0")
     .filter((entry) => entry !== "")
@@ -406,14 +407,19 @@ function recordedRuns(recording: Recording): RecordedRun[] {
   return runs;
 }
 
-/** Which recorded set the branches at `sha` belong to. */
+/** Whether the commit has a landed fix pull request's commit on `ready/` among its ancestors. */
+function hasLandedFix(env: Env, sha: string): boolean {
+  return env.state.pulls.some((p) => p.merged && p.mergeCommitSha !== null && tryRun(env, ["merge-base", "--is-ancestor", p.mergeCommitSha, sha]) !== undefined);
+}
+
+/** Which recorded set the branches at `sha` belong to. After the fix has landed, a re-check runs the verify jobs. */
 function setOfSha(env: Env, sha: string): string | undefined {
   const raw = tryRun(env, ["for-each-ref", "--points-at", sha, "--format=%(refname)", "refs/heads/"]) ?? "";
   const branches = raw.split("\n").filter((b) => b !== "").map((b) => b.replace(/^refs\/heads\//, "")).sort(byName);
   const { to, from } = env.recording;
   for (const branch of branches) {
-    if (branch.startsWith("tm/canary/")) return "canary.new";
-    if (branch.startsWith("tm/control/")) return "canary.old";
+    if (branch.startsWith("tm/canary/")) return hasLandedFix(env, sha) ? "verify.new" : "canary.new";
+    if (branch.startsWith("tm/control/")) return hasLandedFix(env, sha) ? "verify.old" : "canary.old";
     if (branch.startsWith("tm/verify/") && branch.endsWith(`/${to}`)) return "verify.new";
     if (branch.startsWith("tm/verify/") && branch.endsWith(`/${from}`)) return "verify.old";
   }
@@ -523,7 +529,7 @@ function checkRuns(ctx: Ctx): Reply {
 
 function listWorkflows(ctx: Ctx): Reply {
   const sha = mustCommit(ctx.env, ctx.query.get("ref") ?? "main");
-  const entries = tryRun(ctx.env, ["cat-file", "-t", `${sha}:.github/workflows`]) === "tree" ? treeEntries(ctx.env, sha, ["--", ".github/workflows/"]) : [];
+  const entries = tryRun(ctx.env, ["cat-file", "-t", `${sha}:.github/workflows`]) === "tree" ? treeEntries(ctx.env, sha, [], [".github/workflows/"]) : [];
   return json(
     entries.map((e) => ({ type: e.type === "blob" ? "file" : "dir", name: String(e.path).split("/").pop(), path: e.path, sha: e.sha }))
   );

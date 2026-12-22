@@ -6,6 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { readLedgerFile } from "../night/journal.js";
+import { STAGES } from "../night/types.js";
 import { SETTINGS_FILE, createRemote, git, gitEnv } from "./remote.js";
 import { type World, startWorld } from "./world.js";
 
@@ -140,6 +141,17 @@ function stageCompletedDetail(text: string, stage: string): string | undefined {
   return undefined;
 }
 
+/** Whether any ledger line is the given event. A cut-off or foreign line is not. */
+function hasEvent(text: string, event: string): boolean {
+  return text.split("\n").some((line) => {
+    try {
+      return (JSON.parse(line) as { event?: string } | null)?.event === event;
+    } catch {
+      return false;
+    }
+  });
+}
+
 interface Stamp {
   stage: string;
   cycle: unknown;
@@ -156,6 +168,93 @@ function stamps(text: string, event: string): Stamp[] {
         return [];
       }
     });
+}
+
+/** What the replay found out; `judge` turns it into the list of failures. */
+export interface JudgeFacts {
+  killAt: KillPoint | "none";
+  /** The child was killed. */
+  killed: boolean;
+  /** The first child was ended by the parent's SIGKILL. */
+  firstChildSigkilled: boolean;
+  childExits: Exit[];
+  fixPullRequests: number;
+  modelCalls: number;
+  costUsd: number;
+  mainMoved: boolean;
+  ledgerWritten: boolean;
+  prefixIntact: boolean;
+  stagesRunAgain: string[];
+  unknownEndpoints: string[];
+  /** The detail of the last completed Guard stage. */
+  guardDetail: string | undefined;
+  stagesCompleted: string[];
+  readyGotFix: boolean;
+  migrateNotRepeated: boolean;
+  recheckRegressed: boolean;
+  stageFailed: boolean;
+}
+
+const duplicatesOf = (fixPullRequests: number) => Math.max(0, fixPullRequests - 1);
+const doubleSpendOf = (modelCalls: number, costUsd: number) => Math.max(0, modelCalls - 1) * costUsd;
+
+function judgeKill(f: JudgeFacts): string[] {
+  const out: string[] = [];
+  if (f.killAt !== "none") {
+    if (!f.killed) out.push(`the kill point "${f.killAt}" was never reached, so nothing was killed`);
+    else if (!f.firstChildSigkilled) out.push("the killed child was not ended by SIGKILL");
+  }
+  f.childExits.forEach((exit, i) => {
+    const wasKilled = i === 0 && f.killAt !== "none" && f.killed;
+    if (!wasKilled && exit.code !== 0) out.push(`child ${i + 1} exited with code ${exit.code}${exit.signal ? ` (${exit.signal})` : ""}`);
+  });
+  return out;
+}
+
+function judgeCounts(f: JudgeFacts): string[] {
+  const out: string[] = [];
+  const expectedPulls = f.killAt === "agent" ? 0 : 1;
+  const duplicates = duplicatesOf(f.fixPullRequests);
+  const doubleSpend = doubleSpendOf(f.modelCalls, f.costUsd);
+  if (f.fixPullRequests !== expectedPulls) out.push(`${f.fixPullRequests} fix pull requests were created, expected exactly ${expectedPulls}`);
+  if (f.modelCalls !== 1) out.push(`${f.modelCalls} paid model calls were counted, expected exactly 1`);
+  if (duplicates > 0) out.push(`${duplicates} duplicate pull requests`);
+  if (doubleSpend > 0) out.push(`double spend of $${doubleSpend.toFixed(6)}`);
+  return out;
+}
+
+function judgeLedger(f: JudgeFacts): string[] {
+  const out: string[] = [];
+  if (f.mainMoved) out.push("main moved");
+  if (!f.prefixIntact) out.push("the ledger from before the kill is not a prefix of the final ledger");
+  if (f.stagesRunAgain.length > 0) out.push(`stages completed before the kill ran again: ${f.stagesRunAgain.join(", ")}`);
+  if (f.unknownEndpoints.length > 0) out.push(`unknown endpoints: ${f.unknownEndpoints.join(", ")}`);
+  if (!f.ledgerWritten) out.push("no night ledger was written");
+  return out;
+}
+
+/** A replay passes only when the work was finished, or, for `agent`, when the paid run was left alone. */
+function judgeWork(f: JudgeFacts): string[] {
+  const out: string[] = [];
+  if (f.killAt === "agent") {
+    if (!f.migrateNotRepeated) out.push("the ledger has no migrate.not_repeated record");
+    if (f.readyGotFix) out.push("ready/ got the fix although the paid run was not repeated");
+    return out;
+  }
+  if (!/^Merge Guard: pass\b/.test(f.guardDetail ?? "")) {
+    out.push(`the Guard stage did not complete with a pass (${f.guardDetail ?? "it did not complete"})`);
+  }
+  if (!f.readyGotFix) out.push("ready/ did not get the fix");
+  const missing = STAGES.filter((stage) => !f.stagesCompleted.includes(stage));
+  if (missing.length > 0) out.push(`stages that never completed: ${missing.join(", ")}`);
+  if (f.recheckRegressed) out.push("the ledger has a recheck.regressed record");
+  if (f.stageFailed) out.push("the ledger has a stage.failed record");
+  return out;
+}
+
+/** The failures of a replay; an empty list is a pass. */
+export function judge(f: JudgeFacts): string[] {
+  return [...judgeKill(f), ...judgeCounts(f), ...judgeLedger(f), ...judgeWork(f)];
 }
 
 /** The kill, driven by the world's requests. The returned promise stays open until the child is dead. */
@@ -198,7 +297,6 @@ export async function runReplay(options: ReplayOptions = {}): Promise<ReplayResu
   let current: Child | undefined;
   const children: Child[] = [];
   const state: { killed: boolean; before?: string } = { killed: false };
-  const failures: string[] = [];
   const exits: Exit[] = [];
   try {
     world = await startWorld({
@@ -231,7 +329,6 @@ export async function runReplay(options: ReplayOptions = {}): Promise<ReplayResu
     const before = state.before ?? after;
     const counts = world?.counts ?? { fixPullRequests: 0, modelCalls: 0, unknownEndpoints: [] };
     const costUsd = remote.recording.agent.costMicros / 1e6;
-    const expectedPulls = killAt === "agent" ? 0 : 1;
 
     const beforeStages = stamps(before, "stage.completed");
     const sinceKill = stamps(after.slice(before.length), "stage.started");
@@ -242,31 +339,33 @@ export async function runReplay(options: ReplayOptions = {}): Promise<ReplayResu
     const readySha = git(remote.bare, ["rev-parse", `refs/heads/${remote.readyBranch}`]);
     const guardDetail = stageCompletedDetail(after, "guard");
     const migrateDetail = stageCompletedDetail(after, "migrate");
-    const duplicates = Math.max(0, counts.fixPullRequests - 1);
-    const doubleSpend = Math.max(0, counts.modelCalls - 1) * costUsd;
+    const duplicates = duplicatesOf(counts.fixPullRequests);
+    const doubleSpend = doubleSpendOf(counts.modelCalls, costUsd);
     const prefixIntact = after.startsWith(before);
-
-    if (killAt !== "none") {
-      if (!state.killed) failures.push(`the kill point "${killAt}" was never reached, so nothing was killed`);
-      else if (!exits[0]?.killedByParent || (process.platform !== "win32" && exits[0].signal !== "SIGKILL")) {
-        failures.push("the killed child was not ended by SIGKILL");
-      }
-    }
-    exits.forEach((exit, i) => {
-      const wasKilled = i === 0 && killAt !== "none" && state.killed;
-      if (!wasKilled && exit.code !== 0) failures.push(`child ${i + 1} exited with code ${exit.code}${exit.signal ? ` (${exit.signal})` : ""}`);
-    });
-    if (counts.fixPullRequests !== expectedPulls) failures.push(`${counts.fixPullRequests} fix pull requests were created, expected exactly ${expectedPulls}`);
-    if (counts.modelCalls !== 1) failures.push(`${counts.modelCalls} paid model calls were counted, expected exactly 1`);
-    if (duplicates > 0) failures.push(`${duplicates} duplicate pull requests`);
-    if (doubleSpend > 0) failures.push(`double spend of $${doubleSpend.toFixed(6)}`);
-    if (mainSha !== remote.baseSha) failures.push("main moved");
-    if (!prefixIntact) failures.push("the ledger from before the kill is not a prefix of the final ledger");
-    if (rerun.length > 0) failures.push(`stages completed before the kill ran again: ${rerun.join(", ")}`);
-    if (counts.unknownEndpoints.length > 0) failures.push(`unknown endpoints: ${counts.unknownEndpoints.join(", ")}`);
-    if (!file) failures.push("no night ledger was written");
-
+    const readyGotFix = readySha !== remote.readySha;
     const exit = exits[0];
+
+    const failures = judge({
+      killAt,
+      killed: state.killed,
+      firstChildSigkilled: Boolean(exit?.killedByParent) && (process.platform === "win32" || exit?.signal === "SIGKILL"),
+      childExits: exits,
+      fixPullRequests: counts.fixPullRequests,
+      modelCalls: counts.modelCalls,
+      costUsd,
+      mainMoved: mainSha !== remote.baseSha,
+      ledgerWritten: Boolean(file),
+      prefixIntact,
+      stagesRunAgain: rerun,
+      unknownEndpoints: counts.unknownEndpoints,
+      guardDetail,
+      stagesCompleted: stamps(after, "stage.completed").map((s) => s.stage),
+      readyGotFix,
+      migrateNotRepeated: hasEvent(after, "migrate.not_repeated"),
+      recheckRegressed: hasEvent(after, "recheck.regressed"),
+      stageFailed: hasEvent(after, "stage.failed")
+    });
+
     const result: ReplayResult = {
       kind: "replay",
       recording: name,
@@ -286,7 +385,7 @@ export async function runReplay(options: ReplayOptions = {}): Promise<ReplayResu
       doubleSpendUsd: doubleSpend,
       guardVerdict: guardDetail ?? "none (the Guard did not run)",
       nightOutcome: migrateDetail ?? "none (the migrate stage did not complete)",
-      readyGotFix: readySha !== remote.readySha,
+      readyGotFix,
       mainUnchanged: mainSha === remote.baseSha,
       unknownEndpoints: counts.unknownEndpoints,
       failures,
@@ -312,7 +411,9 @@ export function renderResult(r: ReplayResult): string {
     ["ready/ got the fix", r.readyGotFix ? "yes" : "no"],
     ["main unchanged", r.mainUnchanged ? "yes" : "NO"]
   ];
-  if (r.killedAt === "agent") rows.push(["note", "the paid run is not repeated; Brownout reports needs-human, which counts as a pass"]);
+  if (r.killedAt === "agent") {
+    rows.push(["note", "the paid run is not repeated; Brownout records migrate.not_repeated and leaves the fix to a human"]);
+  }
   const width = Math.max(...rows.map(([k]) => k.length));
   const lines = [REPLAY_BANNER, "", ...rows.map(([k, v]) => `${k.padEnd(width)}  ${v}`), ""];
   lines.push(r.passed ? "RESULT: pass" : `RESULT: FAIL\n${r.failures.map((f) => `  - ${f}`).join("\n")}`);
