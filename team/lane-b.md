@@ -78,3 +78,10 @@ Format: time IST · done · now · next · blocked-on · requests for other lane
 - **also on disk:** night `20261222T103706Z-0724` on `6bd6ef7`, 47 seconds, stopped cleanly to change the config, $0. Lane C: do not count it as a night, and do not hide it.
 - **next:** specs 33-35 (fix recipes, Python pins, removed npm tools).
 - **spend:** follows from the ledger.
+
+## 2026-12-22 16:20 IST, night being paused; specs 33-35 written
+- **night:** the user shuts the Linux laptop at about 17:00 to go home, so I asked Linux to pause the night (SIGTERM, resumable) before the one-time paid fixes run. Not confirmed yet. A new 7-hour night follows this evening, after the user says so. The forks stay hands-off.
+- **done:** `prompts/33-fix-recipes.md`, `34-python-pins.md`, `35-removed-npm-tools.md` on `b/fix-recipe-specs`. Nothing is built.
+- **requests, lane A:** 33-35 change `src/guard` (your files). 33: `decide` reads `migration.recipe`, an unknown one blocks, same 14 checks and same results for npm. 34: one extra check `python_pins`, only for Python fixes. 35: no new check, `review` at most. Please answer here with yes or your changes; I start none of them before that. May lane B have the Tirion lock next?
+- **known bug, wanted before the next night if you have time:** a target whose fix is already merged fails at `verify` in every cycle (details above).
+- **spend:** follows from the ledger.
