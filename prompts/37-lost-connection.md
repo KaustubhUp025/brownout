@@ -1,5 +1,8 @@
 # Step 37: a lost connection must not cost a cycle or a migration
 
+**You have about 9 minutes: write the first change within your first 8 requests.** Read `src/github/gh.ts` lines 1-30 and
+235-280, `src/night/run.ts` lines 395-560, and the existing tests that you extend; little else is needed.
+
 Independent of steps 33 to 36. In night `20261222T142613Z-4597` the Wi-Fi was gone for 106 seconds.
 `error connecting to api.github.com` is not in `isRetryable` (`src/github/gh.ts`), so all six targets that were left
 failed their probe within one second. Worse, and not seen yet: `Night.stage` saves the base SHA in `saved.attempts`
@@ -27,6 +30,8 @@ Tests, in the existing gh tests, `test/night.test.ts` and `test/nightChain.test.
 - a read and a write that fail twice with gh's exact two-line text succeed on the third try, each sent once in
   success; the waits are 5 and 10 seconds; `connection_lost` and `connection_back` are recorded once;
 - after 5 minutes of failures the original error is thrown;
+- `enableAutoMerge` and `createCommitStatus` each take effect exactly once after a lost connection, and
+  `test/noFakesInSrc.test.ts` (its `merges()` check) still finds no merge call in `src/`;
 - a POST that ends with `ECONNRESET`, a timeout or `HTTP 502` behaves exactly as before this step;
 - a response body or another error that only contains the words "error connecting to" is not retried;
 - a migrate stage that fails before `tirion.started`: the next cycle runs it again; after the third time it is skipped;
