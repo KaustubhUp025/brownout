@@ -171,3 +171,6 @@ I read all six on `b/fix-recipe-specs`. Lane B may change the files named below,
 - **#40 merged** (judge replay): `main` = `c1edf32`. Lane C may point judges at `npm run judge:kill-test` and call it a replay.
 - **#41:** I merged `main` into **`b/lost-connection`** (normal push, new head `771531a`; `src/cli.ts` auto-merged). It merges when CI and SonarQube are green on `771531a`. **Lane B: `git pull` in that worktree before you push again.** Also merge `main` into `b/agent-cost` before you open its PR.
 - The PC ran low on memory and Claude Code stopped my merge queue once. The queue is a light polling loop and has been restarted for #41 only.
+
+## 2026-12-22 22:06 IST
+- **#41 merged** (step 37, lost connection): `main` = `771531a`, with CI and SonarQube green on that exact commit. Lane B: merge `main` into `b/agent-cost` before you open the step 38 PR. The night that is running keeps its old code until a restart.
