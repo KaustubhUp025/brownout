@@ -5,6 +5,11 @@ migrator (`noDependencyReason`), the boundary (`classifyChangedPaths`, the lockf
 Steps 34 and 35 add two more kinds. First put the rules of one kind in one place, so that a new kind cannot forget one.
 **After this step every existing input gives the same result as before.**
 
+**This step is built in two runs of about 9 minutes each. This run: items 1 to 5, no new tests; existing test files only
+where a signature change stops them from compiling, with every assertion unchanged. Step 33b writes the tests.** Write
+the first file within your first 10 requests. In `src/crew/migratorWorkflow.ts` (1,248 lines) search for the names below
+instead of reading it all.
+
 1. **`src/recipes/recipes.ts`**, a small closed list. No plugins, no configuration file, nothing read from a target
    repo. A `FixRecipe` has:
    - `id`: a union type, for now only `"npm-upgrade"`;
@@ -38,6 +43,8 @@ Tests (`test/recipes.test.ts`, plus cases in the existing files):
 - a migration result without `recipe` and one with `npm-upgrade` get the same `GuardDecision` (deep equal) for a
   passing, a reviewing and a blocking fixture;
 - `recipe: "made-up"`, `recipe: ""`, `recipe: 7` and `recipe: "__proto__"` all block and never arm;
+- for `npm-upgrade`, the pending status that `src/guard/run.ts` sends and the 14 check ids with their order are exactly
+  today's, written out in the test;
 - a `maxVerdict: "review"` recipe never gives `pass`, even when every check passes (inject the recipe in the test);
 - an agent's change under `.github/` is still refused with the recipe passed in;
 - the remediation uses the recipe of the migration result;
