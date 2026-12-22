@@ -10,6 +10,7 @@ import { checkTestRules } from "./testRules.js";
 import { checkSecretRules } from "./secretRules.js";
 import { resolveInside, safeReadFile } from "../util/safePath.js";
 import { DEFAULT_RECIPE } from "../recipes/recipes.js";
+import { addedToolProblems } from "../recipes/addedTool.js";
 
 export * from "./types.js";
 export * from "./treeWalk.js";
@@ -23,7 +24,7 @@ export * from "./secretRules.js";
 export async function checkBoundary(
   options: CheckBoundaryOptions
 ): Promise<BoundaryResult> {
-  const { snapshotDir, workDir, fixSurface = [], recipe = DEFAULT_RECIPE, allowTestRegistry = false, lockfileRegenerator } = options;
+  const { snapshotDir, workDir, fixSurface = [], recipe = DEFAULT_RECIPE, allowTestRegistry = false, lockfileRegenerator, expectedVersion } = options;
 
   const violations: string[] = [];
   const tierReasons: string[] = [];
@@ -133,6 +134,19 @@ export async function checkBoundary(
       );
       violations.push(...lockAuditRes.violations);
     }
+  }
+
+  // 5b. The recipe that adds a tool: exactly that one entry, in package.json and in the lockfile.
+  if (recipe.id === "removed-npm-tool") {
+    violations.push(
+      ...addedToolProblems({
+        basePackageJson: basePkgStr,
+        headPackageJson: approvedPkgStr,
+        baseLockfile: baseLockfileStr,
+        headLockfile: regeneratedLockfile,
+        expectedVersion
+      })
+    );
   }
 
   // 6. Test rules

@@ -516,7 +516,7 @@ export function createMigratorTools({
           run: runAgent,
           cleanUp: () => cleanWorkCopy(snapshotDir, workDir, ledger),
           checkWork: () =>
-            checkBoundary({ snapshotDir, workDir, fixSurface: diagnosis.fixSurface, recipe, allowTestRegistry, lockfileRegenerator }),
+            checkBoundary({ snapshotDir, workDir, fixSurface: diagnosis.fixSurface, recipe, allowTestRegistry, lockfileRegenerator, expectedVersion: diagnosis.candidateVersion }),
           needsPerson: (boundary) => needsHumanReason(diagnosis, boundary) !== undefined,
           mayPay,
           wait,
@@ -577,7 +577,8 @@ export function createMigratorTools({
         fixSurface: diagnosis.fixSurface,
         recipe,
         allowTestRegistry,
-        lockfileRegenerator
+        lockfileRegenerator,
+        expectedVersion: diagnosis.candidateVersion
       });
 
       ledger.append("check_boundary", "completed", { ok: res.ok, violations: res.violations, tier: res.tier });

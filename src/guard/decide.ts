@@ -6,6 +6,7 @@ import { evaluateTestRules } from "../boundary/testRules.js";
 import { ChangeSet } from "../boundary/types.js";
 import { JobExecutionResult } from "../canary/canary.js";
 import { isReadyBranch } from "../github/ready.js";
+import { addedToolProblemsByFile, AddedToolProblemList } from "../recipes/addedTool.js";
 import { DEFAULT_RECIPE, FixRecipe, migrationRecipe, recipeById } from "../recipes/recipes.js";
 import { DiffFile, GuardCheck, GuardDecision, GuardEvidence } from "./types.js";
 
@@ -235,10 +236,26 @@ function uncomparableSpecs(basePkg: Record<string, any>, headPkg: Record<string,
   return problems;
 }
 
-function checkPackageJson(evidence: GuardEvidence): { result: GuardCheck; tierReasons: string[] } {
+/**
+ * The change rules of the recipe `removed-npm-tool`, read from the evidence alone: the name of the tool is the rule's own,
+ * and no expected version is known here. Undefined for every other recipe.
+ */
+function addedToolRules(evidence: GuardEvidence, recipe: FixRecipe): AddedToolProblemList | undefined {
+  if (recipe.id !== "removed-npm-tool") return undefined;
+  const lock = evidence.diff.files.find((f) => f.path === LOCKFILE);
+  return addedToolProblemsByFile({
+    basePackageJson: evidence.basePackageJson,
+    headPackageJson: evidence.headPackageJson,
+    baseLockfile: evidence.baseLockfile,
+    headLockfile: lock?.headContent ?? null
+  });
+}
+
+function checkPackageJson(evidence: GuardEvidence, added?: AddedToolProblemList): { result: GuardCheck; tierReasons: string[] } {
   const changed = evidence.diff.files.some((f) => f.path === "package.json");
   if (!changed) {
-    return { result: check("package_json", [], "package.json unchanged"), tierReasons: [] };
+    const problems = added ? ["package.json did not change", ...added.packageJson] : [];
+    return { result: check("package_json", problems, "package.json unchanged"), tierReasons: [] };
   }
 
   const basePkg = parseJson(evidence.basePackageJson);
@@ -249,7 +266,7 @@ function checkPackageJson(evidence: GuardEvidence): { result: GuardCheck; tierRe
   }
 
   const rules = checkPackageJsonRules(evidence.basePackageJson!, evidence.headPackageJson!);
-  const problems = [...rules.violations, ...uncomparableSpecs(basePkg, headPkg)];
+  const problems = [...rules.violations, ...uncomparableSpecs(basePkg, headPkg), ...(added?.packageJson ?? [])];
   return {
     result: check("package_json", problems, "no downgrade, prerelease or script change"),
     tierReasons: rules.tierReasons
@@ -282,10 +299,11 @@ function lockedVersionProblems(evidence: GuardEvidence, headLock: Record<string,
   return problems;
 }
 
-function checkLockfile(evidence: GuardEvidence): GuardCheck {
+function checkLockfile(evidence: GuardEvidence, added?: AddedToolProblemList): GuardCheck {
   const lock = evidence.diff.files.find((f) => f.path === LOCKFILE);
 
   if (!lock) {
+    if (added) return check("lockfile_audit", ["package-lock.json did not change", ...added.lockfile], "");
     const basePkg = parseJson(evidence.basePackageJson);
     const headPkg = parseJson(evidence.headPackageJson);
     const specList = (pkg: Record<string, any>) =>
@@ -301,7 +319,7 @@ function checkLockfile(evidence: GuardEvidence): GuardCheck {
   }
 
   const audit = auditLockfile(evidence.baseLockfile ?? "", lock.headContent!, evidence.basePackageJson ?? "");
-  const problems = [...audit.violations, ...lockedVersionProblems(evidence, headLock)];
+  const problems = [...audit.violations, ...lockedVersionProblems(evidence, headLock), ...(added?.lockfile ?? [])];
   return check("lockfile_audit", problems, "lockfile audit passed");
 }
 
@@ -328,7 +346,8 @@ export function decide(evidence: GuardEvidence, lookup: (id: string) => FixRecip
   const chosen = migrationRecipe(evidence.migration, lookup);
   // An unknown recipe is judged by the rules of the default one; the block in `evidence` comes on top of them.
   const recipe = chosen.recipe ?? DEFAULT_RECIPE;
-  const pkg = checkPackageJson(evidence);
+  const added = addedToolRules(evidence, recipe);
+  const pkg = checkPackageJson(evidence, added);
   const tierReasons = [
     ...classifyChangedPaths(evidence.diff.files.map((f) => f.path), [], recipe).tierReasons,
     ...pkg.tierReasons,
@@ -347,7 +366,7 @@ export function decide(evidence: GuardEvidence, lookup: (id: string) => FixRecip
     checkGithubDir(evidence),
     checkTests(evidence),
     pkg.result,
-    checkLockfile(evidence),
+    checkLockfile(evidence, added),
     checkSize(evidence),
     tierReasons.length > 0
       ? { id: "review_rules", status: "review", detail: tierReasons.join("; ") }

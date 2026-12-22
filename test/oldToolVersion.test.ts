@@ -73,7 +73,7 @@ describe("newestReleaseBefore", () => {
   });
 
   it("takes the highest version by number, not the latest by date", () => {
-    expect(newestReleaseBefore(REGISTRY, "2026-12-01")).toBe("7.0.2");
+    expect(newestReleaseBefore(REGISTRY, "2026-11-29")).toBe("7.0.2");
     expect(newestReleaseBefore(REGISTRY, "2026-12-30")).toBe("7.1.2");
   });
 

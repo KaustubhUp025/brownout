@@ -24,5 +24,7 @@ export interface CheckBoundaryOptions {
   /** The kind of fix being checked; `npm-upgrade` when not given. The migrator and the remediation always pass it. */
   recipe?: FixRecipe;
   allowTestRegistry?: boolean;
+  /** The exact version the recipe `removed-npm-tool` must declare: the candidate's. Read by no other recipe. */
+  expectedVersion?: string;
   lockfileRegenerator?: LockfileRegenerator;
 }

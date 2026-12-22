@@ -3,7 +3,7 @@
 import type { Diagnosis } from "../crew/diagnoserWorkflow.js";
 import type { FixSurfaceItem } from "../diagnoser/fixSurface.js";
 
-export type RecipeId = "npm-upgrade";
+export type RecipeId = "npm-upgrade" | "removed-npm-tool";
 
 export interface FixRecipe {
   id: RecipeId;
@@ -29,7 +29,23 @@ const NPM_UPGRADE: FixRecipe = {
   maxVerdict: "pass"
 };
 
-const RECIPES: ReadonlyMap<string, FixRecipe> = new Map([[NPM_UPGRADE.id, NPM_UPGRADE]]);
+/**
+ * Declares the one tool that an old image provided. A new dependency is a decision for a human: the best answer is
+ * `review`, never `pass`. It may change exactly `package.json` and `package-lock.json`.
+ */
+const REMOVED_NPM_TOOL: FixRecipe = {
+  id: "removed-npm-tool",
+  surfaceKind: "npm-script",
+  editableFiles: () => ["package.json", "package-lock.json"],
+  regeneratesNpmLockfile: true,
+  allowsSnapshots: false,
+  maxVerdict: "review"
+};
+
+const RECIPES: ReadonlyMap<string, FixRecipe> = new Map([
+  [NPM_UPGRADE.id, NPM_UPGRADE],
+  [REMOVED_NPM_TOOL.id, REMOVED_NPM_TOOL]
+]);
 
 /** The recipe of every migration result that names none: all files made before recipes, and `brownout pin`. */
 export const DEFAULT_RECIPE: FixRecipe = NPM_UPGRADE;
@@ -57,8 +73,24 @@ function unusableReason(diagnosis?: Diagnosis): string | undefined {
 
 export type RecipeChoice = { recipe: FixRecipe; reason?: undefined } | { recipe?: undefined; reason: string };
 
+/** True for the one diagnosis the recipe `removed-npm-tool` fixes: `tsc` called by npm scripts, a version found. */
+function isRemovedNpmTool(diagnosis?: Diagnosis): boolean {
+  const surface = diagnosis?.fixSurface;
+  return (
+    diagnosis?.kind === "removed-tool" &&
+    !diagnosis.needsHuman &&
+    Array.isArray(surface) &&
+    surface.length > 0 &&
+    surface.every((item) => item.kind === "npm-script" && item.path.replace(/\\/g, "/") === "package.json") &&
+    diagnosis.candidatePackage === "typescript" &&
+    typeof diagnosis.candidateVersion === "string" &&
+    /^\d+\.\d+\.\d+$/.test(diagnosis.candidateVersion)
+  );
+}
+
 /** The recipe that fixes this diagnosis, or the reason why there is none. */
 export function recipeFor(diagnosis?: Diagnosis): RecipeChoice {
+  if (isRemovedNpmTool(diagnosis)) return { recipe: REMOVED_NPM_TOOL };
   const reason = unusableReason(diagnosis);
   return reason === undefined ? { recipe: NPM_UPGRADE } : { reason };
 }
