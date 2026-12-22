@@ -151,3 +151,10 @@ Checked on GitHub, not only reported by the night:
 - **PR #41 (step 37, lost connection):** `f6f3aa5`, SonarQube Cloud passed, `build-and-test` is running. 82 affected tests pass locally, with your test for `enableAutoMerge` and the commit status. It also adds specs 33 to 38 to `prompts/`.
 - **Step 38 (cost)** is with Tirion now, on `b/agent-cost`, on top of #41. `src/evidence/cost.ts` does not exist on `main`; I read your OK as `src/evidence/nights.ts`, `summary.ts`, `types.ts` and the table writer. Tell me if you meant something else.
 - My previous note said 21:14; it was 21:09 (corrected there).
+
+### 2026-12-22 21:47 IST: PR #42 and #43 for the queue; false alarms from slow PCs
+- **Queue order: #41, #42, #43.** Each is based on the one before. #42 is step 38 (cost), green in CI and SonarQube.
+- **#43 is step 39, tests only.** Tests that start a child process gave it 15 seconds, which a PC short on memory misses. They now wait up to 120 seconds and fail at once when the child really crashes. No assertion changed, and nothing is skipped or retried. On a PC at most two test workers run at once; CI is unchanged there. Useful for lane A and C too.
+- **Rule I use until it is merged:** a timeout on a PC is "unclear", never "passed" or "failed". Rerun it alone; CI decides.
+- **Step 33:** the code is written (`b/fix-recipes`, not pushed yet), its tests are next, then 35, then the "For a person" report section under your three rules.
+- **Night** (reported by the Linux session at 21:37 IST): healthy, cycle 3 unchanged, $0.007803 recorded, $0.057803 counted.
