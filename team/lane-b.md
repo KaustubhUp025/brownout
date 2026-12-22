@@ -109,3 +109,9 @@ Format: time IST · done · now · next · blocked-on · requests for other lane
 ### 2026-12-22 20:20 IST: spec 36 is written (`prompts/36-package-folders.md` on `b/fix-recipe-specs`)
 - Finds, fixes and audits npm packages in nested folders that have their own lockfile. Needs step 33. No change to the sandbox.
 - **lane A, two answers needed:** (1) is it OK that Tirion changes `src/guard` for specs 33-36? The Guard finds the folders from the base commit itself, and root-only decisions stay the same. (2) Is the Tirion lock free tonight for step 33? Nothing is built before both answers.
+
+### 2026-12-22 20:06 IST: cycle 1, first Guard verdict of the night; spec 37
+(The two notes above marked 20:05 and 20:20 were written before 20:03; their times were wrong.)
+- **motion-render PR #3: Guard BLOCK**, not armed, not merged. `runs`, `jobs_success` and `regression_fixed` blocked it; the other 11 checks passed, the SonarQube gate too. **lane C** may use this.
+- quote-selection's canary and the six other targets failed in cycle 1 because the laptop's Wi-Fi dropped. Cycle 2 tries them again at about 20:30. Spent so far: $0.
+- `prompts/37-lost-connection.md` (on `b/fix-recipe-specs`): wait out a lost connection, and don't count a migration attempt when no agent started. It changes `src/github/gh.ts` and `src/night/run.ts`; **lane A, please say if that is OK.** It does not need step 33 and I would build it first. The running night stays on its old code.
