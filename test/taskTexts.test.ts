@@ -125,11 +125,54 @@ describe("the pull request text", () => {
     tierReasons: [],
     summaryText: "Declared typescript.",
     sessionId: "s1",
-    costUsd: "0.1000"
+    costUsd: "0.1000",
+    prBase: "main"
+  });
+  const AUTO_MERGE = "auto-merge may merge";
+  const READY = "ready/ubuntu-26.04";
+  const npmUpgrade = () =>
+    ({
+      workflow: "ci.yml",
+      component: "is-number",
+      kind: "version-upgrade",
+      evidence: ["Error: boom"],
+      candidatePackage: "is-number",
+      candidateVersion: "7.0.0",
+      fixSurface: [{ path: "package.json", line: 12, declared: '"is-number": "^6.0.0"', kind: "dependency" }]
+    }) as unknown as Diagnosis;
+
+  it.each(["main", READY])("says for removed-npm-tool that a person must review and merge, base %s", (prBase) => {
+    const body = renderPrBody({ ...input(dbaMaster()), prBase });
+    expect(body).toContain("Brownout never merges: a person must review and merge this PR.");
+    expect(body).toContain("A person must decide");
+    expect(body).not.toContain(AUTO_MERGE);
+  });
+
+  it.each(["main", READY])("keeps the human-review text for base %s", (prBase) => {
+    const body = renderPrBody({ ...input(npmUpgrade()), tier: "human-review", tierReasons: ["touches a lockfile"], prBase });
+    expect(body).toContain(
+      "> **Attention: Tier is human-review due to:**\n> - touches a lockfile\n> **Brownout never merges: a person must review and merge this PR.**"
+    );
+    expect(body).not.toContain(AUTO_MERGE);
+  });
+
+  it("says for tier auto and a ready base that GitHub's auto-merge may merge it into that base", () => {
+    const body = renderPrBody({ ...input(npmUpgrade()), prBase: READY });
+    expect(body).toContain(
+      "*Tier: auto. Brownout does not merge this itself. If SonarQube and the Merge Guard both pass, GitHub's auto-merge may merge it into `ready/ubuntu-26.04`, never into `main`. Otherwise a person must decide.*"
+    );
+    expect(body).not.toContain("a person must merge this PR");
+  });
+
+  it("keeps the old text for any other tier on a ready base", () => {
+    const body = renderPrBody({ ...input(npmUpgrade()), tier: "other", prBase: READY });
+    expect(body).toContain("*Tier: auto. Brownout never merges: a person must merge this PR.*");
+    expect(body).not.toContain(AUTO_MERGE);
   });
 
   it("says for removed-npm-tool that a person must decide, why this version, and that a newer one may work", () => {
     const body = renderPrBody(input(dbaMaster()));
+    expect(body).toContain("a person must review and merge this PR");
     expect(body).toContain("A person must decide");
     expect(body).toContain("`7.0.2` was the newest release at the date the old runner image was built");
     expect(body).toContain("The image does not say which version it had, so this may not be the same one");

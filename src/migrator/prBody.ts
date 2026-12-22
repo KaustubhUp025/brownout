@@ -1,4 +1,5 @@
 import type { Diagnosis } from "../crew/diagnoserWorkflow.js";
+import { isReadyBranch } from "../github/ready.js";
 import { recipeFor } from "../recipes/recipes.js";
 import { neutralizeMentions, sanitizeTerminalOutput } from "../util/sanitize.js";
 
@@ -10,6 +11,8 @@ export interface PrBodyInput {
   summaryText: string;
   sessionId: string;
   costUsd: string;
+  /** The branch the pull request targets. */
+  prBase: string;
 }
 
 /**
@@ -27,14 +30,25 @@ function addedToolNotice(diagnosis: Diagnosis): string {
 
 /** The body of the fix pull request. The text for every recipe but `removed-npm-tool` is the one Brownout always wrote. */
 export function renderPrBody(input: PrBodyInput): string {
-  const { component, diagnosis, tier, tierReasons, summaryText, sessionId, costUsd } = input;
+  const { component, diagnosis, tier, tierReasons, summaryText, sessionId, costUsd, prBase } = input;
   const evidenceStr = (diagnosis.evidence ?? []).map((e) => `> ${sanitizeTerminalOutput(e)}`).join("\n");
 
-  const tierNotice =
-    tier === "human-review"
-      ? `\n\n> **Attention: Tier is human-review due to:**\n> - ${tierReasons.map(sanitizeTerminalOutput).join("\n> - ")}\n> **Brownout never merges: a person must review and merge this PR.**`
-      : `\n\n*Tier: auto. Brownout never merges: a person must merge this PR.*`;
-  const recipeNotice = recipeFor(diagnosis).recipe?.id === "removed-npm-tool" ? addedToolNotice(diagnosis) : "";
+  const removedNpmTool = recipeFor(diagnosis).recipe?.id === "removed-npm-tool";
+  const mergeNotice = (): string => {
+    if (removedNpmTool && tier !== "human-review") {
+      return `\n\n*Tier: auto. Brownout never merges: a person must review and merge this PR.*`;
+    }
+    if (tier === "human-review") {
+      return `\n\n> **Attention: Tier is human-review due to:**\n> - ${tierReasons.map(sanitizeTerminalOutput).join("\n> - ")}\n> **Brownout never merges: a person must review and merge this PR.**`;
+    }
+    if (tier === "auto" && isReadyBranch(prBase)) {
+      const base = sanitizeTerminalOutput(prBase);
+      return `\n\n*Tier: auto. Brownout does not merge this itself. If SonarQube and the Merge Guard both pass, GitHub's auto-merge may merge it into \`${base}\`, never into \`main\`. Otherwise a person must decide.*`;
+    }
+    return `\n\n*Tier: auto. Brownout never merges: a person must merge this PR.*`;
+  };
+  const tierNotice = mergeNotice();
+  const recipeNotice = removedNpmTool ? addedToolNotice(diagnosis) : "";
 
   // Logs and the agent's summary must not notify anybody.
   return neutralizeMentions(`### Brownout Forward Fix: ${sanitizeTerminalOutput(component)}${tierNotice}${recipeNotice}

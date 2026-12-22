@@ -162,6 +162,16 @@ describe("Migrator Module Tests", () => {
 
       expect(outcome.result?.outcome).toBe("done");
       expect(m.gh.prs.get(outcome.result!.prNumber)?.base?.ref).toBe(expectedBase);
+      const body = (m.gh.prs.get(outcome.result!.prNumber) as { body?: string }).body;
+      if (ready) {
+        expect(body).toContain(
+          "GitHub's auto-merge may merge it into `ready/ubuntu-26.04`, never into `main`. Otherwise a person must decide."
+        );
+        expect(body).not.toContain("a person must merge");
+      } else {
+        expect(body).toContain("a person must merge");
+        expect(body).not.toContain("auto-merge may merge");
+      }
     } finally {
       delete process.env.FAKE_TIRION_MODE;
       fs.rmSync(m.tmpDir, { recursive: true, force: true });

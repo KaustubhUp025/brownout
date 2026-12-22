@@ -784,6 +784,7 @@ export function createMigratorTools({
       const title = `[brownout] fix ${component} for ${to} @ ${sha7}`;
       const costUsd = ((tirionResult.costMicros ?? 0) / 1e6).toFixed(4);
       const summaryText = tirionResult.outcome?.summary ?? "Upgraded dependency for forward compatibility.";
+      const prBase = await fixPrBase(gh, repo, to, baseRef);
       const body = renderPrBody({
         component,
         diagnosis,
@@ -791,10 +792,10 @@ export function createMigratorTools({
         tierReasons,
         summaryText,
         sessionId: tirionResult.sessionId ?? "N/A",
-        costUsd
+        costUsd,
+        prBase
       });
 
-      const prBase = await fixPrBase(gh, repo, to, baseRef);
       const newPr = await gh.createDraftPr(repo, title, body, branchName, prBase);
 
       ledger.append("open_pr", "completed", {
