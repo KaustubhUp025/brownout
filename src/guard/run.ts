@@ -1,13 +1,13 @@
 // `brownout guard`: read the evidence, decide, record the decision and optionally post a receipt.
 // It posts `brownout/guard` = pending on the fix SHA before the checks and, for a pass on a `ready/` base, arms
 // GitHub's auto-merge before it turns that status green. It never merges; GitHub does, when the Guard and SonarQube
-// both pass.
+// both pass. On a fix PR that is merged or closed already it posts nothing.
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import type { CanaryResult } from "../canary/canary.js";
 import { assertRepoAllowed } from "../config.js";
-import type { GitHubClient } from "../github/gh.js";
+import type { GitHubClient, PullRequest } from "../github/gh.js";
 import { Ledger } from "../store/ledger.js";
 import { neutralizeMentions, sanitizeTerminalOutput } from "../util/sanitize.js";
 import { SHA_PATTERN, loadMigrationResult, readJsonFile } from "../verifier/inputs.js";
@@ -16,7 +16,8 @@ import { GUARD_CONTEXT } from "../github/ready.js";
 import { GuardStatus, GuardTarget, Sleep, concludeGuard, failClosed, logStatus, sendStatus } from "./arm.js";
 import { decide } from "./decide.js";
 import { readGuardEvidence } from "./evidence.js";
-import { CheckStatus, GuardDecision, GuardEvidence } from "./types.js";
+import { loadGuardRecord } from "./provenance.js";
+import { CheckStatus, GuardCheck, GuardDecision, GuardEvidence } from "./types.js";
 
 export const EXIT_CODES: Record<CheckStatus, number> = { pass: 0, review: 2, block: 3 };
 export const RECEIPT_MARKER = "<!-- brownout-guard-receipt -->";
@@ -54,6 +55,8 @@ export interface GuardRecord extends GuardDecision {
   disarmed?: boolean;
   /** Why auto-merge could not be turned off. */
   disarmError?: string;
+  /** The fix PR was merged before this run, which therefore posted and armed nothing. */
+  alreadyMerged?: boolean;
   /** Absent in records made before receipts. */
   receipt?: GuardReceipt;
 }
@@ -68,13 +71,58 @@ export interface RunGuardOptions {
   sleep?: Sleep;
 }
 
-function writeRecord(record: GuardRecord, runsDir: string): string {
-  const outDir = path.join(runsDir, record.decidedAt.slice(0, 10));
-  fs.mkdirSync(outDir, { recursive: true });
+function recordFile(record: GuardRecord, runsDir: string): string {
   const name = `guard-${record.repo.replace(/[^a-zA-Z0-9._-]/g, "-")}-${record.fixSha.slice(0, 7)}.json`;
-  const outFile = path.join(outDir, name);
+  return path.join(runsDir, record.decidedAt.slice(0, 10), name);
+}
+
+function writeRecord(record: GuardRecord, runsDir: string): string {
+  const outFile = recordFile(record, runsDir);
+  fs.mkdirSync(path.dirname(outFile), { recursive: true });
   fs.writeFileSync(outFile, JSON.stringify(record, null, 2), "utf8");
   return outFile;
+}
+
+/** What an earlier run of the same day saved for this fix, when it can be read. */
+function earlierRecord(file: string, fixSha: string): GuardRecord | undefined {
+  try {
+    const earlier = loadGuardRecord(file);
+    return earlier.fixSha === fixSha ? earlier : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+type RecordIdentity = Pick<GuardRecord, "repo" | "prNumber" | "baseSha" | "fixSha" | "decidedAt" | "madeBy">;
+
+/** A record with no evidence behind it: its one check says why the fix was not judged. */
+function unjudged(identity: RecordIdentity, check: GuardCheck): GuardRecord {
+  return { ...identity, verdict: check.status, checks: [check] };
+}
+
+/** A merged PR keeps what an earlier run recorded, `armed` included: this run claims no merge it did not see. */
+function mergedRecord(identity: RecordIdentity, runsDir: string): GuardRecord {
+  const detail = "the PR was merged before this run of the Guard, so its checks were not run";
+  const fresh = unjudged(identity, { id: "already_merged", status: "review", detail });
+  return { ...(earlierRecord(recordFile(fresh, runsDir), identity.fixSha) ?? fresh), alreadyMerged: true };
+}
+
+function closedRecord(identity: RecordIdentity): GuardRecord {
+  return unjudged(identity, { id: "pr_closed", status: "block", detail: "the PR was closed without a merge" });
+}
+
+/** A merged or closed PR has nothing left to hold, so nothing is posted, checked or armed. */
+function recordSettled(target: GuardTarget, identity: RecordIdentity, pr: PullRequest, runsDir: string) {
+  const { ledger, repo, prNumber, fixSha } = target;
+  if (pr.merged) {
+    ledger.append("guard.already_merged", "recorded", { repo, prNumber, fixSha, mergeCommit: pr.mergeCommitSha ?? null });
+  } else {
+    ledger.append("guard.pr_closed", "recorded", { repo, prNumber, fixSha });
+  }
+  const record = pr.merged ? mergedRecord(identity, runsDir) : closedRecord(identity);
+  const outFile = writeRecord(record, runsDir);
+  ledger.append("guard", "decided", { verdict: record.verdict, outFile });
+  return { record, outFile };
 }
 
 const contentHash = (content: string | null) =>
@@ -129,6 +177,18 @@ export async function runGuard(options: RunGuardOptions): Promise<{ record: Guar
     prUrl: migration.prUrl || `https://github.com/${migration.repo}/pull/${migration.prNumber}`,
     sleep: options.sleep
   };
+  const identity = (): RecordIdentity => ({
+    repo: migration.repo,
+    prNumber: migration.prNumber,
+    baseSha: migration.baseSha,
+    fixSha: target.fixSha,
+    decidedAt: new Date().toISOString(),
+    ...(migration.madeBy ? { madeBy: migration.madeBy } : {})
+  });
+  // A night killed after `success` may find the fix merged by now. A read that fails proves no merge, so the run goes
+  // on: it holds the PR at pending and fails closed below.
+  const before = await gh.getPullRequest(migration.repo, migration.prNumber).catch(() => undefined);
+  if (before && (before.merged || before.state === "closed")) return recordSettled(target, identity(), before, runsDir);
   // The required check is held at pending from here, so nothing can merge while the Guard decides and arms.
   await sendStatus(target, PENDING_STATUS);
   try {
@@ -136,12 +196,7 @@ export async function runGuard(options: RunGuardOptions): Promise<{ record: Guar
     const evidence = await readGuardEvidence({ gh, migration, verification, canary });
     const decision = decide(evidence);
     const record: GuardRecord = {
-      repo: migration.repo,
-      prNumber: migration.prNumber,
-      baseSha: migration.baseSha,
-      fixSha: verification.fixSha,
-      decidedAt: new Date().toISOString(),
-      ...(migration.madeBy ? { madeBy: migration.madeBy } : {}),
+      ...identity(),
       ...decision,
       receipt: buildReceipt(evidence, decision, verification.fixSha)
     };

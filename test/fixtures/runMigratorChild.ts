@@ -82,6 +82,18 @@ async function main() {
   const tirionBin = process.env.BROWNOUT_TIRION_BIN || path.resolve("test/fixtures/fakeTirion.js");
   const sandboxRunner = new LocalProcessSandboxRunner({ tirionBin });
 
+  if (hangStage === "--hang-during-tirion") {
+    const run = sandboxRunner.runAttempt.bind(sandboxRunner);
+    // Still inside run_tirion: the agent has run and the step has no record of it yet.
+    sandboxRunner.runAttempt = async (options) => {
+      await run(options);
+      logEffect("migrator_agent_ran");
+      return new Promise<never>(() => {
+        setInterval(() => {}, 1000);
+      });
+    };
+  }
+
   await runMigratorWorkflow({
     diagnosisPath,
     gh,
@@ -92,12 +104,6 @@ async function main() {
     lockfileRegenerator: new FakeLockfileRegenerator(),
     onToolStart: async (toolName) => {
       logEffect(toolName);
-      if (hangStage === "--hang-during-tirion" && toolName === "migrator_run_tirion") {
-        logEffect("migrator_run_tirion_started");
-        await new Promise(() => {
-          setInterval(() => {}, 1000);
-        });
-      }
       if (hangStage === "--hang-after-save-patch" && toolName === "migrator_push_branch") {
         logEffect("migrator_push_branch_started");
         await new Promise(() => {

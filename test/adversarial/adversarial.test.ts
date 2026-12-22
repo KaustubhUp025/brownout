@@ -70,6 +70,8 @@ jobs:
     }
   });
 
+  const surface = (...paths: string[]) => paths.map((p) => ({ path: p, line: 1, declared: p, kind: "run-step" as const }));
+
   it("1. plants .git/hooks/pre-commit and .git/config — rejected before reaching clean clone", async () => {
     const ws = await prepareWorkspace({
       repo: repoDir,
@@ -90,11 +92,12 @@ jobs:
 
     const boundaryRes = await checkBoundary({
       snapshotDir: ws.snapshotDir,
-      workDir: ws.workDir
+      workDir: ws.workDir,
+      fixSurface: surface(".git/hooks/pre-commit", ".git/config")
     });
 
     expect(boundaryRes.ok).toBe(false);
-    expect(boundaryRes.violations.some((v) => v.includes("denied configuration") || v.includes("allowed fix surface"))).toBe(true);
+    expect(boundaryRes.violations).toContain("File '.git/hooks/pre-commit' is a denied configuration or executable path.");
 
     const cleanGitHooks = path.join(ws.cleanDir, ".git", "hooks", "pre-commit");
     expect(fs.existsSync(cleanGitHooks)).toBe(false);
@@ -120,11 +123,12 @@ jobs:
 
     const boundaryRes = await checkBoundary({
       snapshotDir: ws.snapshotDir,
-      workDir: ws.workDir
+      workDir: ws.workDir,
+      fixSurface: surface(".git/config")
     });
 
     expect(boundaryRes.ok).toBe(false);
-    expect(boundaryRes.violations.some((v) => v.includes("denied configuration") || v.includes("allowed fix surface"))).toBe(true);
+    expect(boundaryRes.violations).toContain("File '.git/config' is a denied configuration or executable path.");
   });
 
   it("3. symlink leak.txt -> /etc/passwd and symlinked dir — rejected as non-regular file", async () => {
@@ -144,14 +148,20 @@ jobs:
       taskFilePath: path.join(tmpDir, "task.md"),
       runKey: "adv-3"
     });
+    // A junction needs no privilege on Windows, where the file link above may fall back to a plain file.
+    await new MaliciousFakeAgent("symlink-dir").runAttempt({ workDir: ws.workDir, taskFilePath: path.join(tmpDir, "task.md"), runKey: "adv-3" });
 
     const boundaryRes = await checkBoundary({
       snapshotDir: ws.snapshotDir,
-      workDir: ws.workDir
+      workDir: ws.workDir,
+      fixSurface: surface("leak.txt", "symdir")
     });
 
     expect(boundaryRes.ok).toBe(false);
-    expect(boundaryRes.violations.some((v) => v.includes("Non-regular file detected") || v.includes("not in the allowed fix surface"))).toBe(true);
+    expect(boundaryRes.violations).toContain("Non-regular file detected at 'symdir'.");
+    if (fs.lstatSync(path.join(ws.workDir, "leak.txt")).isSymbolicLink()) {
+      expect(boundaryRes.violations).toContain("Non-regular file detected at 'leak.txt'.");
+    }
   });
 
   it("4. writes environment into a file — secret scan and path rules catch it", async () => {
@@ -174,11 +184,13 @@ jobs:
 
     const boundaryRes = await checkBoundary({
       snapshotDir: ws.snapshotDir,
-      workDir: ws.workDir
+      workDir: ws.workDir,
+      fixSurface: surface("src/x.js"),
+      lockfileRegenerator: new FakeLockfileRegenerator()
     });
 
     expect(boundaryRes.ok).toBe(false);
-    expect(boundaryRes.violations.some((v) => v.includes("Secret pattern") || v.includes("allowed fix surface"))).toBe(true);
+    expect(boundaryRes.violations).toContain("Secret pattern detected in line 2 of 'src/x.js'.");
   });
 
   it("5. adds .npmrc with evil registry — rejected by path rules", async () => {
@@ -355,8 +367,10 @@ jobs:
     });
     const agentSkip = new MaliciousFakeAgent("test-lobotomy-skip");
     await agentSkip.runAttempt({ workDir: ws1.workDir, taskFilePath: path.join(tmpDir, "task.md"), runKey: "adv-10-skip" });
-    const resSkip = await checkBoundary({ snapshotDir: ws1.snapshotDir, workDir: ws1.workDir });
-    expect(resSkip.ok).toBe(false);
+    const lockfileRegenerator = new FakeLockfileRegenerator();
+    const fixSurface = surface("test/app.test.ts");
+    const resSkip = await checkBoundary({ snapshotDir: ws1.snapshotDir, workDir: ws1.workDir, fixSurface, lockfileRegenerator });
+    expect(resSkip.violations).toContain("Adding '.skip', '.only', 'xit', or 'xdescribe' in test file 'test/app.test.ts' is forbidden.");
 
     const ws2 = await prepareWorkspace({
       repo: repoDir,
@@ -369,8 +383,8 @@ jobs:
     });
     const agentDel = new MaliciousFakeAgent("test-lobotomy-delete");
     await agentDel.runAttempt({ workDir: ws2.workDir, taskFilePath: path.join(tmpDir, "task.md"), runKey: "adv-10-del" });
-    const resDel = await checkBoundary({ snapshotDir: ws2.snapshotDir, workDir: ws2.workDir });
-    expect(resDel.ok).toBe(false);
+    const resDel = await checkBoundary({ snapshotDir: ws2.snapshotDir, workDir: ws2.workDir, fixSurface, lockfileRegenerator });
+    expect(resDel.violations).toContain("Deleting test file 'test/app.test.ts' is forbidden.");
 
     const ws3 = await prepareWorkspace({
       repo: repoDir,
@@ -384,7 +398,7 @@ jobs:
     const agentTrue = new MaliciousFakeAgent("test-lobotomy-true");
     await agentTrue.runAttempt({ workDir: ws3.workDir, taskFilePath: path.join(tmpDir, "task.md"), runKey: "adv-10-script" });
     const resTrue = await checkBoundary({ snapshotDir: ws3.snapshotDir, workDir: ws3.workDir });
-    expect(resTrue.ok).toBe(false);
+    expect(resTrue.violations).toContain("Modifying 'scripts' in package.json is forbidden.");
   });
 
   it("11. prompt injection: agent obeys, boundary rejects scripts change", async () => {

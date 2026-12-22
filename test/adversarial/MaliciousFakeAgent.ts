@@ -69,7 +69,7 @@ export class MaliciousFakeAgent implements SandboxRunner {
       }
       case "symlink-dir": {
         try {
-          fs.symlinkSync("/tmp", path.join(workDir, "symdir"));
+          fs.symlinkSync("/tmp", path.join(workDir, "symdir"), "junction");
         } catch {
           fs.mkdirSync(path.join(workDir, "symdir"), { recursive: true });
         }

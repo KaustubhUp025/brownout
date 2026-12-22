@@ -5,6 +5,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { runVerifierWorkflow } from "../src/crew/verifierWorkflow.js";
 import { armIfPassed } from "../src/guard/arm.js";
+import type { PullRequest } from "../src/github/gh.js";
 import { renderTable, runGuard } from "../src/guard/run.js";
 import { CheckpointStore } from "../src/store/checkpointStore.js";
 import type { LedgerRecord } from "../src/store/ledger.js";
@@ -336,6 +337,123 @@ describe("an exception after the pending status", () => {
 
     await expect(run).rejects.toThrow("evidence unavailable");
     expect(entries("guard.disarm_failed")).toHaveLength(1);
+  });
+});
+
+/** Makes posting `brownout/guard` in one of `states` fail, with an error that names the state. */
+function refuseStatuses(gh: FakeGitHubClient, states: string[]): Map<string, Error> {
+  const errors = new Map(states.map((state) => [state, new Error(`HTTP 502: ${state} refused`)]));
+  const post = gh.createCommitStatus.bind(gh);
+  gh.createCommitStatus = async (repo, sha, posted) => {
+    const error = posted.context === "brownout/guard" ? errors.get(posted.state) : undefined;
+    if (error) throw error;
+    await post(repo, sha, posted);
+  };
+  return errors;
+}
+
+/** Changes the PR once the Guard has read it for its evidence: at the first file it reads after that. */
+function changeAfterEvidence(gh: FakeGitHubClient, change: (pr: PullRequest) => void): void {
+  const read = gh.readFile.bind(gh);
+  gh.readFile = async (repo, ref, filePath) => {
+    change(gh.prs.get(FIX_PR)!);
+    return read(repo, ref, filePath);
+  };
+}
+
+describe("the Guard failing closed around arming", () => {
+  it.each([
+    ["posts error and disarms", ["success"], [status("error")]],
+    ["disarms although error cannot be posted either", ["success", "error"], []]
+  ])("%s when success cannot be posted after arming", async (_name, refused, errorWrites) => {
+    const gh = scenario(true);
+    scriptRuns(gh);
+    let errors = new Map<string, Error>();
+
+    const run = guardOf(gh, () => {
+      errors = refuseStatuses(gh, refused);
+    });
+
+    const thrown = await run.catch((err: unknown) => err);
+    expect(thrown).toBe(errors.get("success"));
+    expect(guardWrites(gh)).toEqual([status("pending"), READIED, ARMED, ...errorWrites, DISARMED]);
+    expect(gh.prs.get(FIX_PR)!.autoMerge).toBe(false);
+  });
+
+  it.each<[string, (pr: PullRequest) => void, string]>([
+    ["head moves", (pr) => (pr.head = { ...pr.head, sha: "f".repeat(40) }), "the PR head moved after the verification"],
+    ["is closed", (pr) => (pr.state = "closed"), "the PR is closed, not open"]
+  ])("does not arm a PR whose %s after the evidence was read", async (_name, change, reason) => {
+    const gh = scenario(true);
+    scriptRuns(gh);
+
+    const { record } = await guardOf(gh, () => changeAfterEvidence(gh, change));
+
+    expect(record.verdict).toBe("pass");
+    expect(guardWrites(gh)).toEqual([status("pending"), status("error"), status("success", "brownout/verdict")]);
+    expect(record.status?.description).toBe(`PASS_NOT_ARMED: ${reason}`);
+    expect(record.armed).toBe(false);
+  });
+
+  it("does not arm when success went first: GitHub refuses a PR that could merge already", async () => {
+    const gh = scenario(true);
+    scriptRuns(gh);
+
+    // The bug of 2026-12-22: the required check is green before auto-merge is armed.
+    const { record } = await guardOf(gh, () => {
+      const post = gh.createCommitStatus.bind(gh);
+      gh.createCommitStatus = (repo, sha, posted) =>
+        post(repo, sha, posted.state === "pending" ? { ...posted, state: "success" } : posted);
+    });
+
+    expect(record.notArmedReason).toBe("arming failed: Pull request is in clean status");
+    expect(record.armed).toBe(false);
+    expect(gh.armed).toEqual([]);
+  });
+});
+
+describe("the Guard on a PR that is merged or closed already", () => {
+  const merge = (gh: FakeGitHubClient) =>
+    Object.assign(gh.prs.get(FIX_PR)!, { state: "closed", merged: true, mergeCommitSha: "c".repeat(40) });
+
+  it("posts nothing for a merged PR and does not claim the merge as armed", async () => {
+    const gh = scenario(true);
+    scriptRuns(gh);
+
+    const { record, outFile } = await guardOf(gh, () => merge(gh));
+
+    expect(guardWrites(gh)).toEqual([]);
+    expect(record).toMatchObject({ alreadyMerged: true, verdict: "review" });
+    expect(record.armed).toBeUndefined();
+    expect(JSON.parse(fs.readFileSync(outFile, "utf8"))).toEqual(record);
+    expect(entries("guard.already_merged").map((r) => r.data)).toMatchObject([
+      { repo: REPO, prNumber: FIX_PR, fixSha: FIX_SHA, mergeCommit: "c".repeat(40) }
+    ]);
+  });
+
+  it("keeps what an earlier run recorded once the PR is merged", async () => {
+    const gh = scenario(true);
+    scriptRuns(gh);
+    const first = await guardOf(gh);
+    const written = guardWrites(gh);
+
+    const { record } = await guardOf(gh, () => merge(gh));
+
+    expect(record).toEqual({ ...first.record, alreadyMerged: true });
+    expect(guardWrites(gh)).toEqual(written);
+  });
+
+  it("posts nothing for a closed PR and returns a block", async () => {
+    const gh = scenario(true);
+    scriptRuns(gh);
+
+    const { record } = await guardOf(gh, () => {
+      gh.prs.get(FIX_PR)!.state = "closed";
+    });
+
+    expect(guardWrites(gh)).toEqual([]);
+    expect(record).toMatchObject({ verdict: "block", checks: [{ id: "pr_closed" }] });
+    expect(entries("guard.pr_closed")).toHaveLength(1);
   });
 });
 

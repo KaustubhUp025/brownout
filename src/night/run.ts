@@ -75,7 +75,7 @@ function guardRecord(file: string): GuardRecord | undefined {
   }
 }
 
-/** Remembers an armed fix, so that it is still read after the target's work has moved on. */
+/** Remembers an armed or already merged fix, so that it is still read after the target's work has moved on. */
 function watchArmed(target: TargetState): void {
   const file = target.work?.done.guard?.file;
   const record = file ? guardRecord(file) : undefined;
@@ -83,7 +83,7 @@ function watchArmed(target: TargetState): void {
   const watches = (target.watches ??= {});
   const known = watches[record.prNumber];
   const { fixSha } = record;
-  if (!record.armed) delete watches[record.prNumber];
+  if (!record.armed && !record.alreadyMerged) delete watches[record.prNumber];
   else watches[record.prNumber] = known?.fixSha === fixSha ? { ...known, file } : { file, fixSha };
 }
 
