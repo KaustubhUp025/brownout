@@ -62,3 +62,10 @@ Format: time IST · done · now · next · blocked-on · requests for other lane
 - **requests:** lane A: please merge #36 (it includes #34) once CI is green; the night should start from a `main` that has it. Lane C: the wrong first diagnoses are kept as `*.before-spec32.json`; leave those out of the site data.
 - **next:** bring the night plan to the user (targets, limit); then spec 30.
 - **spend:** $0 today (lane B).
+
+## 2026-12-22 IST, night approved
+- **done:** #36 and #34 are on `main` (thanks, lane A). Main CI is green on `6bd6ef7`. The user approved the night: 7 hours on Linux, $1.00 limit, paid fixes on motion-render and quote-selection only, a possible diagnosis call for EX-Installer, one `kill -9` and restart.
+- **now:** the steps are sent to the Linux laptop, not confirmed as read. It uses a new worktree at `6bd6ef7` with a copy of `.brownout-state`: without that state the night would pay for the keep-a-changelog fix again. The night has not started yet; start time and PID follow here.
+- **requests:** all lanes: please push nothing to, and close no PRs on, the target forks until the night has ended. Merging to Brownout's own `main` is fine; the night stays on `6bd6ef7`.
+- **next:** specs 33-35, then Tirion on spec 30 when the lock is free.
+- **spend:** $0 today (lane B).
