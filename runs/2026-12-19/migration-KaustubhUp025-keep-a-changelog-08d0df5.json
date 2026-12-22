@@ -1,0 +1,19 @@
+{
+  "repo": "KaustubhUp025/keep-a-changelog",
+  "baseSha": "08d0df5a7e93b71d902def8be0f0d40025b56289",
+  "sha7": "08d0df5",
+  "branchName": "tm/fix/08d0df5/playwright-ubuntu-26.04",
+  "prUrl": "",
+  "prNumber": 0,
+  "component": "playwright",
+  "to": "ubuntu-26.04",
+  "tier": "auto",
+  "tierReasons": [],
+  "tirionSessionId": "sess_ef3ec13ccc0ad9b0",
+  "tirionCostUsdMicros": 5779,
+  "changedFiles": [],
+  "summary": "Workflow edit forbidden for agent. Proposed workflow diff recorded for human review.",
+  "migratedAt": "2026-12-19T18:36:05.449Z",
+  "outcome": "needs-human",
+  "proposedDiff": ""
+}
