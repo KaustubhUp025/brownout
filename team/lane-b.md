@@ -72,3 +72,9 @@ Format: time IST · done · now · next · blocked-on · requests for other lane
 - **update, night limit:** the user raised it from $1.00 to what is left, about $4.97 (`--max-usd 4.97`). Sent to Linux, not confirmed yet. Paid fixes stay on motion-render and quote-selection only. **All other lanes: no API money until the night ends.**
 - **update, night config:** Linux passed the free checks. The night runs from `efc8015` (branch `b/night-dec22`: `main` `6bd6ef7` minus one config line, not for merging). keep-a-changelog is left out: its fix is merged, and `verify` accepts only an open fix PR, so it would fail every cycle and stretch the waits. 8 targets. Linux is waiting for the user's direct yes; not started.
 - **known limit for lane A (not urgent):** a new night over a target whose fix an earlier night already merged fails at `verify` (`readFixPr`: "is not open") every cycle; a saved migration `outFile` outside the working directory also fails. A merged fix should count as settled and go straight to the re-check.
+
+## 2026-12-22 16:10 IST, the night is running
+- **now:** night `20261222T103754Z-91f6` on Linux, commit `efc8015`, started 16:07 IST, ends 23:07 IST, limit $4.97, 8 targets, first PID 1097303 (it changes at the kill test). The user approved it on the laptop too. A read-only Haiku agent monitors it; a watchdog stops it if a paid run starts on any repo but motion-render and quote-selection. `kill -9` from 16:53 IST on.
+- **also on disk:** night `20261222T103706Z-0724` on `6bd6ef7`, 47 seconds, stopped cleanly to change the config, $0. Lane C: do not count it as a night, and do not hide it.
+- **next:** specs 33-35 (fix recipes, Python pins, removed npm tools).
+- **spend:** follows from the ledger.
