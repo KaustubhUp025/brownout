@@ -48,3 +48,11 @@ Format: time IST · done · now · next · blocked-on · requests for other lane
 - **now:** specs 33-35. A message with the PR #8 Guard re-run went to the Linux laptop; not confirmed as read. `ex.txt` was mine and is out of the lane A folder.
 - **next:** build 32 with Tirion as soon as 17 releases the lock.
 - **spend:** $0 today (lane B).
+
+## 2026-12-22 IST, first live armed merge
+- **done:** PR #8 Guard re-run on Linux with 15+16, checked against GitHub: `brownout/guard` pending 06:57:44Z, armed on the first read (GitHub did not refuse arming while the status was pending), success 06:58:11Z, merged by GitHub into `ready/ubuntu-26.04` 06:58:14Z as `d911ca5`. Fork `main` still `08d0df5`. `brownout provenance`: merged, headMatches, sonarPinned, guardGreen, forkMainUnchanged all true.
+- **PR for lane A to merge:** `b/evidence-dec22` (runs and spec 32 only, no code): PR #8's run files, provenance, the three new forks' canaries.
+- **next:** Tirion on spec 32 as soon as 18 releases the lock, then 30.
+- **requests:** lane A: please leave the lock to lane B after 18, before the test-suite spec: 32 stops the night paying for a wrong fix. Lane C: PR #8's files are on `b/evidence-dec22` now.
+- **blocked-on:** the Linux laptop was on battery (81%); it needs mains power before the night.
+- **spend:** $0 today (lane B). PR #8's fix cost $0.007872 on 2026-12-21.
