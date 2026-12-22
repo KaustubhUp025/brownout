@@ -35,6 +35,7 @@ import { createWorkflowRunner } from "./omegaRunner.js";
 import { resolveInside } from "../util/safePath.js";
 import { neutralizeMentions, sanitizeTerminalOutput } from "../util/sanitize.js";
 import { openablePath } from "../util/localPaths.js";
+import { FixRecipe, RecipeId, noDependencyReason, recipeById, recipeFor } from "../recipes/recipes.js";
 
 function safeResolvePath(filepath: string): string {
   try {
@@ -55,20 +56,15 @@ export interface LoadedDiagnosis {
   diagnosis: Diagnosis;
 }
 
-/** Why no dependency change can fix this, or undefined when the fix surface has a dependency item or nothing. */
-function noDependencyReason(diagnosis?: Diagnosis): string | undefined {
-  const fixSurface = diagnosis?.fixSurface ?? [];
-  if (fixSurface.length === 0 || fixSurface.some((f) => f.kind === "dependency")) return undefined;
-  const items = fixSurface.map((f) => `${f.path}:${f.line} (${f.kind})`).join(", ");
-  return `Only a workflow change could fix this: the fix surface has no dependency item, only ${items}.`;
-}
-
-/** Why this entry is not enough evidence to pay for a Tirion run, or undefined when it is. */
-function unusableReason(diagnosis?: Diagnosis): string | undefined {
-  if (!diagnosis?.component || diagnosis.component === "unknown") return "the component is unknown";
-  if (diagnosis.needsHuman) return "it is marked as needing a human";
-  if (!Array.isArray(diagnosis.fixSurface) || diagnosis.fixSurface.length === 0) return "the fix surface is empty";
-  return noDependencyReason(diagnosis);
+/**
+ * The recipe the run picked, named in the workflow input. A checkpoint saved before recipes names none; its diagnosis
+ * gives the same answer it gave then.
+ */
+function recipeOfInput(input: Record<string, unknown>, diagnosis: Diagnosis): FixRecipe {
+  const named = input.recipe;
+  const recipe = typeof named === "string" && named !== "" ? recipeById(named) : recipeFor(diagnosis).recipe;
+  if (!recipe) throw new Error(`migrator: no fix recipe for '${String(named)}'`);
+  return recipe;
 }
 
 export function loadDiagnosisFile(diagPath: string, ledger?: Ledger): LoadedDiagnosis {
@@ -166,7 +162,7 @@ export function loadDiagnosisFile(diagPath: string, ledger?: Ledger): LoadedDiag
     canaryResultPath,
     diagnoses,
     // The first usable entry; runMigratorWorkflow stops when there is none.
-    diagnosis: diagnoses.find((d) => !unusableReason(d)) ?? diagnoses[0]
+    diagnosis: diagnoses.find((d) => recipeFor(d).recipe) ?? diagnoses[0]
   };
 }
 
@@ -179,6 +175,8 @@ export interface MigrationResult {
   prNumber: number;
   component: string;
   to: string;
+  /** The fix recipe the run used. Absent in files made before recipes and by `brownout pin`: both mean `npm-upgrade`. */
+  recipe?: RecipeId;
   tier: "auto" | "human-review";
   tierReasons: string[];
   tirionSessionId?: string;
@@ -306,7 +304,7 @@ function migrationResultPath(runsDir: string, repo: string, sha7: string): strin
  */
 function stopWithoutEvidence(data: LoadedDiagnosis, runsDir: string, ledger: Ledger) {
   const entries = data.diagnoses
-    .map((d) => `${d?.workflow ?? "?"} / ${d?.job ?? "?"}: ${unusableReason(d)}`)
+    .map((d) => `${d?.workflow ?? "?"} / ${d?.job ?? "?"}: ${recipeFor(d).reason}`)
     .join("; ");
   const reason = sanitizeTerminalOutput(
     `No usable diagnosis (${entries}). No workspace was prepared and Tirion was not started.`
@@ -474,7 +472,8 @@ export function createMigratorTools({
       taskContent: "string",
       runKey: "string",
       diagnosis: "object",
-      baseSha: "string"
+      baseSha: "string",
+      recipe: "string"
     },
     execute: async (input: Record<string, unknown>) => {
       try {
@@ -483,6 +482,7 @@ export function createMigratorTools({
         const taskContent = String(input.taskContent);
         const runKey = String(input.runKey);
         const diagnosis = input.diagnosis as Diagnosis;
+        const recipe = recipeOfInput(input, diagnosis);
 
         ledger.append("run_tirion", "started", { workDir, runKey });
         if (onToolStart) await onToolStart("migrator_run_tirion");
@@ -514,7 +514,7 @@ export function createMigratorTools({
           run: runAgent,
           cleanUp: () => cleanWorkCopy(snapshotDir, workDir, ledger),
           checkWork: () =>
-            checkBoundary({ snapshotDir, workDir, fixSurface: diagnosis.fixSurface, allowTestRegistry, lockfileRegenerator }),
+            checkBoundary({ snapshotDir, workDir, fixSurface: diagnosis.fixSurface, recipe, allowTestRegistry, lockfileRegenerator }),
           needsPerson: (boundary) => needsHumanReason(diagnosis, boundary) !== undefined,
           mayPay,
           wait,
@@ -559,11 +559,12 @@ export function createMigratorTools({
   const boundaryStep = tool({
     name: "migrator_check_boundary",
     description: "Perform deterministic boundary check on sandbox work copy against snapshot",
-    inputSchema: { snapshotDir: "string", workDir: "string", diagnosis: "object" },
+    inputSchema: { snapshotDir: "string", workDir: "string", diagnosis: "object", recipe: "string" },
     execute: async (input: Record<string, unknown>) => {
       const snapshotDir = String(input.snapshotDir);
       const workDir = String(input.workDir);
       const diagnosis = input.diagnosis as Diagnosis;
+      const recipe = recipeOfInput(input, diagnosis);
 
       ledger.append("check_boundary", "started", { snapshotDir, workDir });
       if (onToolStart) await onToolStart("migrator_check_boundary");
@@ -572,6 +573,7 @@ export function createMigratorTools({
         snapshotDir,
         workDir,
         fixSurface: diagnosis.fixSurface,
+        recipe,
         allowTestRegistry,
         lockfileRegenerator
       });
@@ -835,7 +837,8 @@ ${sanitizeTerminalOutput(summaryText)}
       diagnosis: "object",
       runsDir: "string",
       outcome: "string",
-      diagnosisPath: "string"
+      diagnosisPath: "string",
+      recipe: "string"
     },
     execute: async (input: Record<string, unknown>) => {
       const repo = String(input.repo);
@@ -886,6 +889,7 @@ ${sanitizeTerminalOutput(summaryText)}
         summary,
         migratedAt: new Date().toISOString(),
         outcome: outcome as MigrationResult["outcome"],
+        recipe: recipeOfInput(input, input.diagnosis as Diagnosis).id,
         proposedDiff: createSanitizedDiff(boundaryResult.changeSet),
         reason: humanReason ?? tirionReason,
         violations: (boundaryResult.violations ?? []).map(sanitizeTerminalOutput),
@@ -946,14 +950,16 @@ export function buildMigratorWorkflow() {
           taskContent: "{{nodes.render_task.content.taskContent}}",
           runKey: "{{input.runKey}}",
           diagnosis: "{{nodes.load_diagnosis.content.diagnosis}}",
-          baseSha: "{{nodes.load_diagnosis.content.baseSha}}"
+          baseSha: "{{nodes.load_diagnosis.content.baseSha}}",
+          recipe: "{{input.recipe}}"
         }
       }),
       toolStep("boundary_check", "migrator_check_boundary", {
         arguments: {
           snapshotDir: "{{nodes.prepare_workspace.content.snapshotDir}}",
           workDir: "{{nodes.prepare_workspace.content.workDir}}",
-          diagnosis: "{{nodes.load_diagnosis.content.diagnosis}}"
+          diagnosis: "{{nodes.load_diagnosis.content.diagnosis}}",
+          recipe: "{{input.recipe}}"
         }
       }),
       toolStep("save_patch", "migrator_save_patch", {
@@ -1007,6 +1013,7 @@ export function buildMigratorWorkflow() {
           diagnosis: "{{nodes.load_diagnosis.content.diagnosis}}",
           runsDir: "{{input.runsDir}}",
           diagnosisPath: "{{input.diagnosisPath}}",
+          recipe: "{{input.recipe}}",
           outcome: "{{nodes.save_patch.content.outcome}}"
         }
       }),
@@ -1063,7 +1070,9 @@ export async function runMigratorWorkflow({
     }
   }
 
-  if (unusableReason(diagData.diagnosis)) {
+  // The recipe is picked once, here, before any workspace or payment, and passed on in the workflow input.
+  const choice = recipeFor(diagData.diagnosis);
+  if (!choice.recipe) {
     const stopped = stopWithoutEvidence(diagData, runsDir, ledger);
     return {
       runKey: actualRunKey,
@@ -1121,7 +1130,8 @@ export async function runMigratorWorkflow({
     input: {
       diagnosisPath: resolvedDiagPath,
       runKey: actualRunKey,
-      runsDir
+      runsDir,
+      recipe: choice.recipe.id
     }
   });
 

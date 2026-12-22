@@ -2,6 +2,7 @@ import path from "node:path";
 import fs from "node:fs";
 import { ChangeSet } from "./types.js";
 import { FixSurfaceItem } from "../diagnoser/fixSurface.js";
+import { DEFAULT_RECIPE, FixRecipe } from "../recipes/recipes.js";
 import { resolveInside, safeReadFile } from "../util/safePath.js";
 
 export function isExecutableConfigPath(filePath: string): boolean {
@@ -62,17 +63,16 @@ export interface CheckPathsResult {
 }
 
 /** Which changed paths are allowed. Pure: looks at names only. */
-export function classifyChangedPaths(files: string[], fixSurface: FixSurfaceItem[] = []): CheckPathsResult {
+export function classifyChangedPaths(
+  files: string[],
+  fixSurface: FixSurfaceItem[] = [],
+  recipe: FixRecipe = DEFAULT_RECIPE
+): CheckPathsResult {
   const violations: string[] = [];
   const tierReasons: string[] = [];
   const approvedFiles: string[] = [];
 
-  const allowedPaths = new Set<string>();
-  for (const item of fixSurface) {
-    allowedPaths.add(item.path.replace(/\\/g, "/"));
-  }
-  allowedPaths.add("package.json");
-  allowedPaths.add("package-lock.json");
+  const allowedPaths = new Set<string>(recipe.editableFiles(fixSurface));
 
   for (const file of files) {
     const normFile = file.replace(/\\/g, "/");
@@ -87,9 +87,10 @@ export function classifyChangedPaths(files: string[], fixSurface: FixSurfaceItem
       continue;
     }
 
-    if (allowedPaths.has(normFile) || isBaselineOrSnapshotFile(normFile)) {
+    const snapshotFile = recipe.allowsSnapshots && isBaselineOrSnapshotFile(normFile);
+    if (allowedPaths.has(normFile) || snapshotFile) {
       approvedFiles.push(normFile);
-      if (isBaselineOrSnapshotFile(normFile)) {
+      if (snapshotFile) {
         tierReasons.push(`Snapshot or baseline file modified: '${normFile}'`);
       }
     } else {
@@ -103,14 +104,15 @@ export function classifyChangedPaths(files: string[], fixSurface: FixSurfaceItem
 export function checkPathRules(
   changeSet: ChangeSet,
   snapshotDir: string,
-  fixSurface: FixSurfaceItem[] = []
+  fixSurface: FixSurfaceItem[] = [],
+  recipe: FixRecipe = DEFAULT_RECIPE
 ): CheckPathsResult {
   const allChangedFiles = [
     ...Object.keys(changeSet.added),
     ...Object.keys(changeSet.modified),
     ...changeSet.deleted
   ];
-  const { violations, tierReasons, approvedFiles } = classifyChangedPaths(allChangedFiles, fixSurface);
+  const { violations, tierReasons, approvedFiles } = classifyChangedPaths(allChangedFiles, fixSurface, recipe);
 
   const nonLockFiles = allChangedFiles.filter(
     (f) => f.replace(/\\/g, "/") !== "package-lock.json"

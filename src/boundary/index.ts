@@ -9,6 +9,7 @@ import { regenerateLockfile, auditLockfile } from "./lockfileRules.js";
 import { checkTestRules } from "./testRules.js";
 import { checkSecretRules } from "./secretRules.js";
 import { resolveInside, safeReadFile } from "../util/safePath.js";
+import { DEFAULT_RECIPE } from "../recipes/recipes.js";
 
 export * from "./types.js";
 export * from "./treeWalk.js";
@@ -22,7 +23,7 @@ export * from "./secretRules.js";
 export async function checkBoundary(
   options: CheckBoundaryOptions
 ): Promise<BoundaryResult> {
-  const { snapshotDir, workDir, fixSurface = [], allowTestRegistry = false, lockfileRegenerator } = options;
+  const { snapshotDir, workDir, fixSurface = [], recipe = DEFAULT_RECIPE, allowTestRegistry = false, lockfileRegenerator } = options;
 
   const violations: string[] = [];
   const tierReasons: string[] = [];
@@ -45,7 +46,7 @@ export async function checkBoundary(
   }
 
   // 2. Path rules & Blast radius
-  const pathRes = checkPathRules(changeSet, snapshotDir, fixSurface);
+  const pathRes = checkPathRules(changeSet, snapshotDir, fixSurface, recipe);
   violations.push(...pathRes.violations);
   tierReasons.push(...pathRes.tierReasons);
 
@@ -110,7 +111,7 @@ export async function checkBoundary(
   const approvedPkgStr = curPkgStr ?? basePkgStr;
   let regeneratedLockfile = "";
 
-  if (approvedPkgStr && violations.length === 0) {
+  if (recipe.regeneratesNpmLockfile && approvedPkgStr && violations.length === 0) {
     try {
       regeneratedLockfile = await regenerateLockfile({
         approvedPkgStr,

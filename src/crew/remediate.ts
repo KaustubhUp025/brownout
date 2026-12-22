@@ -16,6 +16,7 @@ import { prepareWorkspace, resetFixBranch } from "../migrator/workspace.js";
 import { RUN_LIMIT_SECS } from "../sandbox/agentWatch.js";
 import { DockerSandboxRunner, SandboxRunner } from "../sandbox/runner.js";
 import { cleanWorkCopy } from "../sandbox/workCopy.js";
+import { FixRecipe, migrationRecipe } from "../recipes/recipes.js";
 import type { CheckpointStore } from "../store/checkpointStore.js";
 import { Ledger } from "../store/ledger.js";
 import { runGit } from "../util/exec.js";
@@ -67,7 +68,7 @@ const changedCount = ({ changeSet }: BoundaryResult) =>
   changeSet ? Object.keys(changeSet.added).length + Object.keys(changeSet.modified).length + changeSet.deleted.length : 0;
 
 /** The agent run, supervised as in a migration. Throws when the supervisor gives up. */
-async function superviseAgent(o: RemediateOptions, key: string, ledger: Ledger, ws: { snapshotDir: string; workDir: string }, task: string, diagnosis: { fixSurface: any }, runner: SandboxRunner, regenerator?: LockfileRegenerator) {
+async function superviseAgent(o: RemediateOptions, key: string, ledger: Ledger, ws: { snapshotDir: string; workDir: string }, task: string, diagnosis: { fixSurface: any }, recipe: FixRecipe, runner: SandboxRunner, regenerator?: LockfileRegenerator) {
   const taskPath = path.resolve(ws.workDir, "..", "task.md");
   fs.mkdirSync(path.dirname(taskPath), { recursive: true });
   const runs = AgentRuns.saved(o.store, key, o.maxAttempts);
@@ -94,6 +95,7 @@ async function superviseAgent(o: RemediateOptions, key: string, ledger: Ledger, 
         snapshotDir: ws.snapshotDir,
         workDir: ws.workDir,
         fixSurface: diagnosis.fixSurface,
+        recipe,
         allowTestRegistry: o.allowTestRegistry,
         lockfileRegenerator: regenerator
       }),
@@ -143,6 +145,11 @@ export async function runRemediation(o: RemediateOptions): Promise<RemediationOu
   };
   const done = (newHeadSha: string): RemediationOutcome => ({ outcome: "remediated", ...info, newHeadSha });
 
+  // The recipe is the one the migration result names, never a guess; an unknown one stops before any payment.
+  const named = migrationRecipe(migration);
+  if (!named.recipe) return stop(`The migration result names a fix recipe Brownout does not know (${named.problem}).`);
+  const recipe = named.recipe;
+
   if (verification.gate?.status === "OK") return { outcome: "not-needed", ...info };
 
   const saved = store.load<RemediationState>(key);
@@ -187,7 +194,7 @@ export async function runRemediation(o: RemediateOptions): Promise<RemediationOu
     const task = renderRemediationTask(diagnosis, issues, conditions);
     let agent: Awaited<ReturnType<typeof superviseAgent>>;
     try {
-      agent = await superviseAgent(o, key, ledger, ws, task, diagnosis, runner, regenerator);
+      agent = await superviseAgent(o, key, ledger, ws, task, diagnosis, recipe, runner, regenerator);
     } catch (err: unknown) {
       return stop(`The remediation run failed: ${err instanceof Error ? err.message : String(err)}`, true);
     }

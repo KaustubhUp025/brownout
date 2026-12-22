@@ -1,4 +1,5 @@
 import { FixSurfaceItem } from "../diagnoser/fixSurface.js";
+import type { FixRecipe } from "../recipes/recipes.js";
 import { LockfileRegenerator } from "./lockfileRules.js";
 
 export interface ChangeSet {
@@ -20,6 +21,8 @@ export interface CheckBoundaryOptions {
   snapshotDir: string;
   workDir: string;
   fixSurface?: FixSurfaceItem[];
+  /** The kind of fix being checked; `npm-upgrade` when not given. The migrator and the remediation always pass it. */
+  recipe?: FixRecipe;
   allowTestRegistry?: boolean;
   lockfileRegenerator?: LockfileRegenerator;
 }

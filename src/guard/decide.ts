@@ -6,6 +6,7 @@ import { evaluateTestRules } from "../boundary/testRules.js";
 import { ChangeSet } from "../boundary/types.js";
 import { JobExecutionResult } from "../canary/canary.js";
 import { isReadyBranch } from "../github/ready.js";
+import { DEFAULT_RECIPE, FixRecipe, migrationRecipe, recipeById } from "../recipes/recipes.js";
 import { DiffFile, GuardCheck, GuardDecision, GuardEvidence } from "./types.js";
 
 export const MAX_CHANGED_FILES = 10;
@@ -53,8 +54,9 @@ function checkFixPr({ pr, verification }: GuardEvidence): GuardCheck {
   return check("fix_pr", problems, `open at ${verification.fixSha}`);
 }
 
-function checkConsistency({ migration, verification, canary, pr, diff }: GuardEvidence): GuardCheck {
+function checkConsistency({ migration, verification, canary, pr, diff }: GuardEvidence, recipeProblem?: string): GuardCheck {
   const problems: string[] = [];
+  if (recipeProblem) problems.push(recipeProblem);
   const same = (what: string, a: unknown, b: unknown) => {
     if (a === undefined || a === null || a !== b) problems.push(`${what} differs (${a} vs ${b})`);
   };
@@ -159,11 +161,11 @@ function isRegularChange(file: DiffFile): boolean {
   return file.headMode === "100644" || (file.headMode === "100755" && file.baseMode === "100755");
 }
 
-function checkAllowedFiles({ diff }: GuardEvidence): GuardCheck {
+function checkAllowedFiles({ diff }: GuardEvidence, recipe: FixRecipe): GuardCheck {
   const problems: string[] = [];
   if (diff.truncated) problems.push("GitHub did not return the whole diff");
   if (diff.files.length === 0) problems.push("the diff is empty");
-  problems.push(...classifyChangedPaths(diff.files.map((f) => f.path)).violations);
+  problems.push(...classifyChangedPaths(diff.files.map((f) => f.path), [], recipe).violations);
 
   for (const file of diff.files) {
     if (file.status === "removed") {
@@ -317,22 +319,31 @@ function checkSize({ diff }: GuardEvidence): GuardCheck {
   return check("diff_size", problems, `${diff.files.length} files, ${lines} lines outside the lockfile`);
 }
 
-export function decide(evidence: GuardEvidence): GuardDecision {
+/**
+ * The Guard does not trust the name of a recipe: a result that names none is `npm-upgrade`, an unknown name blocks in
+ * `evidence`. The recipe only picks which strict rules apply; every check runs for every recipe. `lookup` is injected
+ * by tests only.
+ */
+export function decide(evidence: GuardEvidence, lookup: (id: string) => FixRecipe | undefined = recipeById): GuardDecision {
+  const chosen = migrationRecipe(evidence.migration, lookup);
+  // An unknown recipe is judged by the rules of the default one; the block in `evidence` comes on top of them.
+  const recipe = chosen.recipe ?? DEFAULT_RECIPE;
   const pkg = checkPackageJson(evidence);
   const tierReasons = [
-    ...classifyChangedPaths(evidence.diff.files.map((f) => f.path)).tierReasons,
-    ...pkg.tierReasons
+    ...classifyChangedPaths(evidence.diff.files.map((f) => f.path), [], recipe).tierReasons,
+    ...pkg.tierReasons,
+    ...(recipe.maxVerdict === "review" ? [`${recipe.id} fixes always need a human`] : [])
   ];
 
   const checks: GuardCheck[] = [
     checkFixPr(evidence),
-    checkConsistency(evidence),
+    checkConsistency(evidence, chosen.problem),
     checkRuns(evidence),
     checkJobSet(evidence),
     checkJobResults(evidence),
     checkRegression(evidence),
     checkGate(evidence),
-    checkAllowedFiles(evidence),
+    checkAllowedFiles(evidence, recipe),
     checkGithubDir(evidence),
     checkTests(evidence),
     pkg.result,

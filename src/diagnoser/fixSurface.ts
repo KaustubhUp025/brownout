@@ -104,9 +104,10 @@ function directRunLines(content: string, command: string): Array<{ line: number;
       }
       blockIndent = -1;
     }
-    const run = /^\s*(?:-\s+)?run:\s*(.*)$/.exec(text);
-    if (!run) continue;
-    const rest = run[1].trim();
+    let start = text.trimStart();
+    if (start[0] === "-" && (start[1] === " " || start[1] === "\t")) start = start.slice(2).trimStart();
+    if (!start.startsWith("run:")) continue;
+    const rest = start.slice("run:".length).trim();
     if (/^[|>][+-]?\d*\s*(?:#.*)?$/.test(rest)) {
       blockIndent = text.indexOf("run:");
     } else if (callsDirectly(rest, command)) {
