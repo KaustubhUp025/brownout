@@ -226,6 +226,7 @@ export function buildDocument(facts: ReportFacts): Block[] {
     ...((facts.remediations ?? []).length > 0
       ? [heading("SonarQube remediation"), ...facts.remediations.map((line) => item(line))]
       : []),
+    ...listSection("Omega handoffs", facts.handoffs, "No handoff is recorded."),
     ...listSection("What went wrong", [...facts.wrong], nothingWrong),
     ...costSection(facts),
     ...listSection("Not covered", facts.notCovered, "No skipped work is recorded.")

@@ -167,6 +167,7 @@ export async function runScoutWorkflow({
 
   return {
     runId: actualRunId,
+    runKey: actualRunId,
     status: result.status,
     scoredJobs,
     result
@@ -230,6 +231,7 @@ export async function resumeScoutWorkflow({
 
   return {
     runId,
+    runKey: runId,
     status: result.status,
     scoredJobs,
     result

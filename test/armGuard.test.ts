@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { runVerifierWorkflow } from "../src/crew/verifierWorkflow.js";
+import { armIfPassed } from "../src/guard/arm.js";
 import { renderTable, runGuard } from "../src/guard/run.js";
 import { CheckpointStore } from "../src/store/checkpointStore.js";
 import type { LedgerRecord } from "../src/store/ledger.js";
@@ -124,6 +125,20 @@ describe("the Guard on a pass", () => {
     expect(sleep).not.toHaveBeenCalled();
     expect(statusStates()).toEqual(["brownout/guard pending", "brownout/guard success"]);
     expect(entries("guard.armed")).toMatchObject([{ event: "armed", data: { armed: true, reads: 1 } }]);
+  });
+
+  it("does not arm again a PR that a stopped run armed already, only confirms it", async () => {
+    const gh = scenario(true);
+    scriptRuns(gh);
+    Object.assign(gh.prs.get(FIX_PR)!, { draft: false, autoMerge: true });
+    const enable = vi.spyOn(gh, "enableAutoMerge");
+
+    const { record } = await guardOf(gh);
+
+    expect(await armIfPassed(gh, record, sleep)).toEqual({ armed: true, reads: 1, alreadyArmed: true });
+    expect(enable).not.toHaveBeenCalled();
+    expect(guardWrites(gh)).toEqual([status("pending"), status("success")]);
+    expect(entries("guard.armed")).toMatchObject([{ event: "armed", data: { armed: true, alreadyArmed: true } }]);
   });
 
   it("posts PASS_NOT_ARMED and the verdict for a default-branch base, and leaves the draft alone", async () => {

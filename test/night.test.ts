@@ -17,8 +17,9 @@ import type { NightStages } from "../src/night/types.js";
 import { createReport } from "../src/report/report.js";
 import { CheckpointStore } from "../src/store/checkpointStore.js";
 import { FakeGitHubClient } from "./fakes/FakeGitHubClient.js";
+import { guardedStages } from "./fakes/guardedNight.js";
 import { FakeClock, MINUTE, START, World, effects, newWorld, scriptedStages, startNight } from "./fakes/nightScenario.js";
-import { BASE_SHA, FAST_VERIFY, REPO, fixGitHub, scriptRuns } from "./fakes/verifierScenario.js";
+import { BASE_SHA, FAST_VERIFY, FIX_SHA, REPO, fixGitHub, scriptRuns } from "./fakes/verifierScenario.js";
 
 let runId: string;
 let dir: string;
@@ -44,6 +45,34 @@ async function reportText(nightId: string): Promise<string> {
   const report = await createReport({ nightId, runsDir: path.join(dir, "runs") });
   return fs.readFileSync(report.markdownFile, "utf8");
 }
+
+/** Runs a night in a child process until it hangs at `hangAt`, kills it with SIGKILL and returns its ledger. */
+async function killNightAt(hangAt: string) {
+  const script = fileURLToPath(new URL("./fixtures/runNightChild.ts", import.meta.url));
+  const child = spawn(process.execPath, ["--import", "tsx", script, runId, hangAt], { stdio: "pipe" });
+  let logs = "";
+  child.stderr?.on("data", (d) => (logs += d.toString()));
+  const exited = new Promise((resolve) => child.once("exit", resolve));
+
+  const waitStart = Date.now();
+  while (!fs.existsSync(path.join(dir, "hanging"))) {
+    if (Date.now() - waitStart > 15000 || child.exitCode !== null) {
+      child.kill("SIGKILL");
+      throw new Error(`The child did not reach ${hangAt}. Logs: ${logs}`);
+    }
+    await new Promise((r) => setTimeout(r, 25));
+  }
+  child.kill("SIGKILL");
+  await exited;
+
+  const saved = JSON.parse(fs.readFileSync(path.join(dir, "state", "night_current.json"), "utf8"));
+  const ledger = path.join(dir, "runs", "2026-12-20", `night-${saved.id}.jsonl`);
+  return { saved, ledger };
+}
+
+const handoffsOf = (ledgerFile: string) => events(ledgerFile, "omega.handoff").map((r) => r.data);
+const boundaries = (ledgerFile: string) => handoffsOf(ledgerFile).map((h) => `${h.from}>${h.to}`);
+const ALL_BOUNDARIES = ["scout>canary", "canary>diagnose", "diagnose>migrate", "migrate>verify", "verify>guard"];
 
 describe("night", () => {
   it("runs each stage once for one fix, then only records cycle.unchanged, all in one ledger", async () => {
@@ -88,25 +117,7 @@ describe("night", () => {
   it.each(["migrate", "verify"])(
     "continues the same night after the process is killed during %s, paying and opening nothing twice",
     async (hangAt) => {
-      const script = fileURLToPath(new URL("./fixtures/runNightChild.ts", import.meta.url));
-      const child = spawn(process.execPath, ["--import", "tsx", script, runId, hangAt], { stdio: "pipe" });
-      let logs = "";
-      child.stderr?.on("data", (d) => (logs += d.toString()));
-      const exited = new Promise((resolve) => child.once("exit", resolve));
-
-      const waitStart = Date.now();
-      while (!fs.existsSync(path.join(dir, "hanging"))) {
-        if (Date.now() - waitStart > 15000 || child.exitCode !== null) {
-          child.kill("SIGKILL");
-          throw new Error(`The child did not reach ${hangAt}. Logs: ${logs}`);
-        }
-        await new Promise((r) => setTimeout(r, 25));
-      }
-      child.kill("SIGKILL");
-      await exited;
-
-      const saved = JSON.parse(fs.readFileSync(path.join(dir, "state", "night_current.json"), "utf8"));
-      const ledger = path.join(dir, "runs", "2026-12-20", `night-${saved.id}.jsonl`);
+      const { saved, ledger } = await killNightAt(hangAt);
       const lastBeforeKill = recordsOf(ledger).at(-1)?.ts;
       const result = await startNight(dir, newWorld(), { clock: new FakeClock(START + 45 * MINUTE) });
 
@@ -126,6 +137,82 @@ describe("night", () => {
     },
     30000
   );
+
+  it.each(["pending", "armed"])(
+    "finishes a Guard killed once it was %s, arming at most once and repeating nothing else",
+    async (step) => {
+      const { saved } = await killNightAt(`guard-${step}`);
+      expect(count("status brownout/guard pending")).toBe(1);
+      expect(count("status brownout/guard success")).toBe(0);
+
+      const world = newWorld();
+      const clock = new FakeClock(START + 45 * MINUTE);
+      const result = await startNight(dir, world, { clock, stages: guardedStages(world, dir) });
+
+      expect(result.nightId).toBe(saved.id);
+      expect(events(result.ledgerFile, "stage.failed")).toEqual([]);
+      expect(events(result.ledgerFile, "guard.resumed").map((r) => r.data)).toEqual([
+        { repo: REPO, fixSha: FIX_SHA, startedAt: expect.any(String) }
+      ]);
+      expect(effects(dir).filter((e) => e.startsWith("status brownout/guard")).at(-1)).toBe("status brownout/guard success");
+      expect(count("enableAutoMerge")).toBe(1);
+      expect(count("paid migration")).toBe(1);
+      expect(count("opened pull request")).toBe(1);
+      expect(count("migrate")).toBe(1);
+      expect(count("verify")).toBe(1);
+      expect(count("guard")).toBe(2);
+      const armed = recordsOf(result.ledgerFile).filter((r) => r.step === "guard.armed");
+      expect(armed).toHaveLength(1);
+      expect(armed[0].data.alreadyArmed).toBe(step === "armed" ? true : undefined);
+      expect(boundaries(result.ledgerFile)).toEqual(ALL_BOUNDARIES);
+      expect(await reportText(result.nightId)).toContain(`Guard resumed for ${REPO} at ${FIX_SHA.slice(0, 7)}`);
+      const runKey = `verify-v1-KaustubhUp025-keep-a-changelog-${FIX_SHA}-ubuntu-24.04--ubuntu-26.04`;
+      fs.rmSync(path.join(".brownout-state", runKey), { recursive: true, force: true });
+    },
+    30000
+  );
+
+  it("records one handoff per stage boundary, with the keys of the result and none of its values", async () => {
+    const result = await startNight(dir, newWorld());
+
+    const handoffs = handoffsOf(result.ledgerFile);
+    expect(boundaries(result.ledgerFile)).toEqual(ALL_BOUNDARIES);
+    expect(handoffs.map((h) => h.payloadKeys)).toEqual([
+      ["jobs"],
+      ["from", "jobs", "to"],
+      ["diagnoses"],
+      ["outcome", "prNumber", "prUrl"],
+      ["fixSha", "from", "gate", "jobs", "to"]
+    ]);
+    const base = "a".repeat(40);
+    const fix = "b".repeat(40);
+    expect(handoffs.map((h) => h.sha)).toEqual([base, base, base, fix, fix]);
+    expect(handoffs[0]).toMatchObject({ nightId: result.nightId, cycle: 1, repo: REPO, runKey: null, checkpointId: null });
+    for (const value of ["playwright", "axe", "pull/7", "environment-regression"]) {
+      expect(JSON.stringify(handoffs)).not.toContain(value);
+    }
+    expect(await reportText(result.nightId)).toContain(`${REPO}: scout → (no checkpoint) canary → (no checkpoint) diagnose`);
+  });
+
+  it("marks the handoff of a reused result, and records none for an unusable stage", async () => {
+    const stages = scriptedStages(newWorld(), dir);
+    const omega = { runKey: "key", workflowRunId: "run-1", checkpointId: "workflow_checkpoint_1a2b3c4d-0000" };
+    const run: NightStages["run"] = {
+      ...stages.run,
+      scout: async (context) => ({ ...(await stages.run.scout(context)), omega }),
+      canary: async (context) => ({ ...(await stages.run.canary(context)), omega, producedAt: "2026-12-18T00:00:00Z" }),
+      diagnose: async (context) => ({ ...(await stages.run.diagnose(context)), usable: false })
+    };
+
+    const result = await startNight(dir, newWorld(), { stages: { ...stages, run } });
+
+    const handoffs = handoffsOf(result.ledgerFile);
+    expect(boundaries(result.ledgerFile)).toEqual(["scout>canary", "canary>diagnose"]);
+    expect(handoffs[0]).toMatchObject(omega);
+    expect(handoffs[0]).not.toHaveProperty("reused");
+    expect(handoffs[1]).toMatchObject({ ...omega, reused: true });
+    expect(await reportText(result.nightId)).toContain("scout → (1a2b3c4d) canary → (reused) diagnose");
+  });
 
   it("stops paid stages once the recorded cost reaches the budget", async () => {
     const world = { ...newWorld(), modelCostUsd: 0.5 };
@@ -170,6 +257,8 @@ describe("night", () => {
     expect(stagesRun()).toEqual(["scout", "canary", "diagnose", "migrate", "verify", "verify", "guard"]);
     expect(events(result.ledgerFile, "stage.failed")[0].data).toMatchObject({ stage: "verify", reason: "SONAR_TOKEN is not set." });
     expect(await reportText(result.nightId)).toContain("SONAR\\_TOKEN is not set.");
+    // The retried stage is not handed its input a second time.
+    expect(boundaries(result.ledgerFile)).toEqual(ALL_BOUNDARIES);
   });
 
   it("attempts a failed migration only once per base SHA", async () => {

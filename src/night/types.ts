@@ -13,6 +13,10 @@ export interface StageOutput {
   /** When the result was made; older than the night means it was reused. */
   producedAt?: string;
   needsHuman?: boolean;
+  /** Where the stage's Omega workflow is; absent for the Guard, which is not one. */
+  omega?: { runKey: string; workflowRunId: string | null; checkpointId: string | null };
+  /** Set by the night: the commit this result was last handed to the next stage for. */
+  handedOffSha?: string;
 }
 
 export interface StageContext {

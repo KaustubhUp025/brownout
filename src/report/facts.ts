@@ -53,6 +53,8 @@ export interface ReportFacts {
   /** One line per fix that was remediated after a red SonarQube gate. */
   remediations: string[];
   stageFailures: number;
+  /** One chain of Omega handoffs per repo, then one line per resumed Guard. */
+  handoffs: string[];
   needsHuman: boolean;
   budgetReached: boolean;
   cost: NightCost;
@@ -217,6 +219,40 @@ function remediationLines(records: NightRecord[]): string[] {
     );
 }
 
+/** Checkpoint ids read `workflow_checkpoint_<uuid>`, so the first 8 characters are those of the uuid. */
+function handoffLabel({ reused, checkpointId }: Record<string, any>): string {
+  if (reused) return "reused";
+  return checkpointId ? String(checkpointId).replace(/^workflow_checkpoint_/, "").slice(0, 8) : "no checkpoint";
+}
+
+/** The latest handoffs per repo, by the stage they come from. A stage that starts again drops its own and later ones. */
+function latestHandoffs(records: NightRecord[]) {
+  const repos = new Map<string, Map<StageName, Record<string, any>>>();
+  for (const { step, event, data } of records) {
+    if (step !== "night") continue;
+    if (event === "stage.started") {
+      for (const later of STAGES.slice(STAGES.indexOf(data.stage))) repos.get(data.repo)?.delete(later);
+    } else if (event === "omega.handoff") {
+      const arrows = repos.get(data.repo) ?? new Map<StageName, Record<string, any>>();
+      repos.set(data.repo, arrows.set(data.from, data));
+    }
+  }
+  return repos;
+}
+
+function handoffLines(records: NightRecord[]): string[] {
+  const chains = Array.from(latestHandoffs(records), ([repo, arrows]) => {
+    const steps = STAGES.flatMap((stage) => arrows.get(stage) ?? []);
+    if (steps.length === 0) return [];
+    const chain = steps.map((d) => `→ (${handoffLabel(d)}) ${d.to}`).join(" ");
+    return [`${repo}: ${steps[0].from} ${chain}`];
+  }).flat();
+  const resumed = records
+    .filter((r) => r.step === "night" && r.event === "guard.resumed")
+    .map(({ data: d }) => `Guard resumed for ${d.repo} at ${String(d.fixSha).slice(0, 7)}; first started at ${d.startedAt}`);
+  return [...chains, ...resumed];
+}
+
 function cycles(records: NightRecord[], outcome: string): number {
   return records.filter((r) => r.event === "cycle.finished" && r.data.outcome === outcome).length;
 }
@@ -246,6 +282,7 @@ export function collectFacts(nightId: string, contents: LedgerContents, ledgerDi
     failedCycles: cycles(records, "failed"),
     results,
     remediations: remediationLines(records),
+    handoffs: handoffLines(records),
     wrong: [...new Set([...wrong, ...guardBlocks, ...unended])],
     stageFailures: night("stage.failed").length,
     needsHuman: night("migrate.not_repeated").length > 0 || night("stage.completed").some((r) => r.data.needsHuman),

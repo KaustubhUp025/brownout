@@ -26,6 +26,15 @@ export function assertRunSucceeded(
   throw new Error(`${label} workflow ${result.status}: ${reason}`);
 }
 
+/** What the ledger keeps of an Omega event. A checkpoint is named by id and phase; its state is never logged. */
+function ledgerData(event: OmegaEvent): Record<string, unknown> {
+  const { superstep, nodeId, workflowRunId } = event;
+  const data = { superstep, nodeId, workflowRunId };
+  if (event.kind !== "workflow.checkpointed") return data;
+  const checkpoint = (event.checkpoint ?? {}) as { id?: unknown; phase?: unknown; superstep?: unknown };
+  return { ...data, superstep: superstep ?? checkpoint.superstep, checkpointId: checkpoint.id, phase: checkpoint.phase };
+}
+
 export function createWorkflowRunner(options: CreateWorkflowRunnerOptions): AgentWorkflowRunner {
   const { toolsList, store, runKey, ledger } = options;
   const toolRegistry = new ToolRegistry();
@@ -37,7 +46,7 @@ export function createWorkflowRunner(options: CreateWorkflowRunnerOptions): Agen
   const saver = omegaCheckpointSaver(store, runKey);
   const onEvent = (event: OmegaEvent) => {
     if (event?.kind) {
-      ledger.append("omega", event.kind, { superstep: event.superstep, nodeId: event.nodeId });
+      ledger.append("omega", event.kind, ledgerData(event));
     }
     saver(event);
   };

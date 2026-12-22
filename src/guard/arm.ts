@@ -30,6 +30,8 @@ export interface ArmOutcome {
   reason?: string;
   /** How many times the PR was read to confirm that auto-merge is on. */
   reads?: number;
+  /** True when auto-merge was on already, from a Guard run that was stopped, so it was not enabled again. */
+  alreadyArmed?: boolean;
 }
 
 /** The fix the Guard acts on, and where it records what it did. */
@@ -96,6 +98,7 @@ async function confirmArmed(gh: GitHubClient, record: GuardRecord, sleep: Sleep)
 /**
  * Arms auto-merge (squash) only for a pass, on a PR whose base is a `ready/` branch and whose head is still the
  * verified fix. A draft is marked ready first. Never arms for review or block, never for the default branch.
+ * A PR with auto-merge on already is not armed again, only confirmed.
  * A refused arming call is an outcome; a PR that cannot be read is thrown.
  */
 export async function armIfPassed(gh: GitHubClient, record: GuardRecord, sleep: Sleep = timerSleep): Promise<ArmOutcome> {
@@ -103,6 +106,7 @@ export async function armIfPassed(gh: GitHubClient, record: GuardRecord, sleep: 
   const pr = await gh.getPullRequest(record.repo, record.prNumber);
   const blocker = armingBlocker(pr, record.fixSha);
   if (blocker) return { armed: false, reason: blocker };
+  if (pr.autoMerge) return { ...(await confirmArmed(gh, record, sleep)), alreadyArmed: true };
   try {
     if (pr.draft) await gh.markReadyForReview(record.repo, record.prNumber);
     await gh.enableAutoMerge(record.repo, record.prNumber, record.fixSha);
