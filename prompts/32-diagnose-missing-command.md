@@ -1,6 +1,7 @@
 # Step 32: diagnose a command the new image no longer has, and never blame a warning for it
 
-Two real canaries on 2026-12-22 failed because ubuntu-26.04 no longer has a global `tsc`. Both diagnoses are wrong:
+Three real canaries on 2026-12-22 were diagnosed wrongly. The first two failed because ubuntu-26.04 no longer has a
+global `tsc`:
 
 - `KaustubhUp025/dba-master` (`runs/2026-12-22/diagnosis-KaustubhUp025-dba-master-4b95aab.json`): the log says
   `sh: 1: tsc: not found` and exit code 127. The Diagnoser blamed `node` (manifest, 0.75), because the unrelated line
@@ -8,6 +9,8 @@ Two real canaries on 2026-12-22 failed because ubuntu-26.04 no longer has a glob
   with a budget would pay for a wrong fix.
 - `KaustubhUp025/kiwi-js` (`runs/2026-12-22/diagnosis-KaustubhUp025-kiwi-js-b1ec601.json`): the log says
   `/home/runner/work/_temp/<id>.sh: line 1: tsc: command not found`. The result is `unknown`.
+- `KaustubhUp025/EX-Installer` (`runs/2026-12-22/diagnosis-KaustubhUp025-EX-Installer-d72aa13.json`): `pip3 install -r
+  requirements.txt` failed on Python 3.14 and was also blamed on `node`, from the same Node.js 20 warning.
 
 Causes, in `src/diagnoser/signatures.ts` and `src/diagnoser/matchManifest.ts`: the pattern knows only
 `X: command not found`, not the `sh` form `sh: 1: X: not found`; the manifest names the package (`typescript`), not
@@ -39,7 +42,8 @@ the command (`tsc`); and the manifest matcher reads annotation lines as evidence
 
 Tests, in `test/diagnoser.test.ts`, with the real log lines quoted above: dba-master gives `typescript`,
 `removed-tool`, `needsHuman`, and never `node`; kiwi-js gives `typescript` with a `run-step` fix surface, and the
-migrator refuses it without an agent run; the Playwright signature still wins on its own log; the probe example is not
+migrator refuses it without an agent run; EX-Installer's log is never blamed on `node` (naming the Python cause is
+spec 34; until then `unknown` is the right answer); the Playwright signature still wins on its own log; the probe example is not
 a match; `npm cache is not found` is not a match; a log with only the Node.js 20 warning and an unrelated failure is
 not blamed on Node; a command that is not in the manifest's removed items is not a removed tool; and no model is called
 for either real log.
