@@ -254,6 +254,27 @@ describe("night with the real stages", () => {
     expect(fixPrs()).toHaveLength(1);
   }, 60000);
 
+  it("clones again in the next cycle after a clone that failed, with one agent run", async () => {
+    // The remote is gone until the night waits for its next cycle, as when the connection is lost.
+    const away = `${bare}.away`;
+    fs.renameSync(bare, away);
+    const clock = new FakeClock(Date.now());
+    const sleep = clock.sleep.bind(clock);
+    clock.sleep = async (ms) => {
+      if (fs.existsSync(away)) fs.renameSync(away, bare);
+      await sleep(ms);
+    };
+
+    const result = await night({ clock, hours: 2 });
+
+    expect(events(result.ledgerFile, "stage.failed")).toHaveLength(1);
+    expect(events(result.ledgerFile, "migrate.not_started")).toHaveLength(1);
+    expect(events(result.ledgerFile, "stages.skipped")).toEqual([]);
+    expect(completed(result.ledgerFile)).toEqual(STAGE_NAMES);
+    expect(agentRuns(result.ledgerFile)).toBe(1);
+    expect(fixPrs()).toHaveLength(1);
+  }, 60000);
+
   it("opens the fix pull request against the target's base branch, not always main", async () => {
     await gh.createRef(REPO, "release", baseSha);
     await gh.createRef(REPO, "main", "c".repeat(40));

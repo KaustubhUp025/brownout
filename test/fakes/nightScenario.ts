@@ -51,6 +51,8 @@ export interface World {
   agentFinished?: boolean;
   /** Cost of the model call made by the diagnose stage, when it makes one. */
   modelCostUsd?: number;
+  /** The next migrate calls that fail before their agent starts, as a failed clone does. */
+  failsToStart?: number;
   /** Stages that throw. */
   failing: Partial<Record<StageName | "recheck", string>>;
   /** Called while a stage runs, after its effects; `agent` while the agent run has started and not finished. */
@@ -164,6 +166,10 @@ function scriptedRecheck(world: World, dir: string) {
 export function scriptedStages(world: World, dir: string): NightStages {
   const stage = (name: StageName) => async (context: StageContext): Promise<StageOutput> => {
     note(dir, name);
+    if (name === "migrate" && world.failsToStart) {
+      world.failsToStart--;
+      throw new Error("git clone failed: error connecting to github.com");
+    }
     if (name === "migrate" && !world.agentFinished) await runAgent(world, context, dir);
     if (name === "diagnose") callModel(world, context, dir);
     await world.during?.(name);

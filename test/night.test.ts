@@ -332,6 +332,42 @@ describe("night", () => {
     expect(events(result.ledgerFile, "cycle.unchanged").length).toBeGreaterThan(0);
   });
 
+  it("runs a migration again that failed before its agent started, and records why", async () => {
+    const world = newWorld();
+    world.failsToStart = 1;
+
+    const result = await startNight(dir, world);
+
+    expect(stagesRun()).toEqual(["scout", "canary", "diagnose", "migrate", "migrate", "verify", "guard"]);
+    expect(count("paid migration")).toBe(1);
+    expect(events(result.ledgerFile, "migrate.not_started")).toHaveLength(1);
+    expect(events(result.ledgerFile, "migrate.not_started")[0].data).toMatchObject({ repo: REPO, reason: expect.stringContaining("error connecting to") });
+    expect(events(result.ledgerFile, "stages.skipped")).toEqual([]);
+  });
+
+  it("gives back the attempt of a migration that did not start at most 3 times, then the attempt counts", async () => {
+    const world = newWorld();
+    world.failsToStart = 10;
+
+    const result = await startNight(dir, world, { hours: 12 });
+
+    expect(count("migrate")).toBe(4);
+    expect(events(result.ledgerFile, "migrate.not_started")).toHaveLength(3);
+    expect(count("paid migration")).toBe(0);
+    expect(events(result.ledgerFile, "stages.skipped")[0].data.reason).toContain("already attempted");
+  });
+
+  it("never starts a migration again that failed after its agent started", async () => {
+    const world = newWorld();
+    world.failing.migrate = "push_branch failed";
+
+    const result = await startNight(dir, world, { hours: 12 });
+
+    expect(count("migrate")).toBe(1);
+    expect(count("paid migration")).toBe(1);
+    expect(events(result.ledgerFile, "migrate.not_started")).toEqual([]);
+  });
+
   it("finishes a migration whose agent finished but whose push failed, also over budget, without the agent", async () => {
     const world = { ...newWorld(), costMicros: 2_000_000 };
     world.failing.migrate = "push_branch failed";

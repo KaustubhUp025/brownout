@@ -6,9 +6,10 @@ import { describe, expect, it } from "vitest";
 import { extractLogExcerpt } from "../src/canary/canary.js";
 import { runCanaryWorkflow } from "../src/crew/canaryWorkflow.js";
 import { matchSignatures } from "../src/diagnoser/signatures.js";
-import { GhCliClient, GhExec } from "../src/github/gh.js";
+import { GhCliClient, GhExec, isConnectionLost } from "../src/github/gh.js";
 import { CheckpointStore } from "../src/store/checkpointStore.js";
 import { Ledger } from "../src/store/ledger.js";
+import { CommandTimeoutError } from "../src/util/exec.js";
 import { FakeGitHubClient } from "./fakes/FakeGitHubClient.js";
 
 const REPO = "KaustubhUp025/keep-a-changelog";
@@ -118,6 +119,107 @@ describe("GhCliClient job logs with terminal sequences", () => {
 
     expect(excerpt).toBe("Error: Playwright does not support chromium on ubuntu26.04-x64");
     expect(matchSignatures(excerpt)?.signatureId).toBe("playwright-unsupported-os");
+  });
+});
+
+describe("GhCliClient lost connection", () => {
+  /** gh's own text for a failed name lookup. */
+  const LOST = "error connecting to api.github.com\ncheck your internet connection or https://githubstatus.com";
+  const PR = { number: 7, html_url: "u", state: "open", draft: false, head: { sha: "a" }, base: { sha: "b", ref: "main" }, node_id: "N7" };
+
+  /** Every distinct request fails `lostTimes` times with `stderr`, then is answered. `sent` lists the answered ones. */
+  function flaky(lostTimes: number, stderr = LOST, failure: Error = new Error("Command failed: gh api")) {
+    const tries = new Map<string, number>();
+    const sent: string[] = [];
+    const waits: number[] = [];
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "brownout-gh-"));
+    const ledger = new Ledger({ runId: "gh", runsDir: dir });
+    const exec: GhExec = async (_bin, args, input) => {
+      const key = `${args[1]} ${input ?? ""}`;
+      const n = (tries.get(key) ?? 0) + 1;
+      tries.set(key, n);
+      if (n <= lostTimes) throw Object.assign(failure, { stderr, stdout: "" });
+      sent.push(key);
+      if (args[1].endsWith(`/repos/${REPO}`)) return reply({ default_branch: "main" });
+      return reply(args[1].includes("/pulls/") ? PR : {});
+    };
+    const client = new GhCliClient(ledger, exec, async (ms) => void waits.push(ms));
+    const events = () => ledger.read().map((r) => `${r.step}/${r.event}`);
+    return { client, sent, waits, events, ledger, cleanup: () => fs.rmSync(dir, { recursive: true, force: true }) };
+  }
+
+  it("waits 5 and 10 seconds and sends a read once after two lost connections", async () => {
+    const gh = flaky(2);
+    await expect(gh.client.getDefaultBranch(REPO)).resolves.toBeDefined();
+    expect(gh.sent).toHaveLength(1);
+    expect(gh.waits).toEqual([5_000, 10_000]);
+    expect(gh.events()).toEqual(["gh_client/connection_lost", "gh_client/connection_back"]);
+    expect(gh.ledger.read()[1].data).toEqual({ waitedSeconds: 15 });
+    gh.cleanup();
+  });
+
+  it("waits 5 and 10 seconds and sends a write once after two lost connections", async () => {
+    const gh = flaky(2);
+    await gh.client.createIssueComment(REPO, 1, "hi");
+    expect(gh.sent).toHaveLength(1);
+    expect(gh.waits).toEqual([5_000, 10_000]);
+    expect(gh.events()).toEqual(["gh_client/connection_lost", "gh_client/connection_back"]);
+    gh.cleanup();
+  });
+
+  it("takes effect once for enableAutoMerge and createCommitStatus after a lost connection", async () => {
+    const gh = flaky(2);
+    await gh.client.enableAutoMerge(REPO, 7, "a".repeat(40));
+    await gh.client.createCommitStatus(REPO, "a".repeat(40), { state: "success", context: "brownout/guard", description: "d", targetUrl: "u" });
+    const writes = gh.sent.filter((key) => key.includes("{"));
+    expect(writes.filter((key) => key.includes("enablePullRequestAutoMerge"))).toHaveLength(1);
+    expect(writes.filter((key) => key.includes("brownout/guard"))).toHaveLength(1);
+    expect(writes).toHaveLength(2);
+    gh.cleanup();
+  });
+
+  it("throws the original error after 5 minutes without a connection", async () => {
+    const original = new Error("Command failed: gh api");
+    const gh = flaky(Infinity, LOST, original);
+    await expect(gh.client.getDefaultBranch(REPO)).rejects.toBe(original);
+    expect(gh.waits.slice(0, 4)).toEqual([5_000, 10_000, 20_000, 30_000]);
+    expect(gh.waits.slice(3).every((ms) => ms <= 30_000)).toBe(true);
+    expect(gh.waits.reduce((a, b) => a + b, 0)).toBe(5 * 60_000);
+    expect(gh.sent).toEqual([]);
+    expect(gh.events()).toEqual(["gh_client/connection_lost"]);
+    gh.cleanup();
+  });
+
+  it.each([
+    ["ECONNRESET", "read tcp 1.2.3.4:443: ECONNRESET", 3, [500, 1000]],
+    ["HTTP 502", "gh: Server Error (HTTP 502)", 3, [500, 1000]],
+    ["a response body that mentions it", '{"message":"error connecting to the database"}\ngh: Forbidden (HTTP 403)', 1, []],
+    ["another error that mentions it", "gh: Forbidden (HTTP 403): error connecting to github.com", 1, []]
+  ])("treats a POST that ends with %s as before", async (_name, stderr, tries, waits) => {
+    const gh = flaky(Infinity, stderr);
+    await expect(gh.client.createIssueComment(REPO, 1, "hi")).rejects.toThrow("Command failed");
+    expect(gh.waits).toEqual(waits);
+    expect(gh.events()).toEqual([]);
+    const again = flaky(tries - 1, stderr);
+    await again.client.createIssueComment(REPO, 1, "hi");
+    expect(again.sent).toHaveLength(1);
+    gh.cleanup();
+    again.cleanup();
+  });
+
+  it("does not repeat a POST that timed out, and does not take a timeout for a lost connection", async () => {
+    const timeout = new CommandTimeoutError("gh", 120_000);
+    const gh = flaky(Infinity, LOST, timeout);
+    await expect(gh.client.createIssueComment(REPO, 1, "hi")).rejects.toBe(timeout);
+    expect(gh.waits).toEqual([]);
+    gh.cleanup();
+  });
+
+  it("recognises only a line that starts with the words", () => {
+    expect(isConnectionLost(LOST)).toBe(true);
+    expect(isConnectionLost(`Command failed: gh api\n${LOST}`)).toBe(true);
+    expect(isConnectionLost("gh: error connecting to api.github.com")).toBe(false);
+    expect(isConnectionLost('{"message":"error connecting to x"}')).toBe(false);
   });
 });
 

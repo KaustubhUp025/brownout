@@ -34,6 +34,8 @@ import {
 export const STATE_KEY = "night:current";
 const HEARTBEAT_MS = 4 * 60_000;
 const MAX_WAIT_MS = 2 * 60 * 60_000;
+/** How often a target gets back an attempt of a migration that failed before its agent started, per night. */
+const MAX_NOT_STARTED = 3;
 
 export interface NightSettings {
   from: string;
@@ -404,8 +406,7 @@ class Night {
     const { repo, baseSha } = context;
     const inFlight = this.state.inFlight;
     if (inFlight?.stage === "migrate" && inFlight.repo === repo && inFlight.baseSha === baseSha) {
-      const runId = `migrator:${repo}:${baseSha.slice(0, 7)}`;
-      if (this.journal.read().records.some((r) => r.step === "tirion.started" && r.runId === runId)) {
+      if (this.agentStarted(repo, baseSha)) {
         const reason = "The process stopped while the agent was running. It is not run again, so it is not paid twice.";
         this.journal.append("migrate.not_repeated", { repo, baseSha, reason });
         this.state.inFlight = undefined;
@@ -415,6 +416,43 @@ class Night {
       return "A migration was already attempted for this base SHA in this night.";
     }
     return this.withinBudget(repo, "migrate") ? undefined : "The night's budget was reached.";
+  }
+
+  /** True when this night's ledger has a `tirion.started` for the migration of this base SHA: its agent was paid for. */
+  private agentStarted(repo: string, baseSha: string): boolean {
+    const runId = `migrator:${repo}:${baseSha.slice(0, 7)}`;
+    return this.journal.read().records.some((r) => r.step === "tirion.started" && r.runId === runId);
+  }
+
+  /** How many agents were started in this night, or undefined when the ledger cannot be read to the end. */
+  private startedAgents(): number | undefined {
+    try {
+      const { records, invalidLines } = this.journal.read();
+      if (invalidLines.length > 0) return undefined;
+      return records.filter((r) => r.step === "tirion.started").length;
+    } catch {
+      return undefined;
+    }
+  }
+
+  /**
+   * A migration that failed before its agent started cost nothing, so its attempt is given back: a lost connection
+   * during the clone must not block the migration for the night. At most 3 times per target; whenever an agent
+   * started, or the ledger cannot be read, the attempt counts.
+   */
+  private giveBackAttempt(saved: TargetState, repo: string, baseSha: string, startedBefore: number | undefined, reason: string): void {
+    const given = saved.notStarted ?? 0;
+    if (startedBefore === undefined || given >= MAX_NOT_STARTED) return;
+    let started: boolean;
+    try {
+      started = this.agentStarted(repo, baseSha) || this.startedAgents() !== startedBefore;
+    } catch {
+      return;
+    }
+    if (started) return;
+    saved.attempts = saved.attempts.filter((sha) => sha !== baseSha);
+    saved.notStarted = given + 1;
+    this.journal.append("migrate.not_started", { repo, baseSha, reason, times: given + 1 });
   }
 
   private async chain(target: TargetConfig, saved: TargetState, work: TargetWork): Promise<CycleOutcome> {
@@ -509,7 +547,10 @@ class Night {
     const { repo, baseSha, cycle } = context;
     this.state.stage = `${stage} ${repo}`;
     this.state.inFlight = { repo, stage, baseSha };
-    if (stage === "migrate" && !saved.attempts.includes(baseSha)) saved.attempts.push(baseSha);
+    // Only an attempt that this call adds can be given back.
+    const addsAttempt = stage === "migrate" && !saved.attempts.includes(baseSha);
+    const startedBefore = addsAttempt ? this.startedAgents() : undefined;
+    if (addsAttempt) saved.attempts.push(baseSha);
     this.save();
     const fixSha = stage === "guard" ? fixHead : undefined;
     if (stage === "guard") this.noteResumedGuard(repo, fixHead);
@@ -530,6 +571,7 @@ class Night {
     } catch (err: unknown) {
       if (err instanceof Interrupted) throw err;
       this.fail(repo, stage, err);
+      if (addsAttempt) this.giveBackAttempt(saved, repo, baseSha, startedBefore, safeText(err instanceof Error ? err.message : err));
       this.state.inFlight = undefined;
       this.save();
       return undefined;

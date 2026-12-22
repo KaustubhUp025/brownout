@@ -16,6 +16,7 @@ import { runReadySetup } from "./crew/readySetup.js";
 import { runRemediation } from "./crew/remediate.js";
 import { resumeScoutWorkflow, runScoutWorkflow, writeScoutResult } from "./crew/scoutWorkflow.js";
 import { GhCliClient } from "./github/gh.js";
+import { Ledger } from "./store/ledger.js";
 import { ScoredJob } from "./scout/scoreRisk.js";
 import { CheckpointStore } from "./store/checkpointStore.js";
 import { runNightCommand, runReportCommand } from "./night/commands.js";
@@ -241,7 +242,8 @@ export async function main() {
   const stateDir = resolveInside(process.cwd(), rawStateDir);
   const runsDir = resolveInside(process.cwd(), rawRunsDir);
   const store = new CheckpointStore({ stateDir });
-  const gh = new GhCliClient();
+  // A night records a lost connection in its own ledger: its stages run inside the night's ledger file.
+  const gh = new GhCliClient(command === "night" ? new Ledger({ runId: "gh_client", runsDir }) : undefined);
 
   if (command === "scout") {
     const repo = options.repo;

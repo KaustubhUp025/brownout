@@ -25,6 +25,23 @@ function isRead(args: string[]): boolean {
   return !args.includes("--input");
 }
 
+/**
+ * gh prints `error connecting to <host>` only when the name lookup failed, so the request was never sent.
+ * Only a line that starts with it counts; a response body or another error that mentions it does not.
+ */
+export function isConnectionLost(message: string): boolean {
+  return /^error connecting to /m.test(message);
+}
+
+/** Waits before each new try while the connection is lost: 5, 10, 20, then every 30 seconds. */
+const CONNECTION_WAITS_MS = [5_000, 10_000, 20_000, 30_000];
+/** The most time one request waits for the connection, in total. */
+const CONNECTION_LIMIT_MS = 5 * 60_000;
+
+export type GhWait = (ms: number) => Promise<void>;
+
+const realWait: GhWait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 function isRetryable(err: unknown, message: string, args: string[]): boolean {
   if (err instanceof CommandTimeoutError) return isRead(args);
   // 5xx or transient errors
@@ -246,32 +263,61 @@ function encodeRepoPath(filePath: string): string {
 export class GhCliClient implements GitHubClient {
   private ledger?: Ledger;
   private exec: GhExec;
+  private wait: GhWait;
 
-  constructor(ledger?: Ledger, exec: GhExec = execGh) {
+  constructor(ledger?: Ledger, exec: GhExec = execGh, wait: GhWait = realWait) {
     this.ledger = ledger;
     this.exec = exec;
+    this.wait = wait;
   }
 
-  /** Runs gh with retries on transient errors. A real 404 becomes `HTTP 404: <url>`; every other error is rethrown. */
+  /**
+   * Runs gh with retries on transient errors. A real 404 becomes `HTTP 404: <url>`; every other error is rethrown.
+   * A lost connection (the request was never sent, so reads and writes alike) is waited out for at most 5 minutes,
+   * apart from the three tries for other errors.
+   */
   private async run(url: string, args: string[], inputStr?: string): Promise<string> {
     const maxRetries = 3;
+    let attempt = 0;
+    let lostTries = 0;
+    let waitedMs = 0;
+    let lost = false;
+    const back = () => {
+      if (!lost) return;
+      lost = false;
+      this.ledger?.append("gh_client", "connection_back", { waitedSeconds: Math.round(waitedMs / 1000) });
+    };
 
-    for (let attempt = 1; ; attempt++) {
+    for (;;) {
       try {
         const { stdout } = await this.exec(ghBinary(), args, inputStr);
+        back();
         return stdout;
       } catch (err: unknown) {
         const errObj = err as { stderr?: string; message?: string };
         const errMsg = (errObj.stderr ?? "") + (errObj.message ?? "");
 
+        if (!(err instanceof CommandTimeoutError) && isConnectionLost(errMsg)) {
+          const ms = Math.min(CONNECTION_WAITS_MS[Math.min(lostTries, CONNECTION_WAITS_MS.length - 1)], CONNECTION_LIMIT_MS - waitedMs);
+          if (ms <= 0) throw err;
+          if (!lost && lostTries === 0) this.ledger?.append("gh_client", "connection_lost", {});
+          lost = true;
+          lostTries++;
+          await this.wait(ms);
+          waitedMs += ms;
+          continue;
+        }
+        back();
+
         if (/HTTP 404/i.test(errMsg)) {
           throw new Error(`HTTP 404: ${url}`);
         }
 
+        attempt++;
         if (!isRetryable(err, errMsg, args) || attempt >= maxRetries) {
           throw err;
         }
-        await new Promise((resolve) => setTimeout(resolve, attempt * 500));
+        await this.wait(attempt * 500);
       }
     }
   }

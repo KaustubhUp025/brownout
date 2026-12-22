@@ -106,6 +106,8 @@ export interface TargetState {
   last?: Snapshot;
   /** Base SHAs a migration was started for in this night. */
   attempts: string[];
+  /** How often an attempt was given back in this night because the migration failed before its agent started. */
+  notStarted?: number;
   /** Armed fix PRs by number, read until GitHub has merged or closed them. */
   watches?: Record<string, ProvenanceWatch>;
   /** The last slot each ref was re-checked in. */
