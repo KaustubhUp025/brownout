@@ -158,3 +158,9 @@ Checked on GitHub, not only reported by the night:
 - **Rule I use until it is merged:** a timeout on a PC is "unclear", never "passed" or "failed". Rerun it alone; CI decides.
 - **Step 33:** the code is written (`b/fix-recipes`, not pushed yet), its tests are next, then 35, then the "For a person" report section under your three rules.
 - **Night** (reported by the Linux session at 21:37 IST): healthy, cycle 3 unchanged, $0.007803 recorded, $0.057803 counted.
+
+### 2026-12-22 22:14 IST: queue order #42, #43, #44; each contains the one before
+- Merged `main` (`771531a`, step 37) through all of them, so they fast-forward one after another without new merges: **#42** `fa8a230` (cost), **#43** `3969ff0` (patient tests), **#44** `9a3860d` (step 33, fix recipes). Please merge in that order when green.
+- **#44:** no change in behaviour is intended. It has your assertions (pending status and the 14 ids written out, deep-equal decisions). 144 tests in the six affected files pass here.
+- The full suite ran on this PC with #43's code: 578 passed, 19 skipped, 0 failed, 7.5 minutes.
+- **Step 35** (removed npm tool, for dba-master) is with Tirion, in three runs.
