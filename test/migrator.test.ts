@@ -10,6 +10,7 @@ import { resumeMigratorWorkflow, runMigratorWorkflow } from "../src/crew/migrato
 import { FakeGitHubClient } from "./fakes/FakeGitHubClient.js";
 import { FakeLockfileRegenerator } from "./fakes/FakeLockfileRegenerator.js";
 import { LocalProcessSandboxRunner } from "./fakes/LocalProcessSandboxRunner.js";
+import { CHILD_TEST_TIMEOUT_MS, waitForChild } from "./helpers/waitForChild.js";
 import { checkBoundary } from "../src/boundary/index.js";
 import { renderTask } from "../src/migrator/taskTemplate.js";
 import { runTirionSubagent } from "../src/migrator/tirionRunner.js";
@@ -921,18 +922,12 @@ describe("Migrator Module Tests", () => {
     child1.stdout?.on("data", (d) => { child1Logs += d.toString(); });
     child1.stderr?.on("data", (d) => { child1Logs += d.toString(); });
 
-    const start1 = Date.now();
-    while (true) {
-      const effects = readEffects(testDir);
-      if (effects.some((e) => e.op === "migrator_agent_ran")) {
-        break;
-      }
-      if (Date.now() - start1 > 15000) {
-        child1.kill("SIGKILL");
-        throw new Error(`Timed out waiting for migrator child to reach run_tirion. Logs: ${child1Logs}`);
-      }
-      await new Promise((r) => setTimeout(r, 50));
-    }
+    await waitForChild(
+      child1,
+      () => readEffects(testDir).some((e) => e.op === "migrator_agent_ran"),
+      "run_tirion (migrator_agent_ran)",
+      () => child1Logs
+    );
 
     child1.kill("SIGKILL");
     await new Promise((r) => setTimeout(r, 200));
@@ -974,18 +969,12 @@ describe("Migrator Module Tests", () => {
     child2.stdout?.on("data", (d) => { child2Logs += d.toString(); });
     child2.stderr?.on("data", (d) => { child2Logs += d.toString(); });
 
-    const start2 = Date.now();
-    while (true) {
-      const effects = readEffects(testDir2);
-      if (effects.some((e) => e.op === "migrator_push_branch_started")) {
-        break;
-      }
-      if (Date.now() - start2 > 15000) {
-        child2.kill("SIGKILL");
-        throw new Error(`Timed out waiting for migrator child to reach push_branch. Logs: ${child2Logs}`);
-      }
-      await new Promise((r) => setTimeout(r, 50));
-    }
+    await waitForChild(
+      child2,
+      () => readEffects(testDir2).some((e) => e.op === "migrator_push_branch_started"),
+      "push_branch (migrator_push_branch_started)",
+      () => child2Logs
+    );
 
     child2.kill("SIGKILL");
     await new Promise((r) => setTimeout(r, 200));
@@ -1028,7 +1017,7 @@ describe("Migrator Module Tests", () => {
       delete process.env.BROWNOUT_TIRION_BIN;
       delete process.env.FAKE_TIRION_MODE;
     }
-  }, 30000);
+  }, CHILD_TEST_TIMEOUT_MS);
 
   it("deliberately failing tool step logs step ID and error message without swallowing it", async () => {
     const tmpDir = path.join(os.tmpdir(), `brownout-migrator-fail-${Date.now()}`);

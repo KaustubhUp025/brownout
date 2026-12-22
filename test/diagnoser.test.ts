@@ -18,6 +18,7 @@ import { FakeGitHubClient } from "./fakes/FakeGitHubClient.js";
 import { ImageShiftManifest } from "../src/scout/scoreRisk.js";
 import { CheckpointStore } from "../src/store/checkpointStore.js";
 import { Ledger } from "../src/store/ledger.js";
+import { CHILD_TEST_TIMEOUT_MS, waitForChild } from "./helpers/waitForChild.js";
 
 function readEffects(dir: string): Array<{ op: string; ts: number }> {
   const effectsFile = path.join(dir, "effects.jsonl");
@@ -701,18 +702,12 @@ describe("Diagnoser Module Tests", () => {
     child.stdout?.on("data", (d) => { childLogs += d.toString(); });
     child.stderr?.on("data", (d) => { childLogs += d.toString(); });
 
-    const start = Date.now();
-    while (true) {
-      const effects = readEffects(testDir);
-      if (effects.some((e) => e.op === "match_manifest_started")) {
-        break;
-      }
-      if (Date.now() - start > 15000) {
-        child.kill("SIGKILL");
-        throw new Error(`Timed out waiting for diagnoser child process to reach match_manifest. Logs: ${childLogs}`);
-      }
-      await new Promise((r) => setTimeout(r, 50));
-    }
+    await waitForChild(
+      child,
+      () => readEffects(testDir).some((e) => e.op === "match_manifest_started"),
+      "match_manifest_started",
+      () => childLogs
+    );
 
     child.kill("SIGKILL");
     await new Promise((r) => setTimeout(r, 200));
@@ -754,7 +749,7 @@ describe("Diagnoser Module Tests", () => {
     expect(diag.component).toBe("playwright");
 
     fs.rmSync(testDir, { recursive: true, force: true });
-  }, 20000);
+  }, CHILD_TEST_TIMEOUT_MS);
 
   it("normalizes OS component name (e.g. ubuntu) to tool from evidence and uses .llm.json extension", async () => {
     const testDir = path.join(os.tmpdir(), `brownout-test-norm-${Date.now()}`);

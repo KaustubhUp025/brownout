@@ -8,6 +8,7 @@ import { runVerifierWorkflow } from "../src/crew/verifierWorkflow.js";
 import { RECEIPT_MARKER, postReceipt, renderTable, runGuard } from "../src/guard/run.js";
 import { CheckpointStore } from "../src/store/checkpointStore.js";
 import { SonarCloudClient, waitForGate } from "../src/verifier/sonar.js";
+import { CHILD_TEST_TIMEOUT_MS, waitForChild } from "./helpers/waitForChild.js";
 import { FakeGitHubClient } from "./fakes/FakeGitHubClient.js";
 import { FAST_VERIFY, FIX_PR, FIX_SHA, fakeSonar, fixGitHub, scriptRuns, writeInputs } from "./fakes/verifierScenario.js";
 
@@ -144,14 +145,7 @@ describe("verifier", () => {
 
     const childDir = path.join(os.tmpdir(), `brownout-verify-${runId}`);
     const marker = path.join(childDir, "github.json");
-    const start = Date.now();
-    while (!fs.existsSync(marker)) {
-      if (Date.now() - start > 15000) {
-        child.kill("SIGKILL");
-        throw new Error(`Child never reached the await step. Logs: ${logs}`);
-      }
-      await new Promise((r) => setTimeout(r, 50));
-    }
+    await waitForChild(child, () => fs.existsSync(marker), "the await step", () => logs);
     child.kill("SIGKILL");
     await new Promise((r) => setTimeout(r, 200));
 
@@ -174,7 +168,7 @@ describe("verifier", () => {
     expect(created).toBe(0);
     expect(gh.prs.size).toBe(3);
     expect(result.jobs.new).toHaveLength(2);
-  }, 30000);
+  }, CHILD_TEST_TIMEOUT_MS);
 });
 
 describe("guard command", () => {
