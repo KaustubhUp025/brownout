@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Brownout CI runs your unchanged main on the next GitHub runner image overnight; Tirion writes the fix, and SonarQube Cloud plus a 14-check Guard must both pass.">
+<title>Brownout CI: test your CI against the next runner image</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700&family=Onest:wght@400;500&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath d='M4 14H44M4 32H13L17 40H25L29 32H44' fill='none' stroke='%23211f1c' stroke-width='5' stroke-linecap='square'/%3E%3C/svg%3E">
+<style>
+/* Hallmark · shape: Feature Stack · genre: modern-minimal · theme: Terrazzo (deal 3/3, seed brownout-overnight-tester-next-c5f7·04b153bc·2026-12-22·r0) · job: try · draw: 5b9735
+ * hero: Corridor · nav: masthead · footer: letter close · imagery: the product (real GitHub screenshots, real run data) · signature: the two-key interlock replaying PR #5 then PR #8 · terrazzo: off-white
+ * axes: light/geometric-sans/warm · posture: restrained · contrast: pass · fold: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V3 · weakest: V, the theme keeps still but the user asked for animated real material, so motion is mechanical (stepped, 120 to 240ms), paused off-screen and off under reduced motion */
+/* waive 58: the count includes real data rows (Guard checks, job steps, ledger lines) that are the material itself. waive 48: none. waive theme-motion: the user's own words ask for animated parts; the Floor and the user beat the theme. answered: pass and fail colours are CI states, not decoration */
+@import url("./tokens.css");
+@import url("./base.css");
+
+:root {
+  --color-slab: var(--color-ink); --color-slab-ink: oklch(93% 0.008 82); --color-slab-muted: oklch(72% 0.01 70);
+  --color-slab-rule: oklch(30% 0.006 60);
+  --color-pass-on-slab: oklch(80% 0.14 150); --color-fail-on-slab: oklch(74% 0.16 30); --color-rust-on-slab: oklch(74% 0.14 45);
+  --color-pass: var(--color-success); --color-fail: var(--color-error);
+  --ease-relay: cubic-bezier(0.2, 0, 0, 1);
+}
+
+.code, code, .mono { font-family: var(--font-outlier); font-weight: 500; font-variant-numeric: tabular-nums; }
+.btn { display: inline-flex; align-items: center; min-height: 48px; padding: 0 var(--space-lg); border-radius: 0; font-weight: 500; text-decoration: none; color: inherit; transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out); }
+.btn--primary { background: var(--color-ink); color: var(--color-paper); }
+.btn--primary:hover { background: var(--color-ink-2); }
+.btn:active { transform: translateY(1px); }
+a:active { color: var(--color-accent); }
+.btn--secondary { box-shadow: inset 0 0 0 var(--rule-bar) currentColor; }
+.btn--secondary:hover { background: var(--color-paper-2); }
+.btn:focus-visible, a:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; transition: none; }
+a.src { color: var(--color-muted); font-size: var(--text-xs); text-decoration: underline; text-decoration-color: var(--color-rule); }
+a.src:hover { color: var(--color-accent); text-decoration-color: var(--color-accent); }
+.card { background: var(--color-plate); border: var(--rule-bar) solid var(--color-ink); box-shadow: var(--shadow-card); }
+.muted { color: var(--color-muted); }
+
+/* nav */
+.mast { border-bottom: var(--rule-bar) solid var(--color-ink); }
+.mast .container { display: flex; align-items: center; justify-content: space-between; gap: var(--space-lg); min-height: 72px; flex-wrap: wrap; }
+.brand { display: inline-flex; align-items: center; gap: var(--space-sm); text-decoration: none; }
+.brand__name { font-family: var(--font-display); font-weight: 700; font-size: var(--text-xl); letter-spacing: var(--tracking-display); }
+.brand__name span { color: var(--color-accent); }
+.mast nav { display: flex; gap: var(--space-lg); font-size: var(--text-sm); }
+.mast nav a { text-decoration: none; padding-block: var(--space-xs); }
+.mast nav a:hover { text-decoration: underline; text-decoration-color: var(--color-accent); }
+
+/* hero */
+.hero { padding-block: var(--space-2xl) var(--section-gap-s); }
+.hero .container { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-2xl); align-items: start; }
+.hero__text { display: flex; flex-direction: column; gap: var(--space-lg); padding-top: var(--space-lg); }
+.hero h1 { font-size: clamp(2.5rem, 4vw + 0.75rem, 4.25rem); line-height: 1; max-width: 12ch; }
+.actions { display: flex; gap: var(--space-sm); flex-wrap: wrap; }
+.credit { font-size: var(--text-sm); color: var(--color-ink-2); max-width: 44ch; border-top: var(--rule-hair) solid var(--color-rule); padding-top: var(--space-md); }
+.credit b { font-weight: 500; color: var(--color-ink); }
+
+/* interlock card */
+.lock { display: grid; }
+.lock__pane { grid-area: 1 / 1; padding: var(--space-lg); display: flex; flex-direction: column; gap: var(--space-md); background: var(--color-plate); }
+.lock__head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-md); flex-wrap: wrap; border-bottom: var(--rule-bar) solid var(--color-ink); padding-bottom: var(--space-sm); }
+.lock__title { font-size: var(--text-lg); max-width: none; }
+.keys { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--space-md); }
+.key { border: var(--rule-hair) solid var(--color-rule); padding: var(--space-md); display: flex; flex-direction: column; gap: var(--space-xs); min-width: 0; }
+.key__name { font-size: var(--text-sm); color: var(--color-muted); }
+.key__who { font-weight: 500; }
+.ok { color: var(--color-pass); font-weight: 500; }
+.no { color: var(--color-fail); font-weight: 500; }
+.checks { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-md); font-size: var(--text-xs); }
+.checks li { display: flex; justify-content: space-between; gap: var(--space-xs); padding-block: var(--space-2xs); border-bottom: var(--rule-hair) solid var(--color-rule); min-width: 0; }
+.checks li span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.verdict { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); flex-wrap: wrap; padding: var(--space-sm) var(--space-md); font-weight: 500; }
+.verdict--block { background: var(--color-fail); color: var(--color-plate); }
+.verdict--open { background: var(--color-ink); color: var(--color-paper); }
+.verdict code { font-size: var(--text-sm); }
+.shot { border: var(--rule-hair) solid var(--color-rule); }
+
+/* sections */
+.sec { padding-block: var(--section-gap-s); border-top: var(--rule-bar) solid var(--color-ink); }
+.sec__head { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-2xl); align-items: end; margin-bottom: var(--space-xl); }
+.sec__head p { color: var(--color-ink-2); font-size: var(--text-lead); max-width: 46ch; }
+.split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap-columns); }
+.split--wide { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+
+/* slabs: real terminal and log output */
+.slab { background: var(--color-slab); color: var(--color-slab-ink); padding: var(--space-lg); font-family: var(--font-outlier); font-size: var(--text-sm); line-height: 1.7; min-width: 0; overflow: hidden; }
+.slab__top { display: flex; justify-content: space-between; gap: var(--space-md); color: var(--color-slab-muted); border-bottom: var(--rule-hair) solid var(--color-slab-rule); padding-bottom: var(--space-xs); margin-bottom: var(--space-sm); font-size: var(--text-xs); }
+.slab ol { list-style: none; margin: 0; padding: 0; }
+.slab li { display: flex; justify-content: space-between; gap: var(--space-md); }
+.slab .p { color: var(--color-pass-on-slab); } .slab .f { color: var(--color-fail-on-slab); } .slab .s { color: var(--color-slab-muted); } .slab .r { color: var(--color-rust-on-slab); }
+.err { margin-top: var(--space-sm); background: var(--color-rust-on-slab); color: var(--color-ink); padding: var(--space-xs) var(--space-sm); }
+.figcap { display: flex; justify-content: space-between; gap: var(--space-md); flex-wrap: wrap; font-size: var(--text-xs); color: var(--color-muted); margin-top: var(--space-sm); }
+
+/* omega rail */
+.rail { list-style: none; margin: 0 0 var(--space-xl); padding: 0; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); border: var(--rule-bar) solid var(--color-ink); }
+.rail li { padding: var(--space-sm); border-right: var(--rule-hair) solid var(--color-rule); display: flex; flex-direction: column; gap: var(--space-2xs); min-width: 0; background: var(--color-plate); }
+.rail li:last-child { border-right: 0; }
+.rail .n { font-family: var(--font-display); font-size: var(--text-xl); line-height: 1; }
+.rail .id { font-family: var(--font-outlier); font-size: var(--text-xs); }
+.rail .cp { font-size: var(--text-xs); color: var(--color-muted); }
+.ledger { height: 312px; }
+.ledger ol { will-change: transform; }
+.ledger li { justify-content: flex-start; white-space: nowrap; }
+.ledger .ln { color: var(--color-slab-muted); min-width: 3.5ch; }
+.tally { display: flex; flex-direction: column; gap: var(--space-lg); }
+.tally__fig { font-family: var(--font-display); font-size: clamp(3.5rem, 6vw, 6rem); line-height: 0.9; letter-spacing: -0.04em; }
+.tally p { color: var(--color-ink-2); }
+.pending { border: var(--rule-bar) dashed var(--color-rule); padding: var(--space-md); color: var(--color-muted); font-size: var(--text-sm); }
+
+/* diff */
+.diff li { justify-content: flex-start; white-space: pre; }
+.diff .del { color: var(--color-fail-on-slab); } .diff .add { color: var(--color-pass-on-slab); }
+
+/* spec table */
+.spec { width: 100%; border-collapse: collapse; border-top: var(--rule-bar) solid var(--color-ink); font-size: var(--text-sm); }
+.spec th { text-align: left; font-weight: 500; color: var(--color-muted); padding: var(--space-sm) var(--space-sm) var(--space-sm) 0; border-bottom: var(--rule-hair) solid var(--color-rule); }
+.spec td { padding: var(--space-sm) var(--space-sm) var(--space-sm) 0; border-bottom: var(--rule-hair) solid var(--color-rule); vertical-align: top; }
+.spec tr.blk { background: var(--color-accent-soft); }
+.spec tr.blk .code { color: var(--color-accent); }
+.tablebox { overflow-x: auto; }
+
+/* built with band */
+.band { background: var(--color-ink); color: var(--color-paper); padding-block: var(--section-gap-s); }
+.band h2 { color: var(--color-paper); }
+.band .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap-columns); margin-top: var(--space-xl); }
+.sponsor { border-top: var(--rule-bar) solid var(--color-paper); padding-top: var(--space-md); display: flex; flex-direction: column; gap: var(--space-sm); }
+.sponsor__tool { font-family: var(--font-display); font-size: var(--text-2xl); letter-spacing: var(--tracking-display); line-height: 1.05; }
+.sponsor__org { color: var(--color-slab-muted); font-size: var(--text-sm); }
+.sponsor p { color: var(--color-slab-ink); }
+.logo-slot { height: 56px; border: var(--rule-hair) dashed var(--color-slab-rule); display: flex; align-items: center; padding-inline: var(--space-sm); color: var(--color-slab-muted); font-size: var(--text-xs); background: transparent; }
+.fine { margin-top: var(--space-xl); color: var(--color-slab-muted); font-size: var(--text-xs); max-width: 80ch; }
+
+/* identity */
+.ident { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 4fr) minmax(0, 4fr); gap: var(--gap-columns); }
+.marks { display: flex; align-items: flex-end; gap: var(--space-xl); padding: var(--space-xl); }
+.chips { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border: var(--rule-bar) solid var(--color-ink); }
+.chips li { display: flex; flex-direction: column; font-size: var(--text-xs); border-right: var(--rule-hair) solid var(--color-rule); min-width: 0; }
+.chips li:last-child { border-right: 0; }
+.chips i { display: block; height: 72px; }
+.chips span { padding: var(--space-xs); }
+.c-paper { background: var(--color-paper); } .c-ink { background: var(--color-ink); } .c-rust { background: var(--color-accent); } .c-pass { background: var(--color-pass); } .c-fail { background: var(--color-fail); }
+.types p { border-bottom: var(--rule-hair) solid var(--color-rule); padding-block: var(--space-sm); }
+.t-d { font-family: var(--font-display); font-size: var(--text-2xl); letter-spacing: var(--tracking-display); }
+.t-m { font-family: var(--font-outlier); }
+
+/* footer */
+.close { border-top: var(--rule-bar) solid var(--color-ink); padding-block: var(--space-2xl); }
+.close .container { display: flex; justify-content: space-between; gap: var(--space-xl); flex-wrap: wrap; align-items: end; }
+.close p { max-width: 52ch; color: var(--color-ink-2); }
+
+/* motion: only when script set html.anim (never under reduced motion); visible by default */
+@keyframes in { from { opacity: 0; transform: translateY(4px); } }
+@keyframes inLoop { 0% { opacity: 0; transform: translateY(4px); } 2%, 100% { opacity: 1; transform: none; } }
+@keyframes paneA { 0%, 44% { opacity: 1; } 48%, 96% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes paneB { 0%, 46% { opacity: 0; } 50%, 94% { opacity: 1; } 98%, 100% { opacity: 0; } }
+@keyframes stamp { 0%, 18% { opacity: 0; transform: scale(1.04); } 19%, 100% { opacity: 1; transform: none; } }
+@keyframes stampB { 0%, 64% { opacity: 0; transform: scale(1.04); } 65%, 100% { opacity: 1; transform: none; } }
+@keyframes lit { 0% { background: var(--color-plate); color: var(--color-ink); } 4%, 100% { background: var(--color-ink); color: var(--color-paper); } }
+@keyframes scroll { from { transform: translateY(0); } to { transform: translateY(-62%); } }
+html.anim .lock__pane--a { animation: paneA 20s steps(1, end) infinite; }
+html.anim .lock__pane--b { animation: paneB 20s steps(1, end) infinite; opacity: 0; }
+html.anim .lock__pane--a .checks li { animation: inLoop 20s var(--ease-relay) infinite both; animation-delay: calc(400ms + var(--i) * 90ms); }
+html.anim .lock__pane--a .verdict { animation: stamp 20s linear infinite both; }
+html.anim .lock__pane--b .verdict { animation: stampB 20s linear infinite both; }
+html.anim .is-paused * { animation-play-state: paused !important; }
+html.anim .run li, html.anim .diff li { animation: inLoop 14s var(--ease-relay) infinite both; animation-delay: calc(var(--i) * 260ms); }
+html.anim .run .err { animation: inLoop 14s var(--ease-relay) infinite both; animation-delay: 1900ms; }
+html.anim .rail li { animation: lit 12s steps(1, end) infinite both; animation-delay: calc(var(--i) * 700ms); }
+html.anim .ledger ol { animation: scroll 12s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .lock__pane { grid-area: auto; opacity: 1 !important; }
+  .lock__pane--b { border-top: var(--rule-bar) solid var(--color-ink); }
+}
+
+@media (max-width: 60rem) {
+  .hero .container, .sec__head, .split, .split--wide, .ident { grid-template-columns: minmax(0, 1fr); }
+  .rail { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .band .grid3 { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 40rem) {
+  .keys, .checks { grid-template-columns: minmax(0, 1fr); }
+  .rail { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mast nav { gap: var(--space-md); }
+}
+</style>
+</head>
+<body>
+<header class="mast">
+  <div class="container">
+    <a class="brand" href="#top" aria-label="Brownout CI, home">
+      <svg width="40" height="40" viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M4 14H44" stroke="currentColor" stroke-width="4" stroke-linecap="square"/><path d="M4 32H13" stroke="currentColor" stroke-width="4" stroke-linecap="square"/><path d="M13 32L17 40H25L29 32" stroke="var(--color-accent)" stroke-width="4" stroke-linecap="square" stroke-linejoin="miter"/><path d="M29 32H44" stroke="currentColor" stroke-width="4" stroke-linecap="square"/><path d="M35 26V38M40 26V38" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg>
+      <span class="brand__name">Brownout <span>CI</span></span>
+    </a>
+    <nav aria-label="Main">
+      <a href="#runners">How it works</a>
+      <a href="#guard">The Guard</a>
+      <a href="#built">Built with</a>
+      <a href="https://github.com/KaustubhUp025/brownout">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+<section class="hero">
+  <div class="container">
+    <div class="hero__text">
+      <h1>Two keys before any fix lands.</h1>
+      <p class="lead">Test your CI against the next runner image, every night.</p>
+      <div class="actions">
+        <a class="btn btn--primary" href="https://github.com/KaustubhUp025/brownout">Read the code</a>
+        <a class="btn btn--secondary" href="#runners">See a real run</a>
+      </div>
+      <p class="credit">The crew runs on <b>Omega</b> by Future AGI. <b>Tirion</b> writes the fix. <b>SonarQube Cloud</b> and our Merge Guard must both pass.</p>
+    </div>
+
+    <div class="card lock" id="interlock" aria-label="Two-key interlock, replaying two real pull requests">
+      <div class="lock__pane lock__pane--a">
+        <div class="lock__head"><h2 class="lock__title">PR #5, a pin-only change</h2><a class="src" href="https://github.com/KaustubhUp025/keep-a-changelog/pull/5">keep-a-changelog #5</a></div>
+        <div class="keys">
+          <div class="key">
+            <span class="key__name">Key one</span><span class="key__who">SonarQube Cloud</span>
+            <span class="ok">Quality Gate passed</span>
+            <span class="muted" style="font-size: var(--text-sm)">0 new issues, 0 security hotspots, 0.0% duplication on new code.</span><a class="src" href="https://github.com/KaustubhUp025/keep-a-changelog/pull/5">gate comment on #5</a>
+          </div>
+          <div class="key">
+            <span class="key__name">Key two</span><span class="key__who">Merge Guard, 14 checks</span>
+            <ol class="checks">
+              <li style="--i:0"><span class="code">fix_pr</span><span class="ok">pass</span></li>
+              <li style="--i:1"><span class="code">evidence</span><span class="ok">pass</span></li>
+              <li style="--i:2"><span class="code">runs</span><span class="no">block</span></li>
+              <li style="--i:3"><span class="code">jobs_present</span><span class="ok">pass</span></li>
+              <li style="--i:4"><span class="code">jobs_success</span><span class="no">block</span></li>
+              <li style="--i:5"><span class="code">regression_fixed</span><span class="no">block</span></li>
+              <li style="--i:6"><span class="code">sonar_gate</span><span class="ok">pass</span></li>
+              <li style="--i:7"><span class="code">allowed_files</span><span class="no">block</span></li>
+              <li style="--i:8"><span class="code">no_github_changes</span><span class="no">block</span></li>
+              <li style="--i:9"><span class="code">tests_intact</span><span class="ok">pass</span></li>
+              <li style="--i:10"><span class="code">package_json</span><span class="ok">pass</span></li>
+              <li style="--i:11"><span class="code">lockfile_audit</span><span class="ok">pass</span></li>
+              <li style="--i:12"><span class="code">diff_size</span><span class="ok">pass</span></li>
+              <li style="--i:13"><span class="code">review_rules</span><span class="ok">pass</span></li>
+            </ol>
+          </div>
+        </div>
+        <div class="verdict verdict--block"><span>Guard blocked 5 of 14. No merge.</span><a class="src" style="color: inherit" href="https://github.com/KaustubhUp025/brownout/blob/main/runs/2026-12-21/guard-KaustubhUp025-keep-a-changelog-1100020.json">guard run file</a></div>
+      </div>
+
+      <div class="lock__pane lock__pane--b">
+        <div class="lock__head"><h2 class="lock__title">PR #8, Tirion’s fix</h2><a class="src" href="https://github.com/KaustubhUp025/keep-a-changelog/pull/8">keep-a-changelog #8</a></div>
+        <div class="keys">
+          <div class="key">
+            <span class="key__name">Key one</span><span class="key__who">SonarQube Cloud</span>
+            <span class="ok">Quality Gate passed</span>
+            <span class="muted" style="font-size: var(--text-sm)">0 new issues, 0 security hotspots, 0.0% duplication on new code.</span><a class="src" href="https://github.com/KaustubhUp025/keep-a-changelog/pull/8">gate comment on #8</a>
+          </div>
+          <div class="key">
+            <span class="key__name">Key two</span><span class="key__who">Merge Guard, 14 checks</span>
+            <span class="ok">brownout/guard success</span>
+            <p class="muted" style="font-size: var(--text-sm)">Status on fix commit <span class="code">9b75440</span>, read from GitHub.</p>
+          </div>
+        </div>
+        <div class="verdict verdict--open"><span>Both keys turned. Open into <code>ready/ubuntu-26.04</code>, never <code>main</code>.</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="runners">
+  <div class="container">
+    <div class="sec__head">
+      <h2>Same commit, two images.</h2>
+      <p>The canary runs your unchanged main on 24.04 and 26.04 side by side. Only the image changes.</p>
+    </div>
+    <div class="split">
+      <div class="slab run" aria-label="axe job on ubuntu-24.04">
+        <div class="slab__top"><span>ubuntu-24.04, axe</span><span class="p">success, 154s</span></div>
+        <ol>
+          <li style="--i:0"><span>Set up job</span><span class="p">ok</span></li>
+          <li style="--i:1"><span>Set up Ruby</span><span class="p">ok</span></li>
+          <li style="--i:2"><span>Set up Node</span><span class="p">ok</span></li>
+          <li style="--i:3"><span>Install npm dependencies</span><span class="p">ok</span></li>
+          <li style="--i:4"><span>Install Playwright Chromium</span><span class="p">ok</span></li>
+          <li style="--i:5"><span>Build site</span><span class="p">ok</span></li>
+          <li style="--i:6"><span>Run axe accessibility audit</span><span class="p">ok</span></li>
+        </ol>
+      </div>
+      <div class="slab run" aria-label="axe job on ubuntu-26.04">
+        <div class="slab__top"><span>ubuntu-26.04, axe</span><span class="f">failure, 74s</span></div>
+        <ol>
+          <li style="--i:0"><span>Set up job</span><span class="p">ok</span></li>
+          <li style="--i:1"><span>Set up Ruby</span><span class="p">ok</span></li>
+          <li style="--i:2"><span>Set up Node</span><span class="p">ok</span></li>
+          <li style="--i:3"><span>Install npm dependencies</span><span class="p">ok</span></li>
+          <li style="--i:4"><span>Install Playwright Chromium</span><span class="f">failed</span></li>
+          <li style="--i:5"><span class="s">Build site</span><span class="s">skipped</span></li>
+          <li style="--i:6"><span class="s">Run axe accessibility audit</span><span class="s">skipped</span></li>
+        </ol>
+        <p class="err">ERROR: Playwright does not support chromium on ubuntu26.04-x64</p>
+      </div>
+    </div>
+    <div class="figcap"><span>keep-a-changelog fork, base 08d0df5. motion-render regresses the same way on 2 of 3 jobs.</span><a class="src" href="https://github.com/KaustubhUp025/brownout/blob/main/runs/2026-12-18/canary-KaustubhUp025-keep-a-changelog-08d0df5.json">canary run file</a></div>
+    <figure class="card" style="margin: var(--space-xl) 0 0">
+      <img src="shots/axe-2604.png" width="1234" height="725" alt="GitHub Actions run #3, canary ubuntu-26.04 at 08d0df5: the axe job failed at Install Playwright Chromium; later steps skipped.">
+    </figure>
+    <div class="figcap"><span>The same failure on GitHub Actions, canary run #3.</span><a class="src" href="https://github.com/KaustubhUp025/keep-a-changelog/actions/runs/50267321227/job/155040516779">Actions job</a></div>
+  </div>
+</section>
+
+<section class="sec" id="omega">
+  <div class="container">
+    <div class="sec__head">
+      <h2>Omega checkpoints every step.</h2>
+      <p>The diagnoser is an Omega workflow. Each step is saved, so a killed run resumes where it stopped.</p>
+    </div>
+    <ol class="rail" aria-label="Diagnoser workflow steps, from the ledger">
+      <li style="--i:0"><span class="n">0</span><span class="id">input</span><span class="cp">checkpoint</span></li>
+      <li style="--i:1"><span class="n">1</span><span class="id">load_<wbr>canary_<wbr>result</span><span class="cp">checkpoint</span></li>
+      <li style="--i:2"><span class="n">2</span><span class="id">match_<wbr>signatures</span><span class="cp">1 matched</span></li>
+      <li style="--i:3"><span class="n">3</span><span class="id">match_<wbr>manifest</span><span class="cp">checkpoint</span></li>
+      <li style="--i:4"><span class="n">4</span><span class="id">llm_<wbr>fallback</span><span class="cp">not needed</span></li>
+      <li style="--i:5"><span class="n">5</span><span class="id">find_<wbr>fix_<wbr>surface</span><span class="cp">1 found</span></li>
+      <li style="--i:6"><span class="n">6</span><span class="id">write_<wbr>diagnosis</span><span class="cp">checkpoint</span></li>
+      <li style="--i:7"><span class="n">7</span><span class="id">output</span><span class="cp">finished</span></li>
+    </ol>
+    <div class="split split--wide">
+      <div class="slab ledger" aria-label="Ledger lines 307 to 353, 2026-12-18">
+        <div class="slab__top"><span>runs/2026-12-18/ledger.jsonl</span><span>lines 307 to 353</span></div>
+        <ol>
+          <li><span class="ln">307</span><span>omega workflow.started</span></li>
+          <li><span class="ln">309</span><span>omega step.started <span class="r">input</span></span></li>
+          <li><span class="ln">311</span><span>omega workflow.checkpointed <span class="s">superstep 0</span></span></li>
+          <li><span class="ln">313</span><span>omega step.started <span class="r">load_canary_result</span></span></li>
+          <li><span class="ln">317</span><span>omega workflow.checkpointed <span class="s">superstep 1</span></span></li>
+          <li><span class="ln">319</span><span>omega step.started <span class="r">match_signatures</span></span></li>
+          <li><span class="ln">321</span><span>match_signatures completed <span class="p">matchedCount 1</span></span></li>
+          <li><span class="ln">323</span><span>omega workflow.checkpointed <span class="s">superstep 2</span></span></li>
+          <li><span class="ln">325</span><span>omega step.started <span class="r">match_manifest</span></span></li>
+          <li><span class="ln">329</span><span>omega workflow.checkpointed <span class="s">superstep 3</span></span></li>
+          <li><span class="ln">331</span><span>omega step.started <span class="r">llm_fallback</span></span></li>
+          <li><span class="ln">333</span><span>llm_fallback completed <span class="p">llmFallbackCount 0</span></span></li>
+          <li><span class="ln">335</span><span>omega workflow.checkpointed <span class="s">superstep 4</span></span></li>
+          <li><span class="ln">337</span><span>omega step.started <span class="r">find_fix_surface</span></span></li>
+          <li><span class="ln">339</span><span>find_fix_surface completed <span class="p">count 1</span></span></li>
+          <li><span class="ln">341</span><span>omega workflow.checkpointed <span class="s">superstep 5</span></span></li>
+          <li><span class="ln">343</span><span>omega step.started <span class="r">write_diagnosis</span></span></li>
+          <li><span class="ln">347</span><span>omega workflow.checkpointed <span class="s">superstep 6</span></span></li>
+          <li><span class="ln">351</span><span>omega workflow.checkpointed <span class="s">superstep 7</span></span></li>
+          <li><span class="ln">353</span><span>omega workflow.finished</span></li>
+        </ol>
+      </div>
+      <div class="tally">
+        <span class="tally__fig num">236</span>
+        <p>Omega checkpoints in the two committed ledgers, 1,413 lines in all.</p>
+        <a class="src" href="https://github.com/KaustubhUp025/brownout/tree/main/runs">runs folder</a>
+        <p class="pending">The kill -9 test runs during tonight’s night shift. Its before and after ledger counts go here.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="tirion">
+  <div class="container">
+    <div class="sec__head">
+      <h2>Tirion writes the fix.</h2>
+      <p>Forward and dual-compatible: the same change has to pass on both images.</p>
+    </div>
+    <div class="split">
+      <div class="slab diff" aria-label="package.json diff from PR #8">
+        <div class="slab__top"><span>package.json, PR #8, commit 9b75440</span><span class="r">+1 −1</span></div>
+        <ol>
+          <li style="--i:0"><span class="s">@@ -7,7 +7,7 @@</span></li>
+          <li style="--i:1"><span class="del">-    "@playwright/test": "^1.60.0",</span></li>
+          <li style="--i:2"><span class="add">+    "@playwright/test": "^1.66.1",</span></li>
+          <li style="--i:3"><span class="s">package-lock.json regenerated</span></li>
+          <li style="--i:4"><span class="s">playwright 1.60.0 → 1.66.1</span></li>
+        </ol>
+      </div>
+      <figure class="card" style="margin: 0">
+        <img src="shots/pr8-tirion.png" width="816" height="462" alt="PR #8 body: diagnosis evidence, what changed, Tirion session and cost $0.0079.">
+      </figure>
+    </div>
+    <div class="figcap"><span>Tirion’s cost for this fix: $0.0079, from the PR’s own note.</span><a class="src" href="https://github.com/KaustubhUp025/keep-a-changelog/pull/8/files">PR #8 files</a></div>
+  </div>
+</section>
+
+<section class="sec" id="guard">
+  <div class="container">
+    <div class="sec__head">
+      <h2>What the Guard checked on PR #5.</h2>
+      <p>SonarQube said OK. The Guard said no, because the change edited workflows and left the regressed job red.</p>
+    </div>
+    <div class="split split--wide">
+    <div class="tablebox">
+      <table class="spec">
+        <thead><tr><th scope="col">Check</th><th scope="col">Verdict</th><th scope="col">Why</th></tr></thead>
+        <tbody>
+          <tr class="blk"><td class="code">runs</td><td class="no">block</td><td>CI checks failed on the new image</td></tr>
+          <tr class="blk"><td class="code">jobs_success</td><td class="no">block</td><td>CI checks / axe failed on the new image</td></tr>
+          <tr class="blk"><td class="code">regression_fixed</td><td class="no">block</td><td>the regressed axe job did not pass</td></tr>
+          <tr class="blk"><td class="code">allowed_files</td><td class="no">block</td><td>changes under .github/ are forbidden (4 workflow files)</td></tr>
+          <tr class="blk"><td class="code">no_github_changes</td><td class="no">block</td><td>ci.yml, css-lint.yml, deploy.yml, release.yml edited</td></tr>
+          <tr><td class="code">sonar_gate</td><td class="ok">pass</td><td>OK for 1100020</td></tr>
+          <tr><td class="code">tests_intact</td><td class="ok">pass</td><td>no test removed, skipped or weakened</td></tr>
+          <tr><td class="code">diff_size</td><td class="ok">pass</td><td>4 files, 12 lines outside the lockfile</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <figure style="margin: 0"><img class="card" src="shots/pr5-gate.png" width="816" height="322" alt="SonarQube Cloud bot comment on PR #5: Quality Gate passed, 0 new issues, 0 security hotspots."><figcaption class="figcap"><span>Key one on the same commit: SonarQube Cloud passed it.</span></figcaption></figure>
+    </div>
+    <div class="figcap"><span>8 of 14 checks shown; the other 6 passed.</span><a class="src" href="https://github.com/KaustubhUp025/brownout/blob/main/runs/2026-12-21/guard-KaustubhUp025-keep-a-changelog-1100020.json">guard run file</a></div>
+  </div>
+</section>
+
+<section class="band" id="built">
+  <div class="container">
+    <h2>Built with</h2>
+    <div class="grid3">
+      <div class="sponsor">
+        <div class="logo-slot" data-slot="logo-futureagi" data-alt="Future AGI logo">Official logo, once approved</div>
+        <span class="sponsor__tool">Omega</span><span class="sponsor__org">by Future AGI</span>
+        <p>Runs the crew: scout, canary, diagnoser, migrator, verifier and Guard, with a checkpoint at every step.</p>
+      </div>
+      <div class="sponsor">
+        <div class="logo-slot" data-slot="logo-sonarsource-a" data-alt="SonarSource logo">Official logo, once approved</div>
+        <span class="sponsor__tool">Tirion</span><span class="sponsor__org">by SonarSource</span>
+        <p>Writes every fix in a sandbox. It also wrote Brownout’s own code, spec by spec.</p>
+      </div>
+      <div class="sponsor">
+        <div class="logo-slot" data-slot="logo-sonarsource-b" data-alt="SonarQube Cloud logo">Official logo, once approved</div>
+        <span class="sponsor__tool">SonarQube Cloud</span><span class="sponsor__org">by SonarSource</span>
+        <p>Key one. Its quality gate must pass on the exact fix commit before the Guard decides.</p>
+      </div>
+    </div>
+    <p class="fine">Omega and Future AGI belong to Future AGI, Inc. Tirion, SonarQube and SonarSource belong to SonarSource SA. Brownout CI is an independent entry for WeMakeDevs Night Shift and is not their product.</p>
+  </div>
+</section>
+
+<section class="sec" id="identity">
+  <div class="container">
+    <div class="sec__head">
+      <h2>The mark: two rails, one fix, two keys.</h2>
+      <p>The top rail is 24.04. The lower rail is 26.04: it dips where Tirion’s fix goes, then passes two pins.</p>
+    </div>
+    <div class="ident">
+      <div class="card marks">
+        <svg width="120" height="120" viewBox="0 0 48 48" fill="none" role="img" aria-label="Brownout CI mark"><path d="M4 14H44" stroke="var(--color-ink)" stroke-width="4" stroke-linecap="square"/><path d="M4 32H13" stroke="var(--color-ink)" stroke-width="4" stroke-linecap="square"/><path d="M13 32L17 40H25L29 32" stroke="var(--color-accent)" stroke-width="4" stroke-linecap="square"/><path d="M29 32H44" stroke="var(--color-ink)" stroke-width="4" stroke-linecap="square"/><path d="M35 26V38M40 26V38" stroke="var(--color-ink)" stroke-width="3" stroke-linecap="square"/></svg>
+        <svg width="40" height="40" viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M4 14H44M4 32H13M29 32H44" stroke="var(--color-ink)" stroke-width="5" stroke-linecap="square"/><path d="M13 32L17 40H25L29 32" stroke="var(--color-accent)" stroke-width="5" stroke-linecap="square"/></svg>
+        <svg width="16" height="16" viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M4 14H44M4 32H13L17 40H25L29 32H44" stroke="var(--color-ink)" stroke-width="6" stroke-linecap="square"/></svg>
+      </div>
+      <div>
+        <ul class="chips" aria-label="Colours">
+          <li><i class="c-paper"></i><span>Paper, the morning report</span></li>
+          <li><i class="c-ink"></i><span>Ink, the night’s logs</span></li>
+          <li><i class="c-rust"></i><span>Rust, the regression and its fix</span></li>
+          <li><i class="c-pass"></i><span>Pass</span></li>
+          <li><i class="c-fail"></i><span>Block</span></li>
+        </ul>
+      </div>
+      <div class="types">
+        <p class="t-d">Syne 700 for heads</p>
+        <p>Onest for reading and labels</p>
+        <p class="t-m">JetBrains Mono for SHAs, checks and spend</p>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="close">
+  <div class="container">
+    <p>Brownout CI is open source under Apache-2.0. Every number on this page links to the run file or the GitHub page it came from.</p>
+    <a class="btn btn--primary" href="https://github.com/KaustubhUp025/brownout">Read the code</a>
+  </div>
+</footer>
+
+<script>
+(() => {
+  const mq = matchMedia('(prefers-reduced-motion: reduce)');
+  const root = document.documentElement;
+  const set = () => root.classList.toggle('anim', !mq.matches);
+  set(); mq.addEventListener('change', set);
+  const io = new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle('is-paused', !e.isIntersecting)), { threshold: 0.15 });
+  document.querySelectorAll('.lock, .run, .rail, .ledger, .diff').forEach((el) => io.observe(el));
+})();
+</script>
+<script>window.hallmarkSlots = (m) => { for (const [k, v] of Object.entries(m)) { const s = document.querySelector(`[data-slot="${k}"]`); if (!s) continue; const im = new Image(); im.src = typeof v === 'string' ? v : v.src; im.alt = (typeof v === 'object' && v.alt) || s.dataset.alt || ''; s.querySelectorAll(':scope > img').forEach((o) => o.remove()); s.prepend(im); } };
+document.querySelectorAll('[data-slot] img').forEach((i) => { if (i.complete && !i.naturalWidth) i.remove(); else i.addEventListener('error', () => i.remove(), { once: true }); });</script>
+</body>
+</html>
