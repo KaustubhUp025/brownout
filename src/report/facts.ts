@@ -5,7 +5,7 @@ import path from "node:path";
 import type { Provenance } from "../guard/provenance.js";
 import { NightCost, nightCost } from "../night/cost.js";
 import { LedgerContents, NightRecord } from "../night/journal.js";
-import { STAGES, StageName } from "../night/types.js";
+import { RecheckJob, STAGES, StageName } from "../night/types.js";
 import { resolveInputFile } from "../util/safePath.js";
 import { safeText } from "../util/redact.js";
 
@@ -33,6 +33,17 @@ export interface Gap {
   to: string;
 }
 
+export interface RecheckSummary {
+  repo: string;
+  ref: string;
+  /** Re-checks that gave a result. */
+  count: number;
+  /** Jobs of the last one. */
+  jobs: RecheckJob[];
+  from?: string;
+  to?: string;
+}
+
 export interface ReportFacts {
   nightId: string;
   /** Why the ledger cannot be taken as complete. */
@@ -49,10 +60,15 @@ export interface ReportFacts {
   unchangedCycles: number;
   failedCycles: number;
   results: TargetResult[];
+  rechecks: RecheckSummary[];
+  /** One line per job that stopped passing between two re-checks. */
+  recheckRegressions: string[];
   wrong: string[];
   /** One line per fix that was remediated after a red SonarQube gate. */
   remediations: string[];
   stageFailures: number;
+  /** One chain of Omega handoffs per repo, then one line per resumed Guard. */
+  handoffs: string[];
   needsHuman: boolean;
   budgetReached: boolean;
   cost: NightCost;
@@ -125,6 +141,9 @@ function reasonOf(data: Record<string, any>): string {
 
 const money = (value: unknown) => `$${Number(value).toFixed(4)}`;
 
+const regressionText = (d: Record<string, any>) =>
+  `Re-check of ${d.repo} ${d.ref}: job ${d.job} went from ${d.before} to ${d.after} at ${String(d.sha).slice(0, 7)}`;
+
 const NIGHT_PROBLEMS: Record<string, (data: Record<string, any>) => string | undefined> = {
   "stage.failed": (d) => `Stage ${d.stage} of ${d.repo} failed: ${d.reason}`,
   "migrate.not_repeated": (d) => `needs-human: migration of ${d.repo}: ${d.reason}`,
@@ -132,6 +151,8 @@ const NIGHT_PROBLEMS: Record<string, (data: Record<string, any>) => string | und
   "budget.reached": (d) =>
     `Budget stop for ${d.repo}: ${d.skipped} skipped (recorded ${money(d.recordedUsd)}, counted ${money(d.countedUsd)}, limit ${money(d.maxUsd)})`,
   "slack.failed": (d) => `The Slack post failed: ${d.reason}`,
+  "recheck.failed": (d) => `Re-check of ${d.repo} ${d.ref} failed: ${d.reason}`,
+  "recheck.regressed": (d) => regressionText(d),
   "night.interrupted": (d) => `The night was interrupted (${d.reason})`
 };
 
@@ -156,6 +177,30 @@ function skippedStages(records: NightRecord[]): string[] {
   return records
     .filter((r) => r.step === "night" && r.event === "stages.skipped")
     .map((r) => `${r.data.repo}: not run: ${(r.data.stages ?? []).join(", ")}. ${r.data.reason}`);
+}
+
+function skippedRechecks(records: NightRecord[]): string[] {
+  return records
+    .filter((r) => r.step === "night" && r.event === "recheck.skipped")
+    .map((r) => `${r.data.repo}: re-check of ${r.data.ref} not run. ${r.data.reason}`);
+}
+
+/** One entry per ref that was re-checked or failed to be, with its latest result. */
+function recheckSummaries(records: NightRecord[]): RecheckSummary[] {
+  const started = records.find((r) => r.step === "night" && r.event === "night.started");
+  const summaries = new Map<string, RecheckSummary>();
+  for (const { step, event, data } of records) {
+    if (step !== "night" || (event !== "cycle.recheck" && event !== "recheck.failed")) continue;
+    const key = `${data.repo} ${data.ref}`;
+    const { from, to } = started?.data ?? {};
+    const summary = summaries.get(key) ?? { repo: data.repo, ref: data.ref, count: 0, jobs: [], from, to };
+    summaries.set(key, summary);
+    if (event === "cycle.recheck") {
+      summary.count++;
+      summary.jobs = data.jobs ?? [];
+    }
+  }
+  return Array.from(summaries.values());
 }
 
 function uncoveredJobs({ repo, stages }: TargetResult): string[] {
@@ -217,6 +262,40 @@ function remediationLines(records: NightRecord[]): string[] {
     );
 }
 
+/** Checkpoint ids read `workflow_checkpoint_<uuid>`, so the first 8 characters are those of the uuid. */
+function handoffLabel({ reused, checkpointId }: Record<string, any>): string {
+  if (reused) return "reused";
+  return checkpointId ? String(checkpointId).replace(/^workflow_checkpoint_/, "").slice(0, 8) : "no checkpoint";
+}
+
+/** The latest handoffs per repo, by the stage they come from. A stage that starts again drops its own and later ones. */
+function latestHandoffs(records: NightRecord[]) {
+  const repos = new Map<string, Map<StageName, Record<string, any>>>();
+  for (const { step, event, data } of records) {
+    if (step !== "night") continue;
+    if (event === "stage.started") {
+      for (const later of STAGES.slice(STAGES.indexOf(data.stage))) repos.get(data.repo)?.delete(later);
+    } else if (event === "omega.handoff") {
+      const arrows = repos.get(data.repo) ?? new Map<StageName, Record<string, any>>();
+      repos.set(data.repo, arrows.set(data.from, data));
+    }
+  }
+  return repos;
+}
+
+function handoffLines(records: NightRecord[]): string[] {
+  const chains = Array.from(latestHandoffs(records), ([repo, arrows]) => {
+    const steps = STAGES.flatMap((stage) => arrows.get(stage) ?? []);
+    if (steps.length === 0) return [];
+    const chain = steps.map((d) => `→ (${handoffLabel(d)}) ${d.to}`).join(" ");
+    return [`${repo}: ${steps[0].from} ${chain}`];
+  }).flat();
+  const resumed = records
+    .filter((r) => r.step === "night" && r.event === "guard.resumed")
+    .map(({ data: d }) => `Guard resumed for ${d.repo} at ${String(d.fixSha).slice(0, 7)}; first started at ${d.startedAt}`);
+  return [...chains, ...resumed];
+}
+
 function cycles(records: NightRecord[], outcome: string): number {
   return records.filter((r) => r.event === "cycle.finished" && r.data.outcome === outcome).length;
 }
@@ -245,7 +324,10 @@ export function collectFacts(nightId: string, contents: LedgerContents, ledgerDi
     unchangedCycles: cycles(records, "unchanged"),
     failedCycles: cycles(records, "failed"),
     results,
+    rechecks: recheckSummaries(records),
+    recheckRegressions: night("recheck.regressed").map((r) => regressionText(r.data)),
     remediations: remediationLines(records),
+    handoffs: handoffLines(records),
     wrong: [...new Set([...wrong, ...guardBlocks, ...unended])],
     stageFailures: night("stage.failed").length,
     needsHuman: night("migrate.not_repeated").length > 0 || night("stage.completed").some((r) => r.data.needsHuman),
@@ -254,6 +336,7 @@ export function collectFacts(nightId: string, contents: LedgerContents, ledgerDi
     notCovered: [
       ...new Set([
         ...skippedStages(records),
+        ...skippedRechecks(records),
         ...results.flatMap(uncoveredJobs),
         ...results.flatMap((r) => unmovedJobs(r, started?.data.from)),
         ...untouchedTargets(records),

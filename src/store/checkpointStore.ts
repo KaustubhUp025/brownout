@@ -56,6 +56,13 @@ export class CheckpointStore {
     return JSON.parse(data) as T;
   }
 
+  /** The last checkpoint saved under an Omega run key, or null when there is none. */
+  public lastCheckpoint(runKey: string): { workflowRunId: string | null; checkpointId: string } | null {
+    const saved = this.load(runKey);
+    const checkpointId = saved?.checkpoint?.id;
+    return checkpointId ? { workflowRunId: saved?.workflowRunId ?? null, checkpointId } : null;
+  }
+
   /** Renames the saved state for a key, keeping it. Returns the new path, or undefined if there is none. */
   public archive(key: string, stamp: string): string | undefined {
     const filePath = path.join(this.stateDir, `${this.keyToFilename(key)}.json`);

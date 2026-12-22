@@ -475,6 +475,12 @@ describe("Real Repo & Boundary Edge Cases", () => {
 
     expect(pushCompletedEvents.length).toBe(0);
     expect(pushFailedEvents.length).toBeGreaterThan(0);
+    const error = String((pushFailedEvents[0].data as Record<string, unknown>).error);
+    expect(error).toContain("does not match local HEAD");
+    // The push itself worked: the bare remote holds the branch at the local HEAD that the error names.
+    const { stdout: pushed } = await execFileAsync("git", ["for-each-ref", "--format=%(objectname)", "refs/heads/tm"], { cwd: remoteUrl });
+    expect(pushed.trim()).toMatch(/^[0-9a-f]{40}$/);
+    expect(error).toContain(`(${pushed.trim()})`);
     expect(gh.prs.size).toBe(0);
 
     fs.rmSync(tmpDir, { recursive: true, force: true });

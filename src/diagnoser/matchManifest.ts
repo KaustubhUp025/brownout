@@ -1,4 +1,5 @@
 import { ImageShiftManifest, ManifestChange } from "../scout/scoreRisk.js";
+import { isAnnotationLine } from "./signatures.js";
 
 export interface ManifestMatch {
   component: string;
@@ -24,7 +25,7 @@ export function matchManifest(excerpt: string, manifest: ImageShiftManifest): Ma
 
     const matchingLines: string[] = [];
     for (const line of lines) {
-      if (compRegex.test(line)) {
+      if (!isAnnotationLine(line) && compRegex.test(line)) {
         matchingLines.push(line);
       }
     }

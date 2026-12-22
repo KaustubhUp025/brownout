@@ -13,6 +13,10 @@ export interface StageOutput {
   /** When the result was made; older than the night means it was reused. */
   producedAt?: string;
   needsHuman?: boolean;
+  /** Where the stage's Omega workflow is; absent for the Guard, which is not one. */
+  omega?: { runKey: string; workflowRunId: string | null; checkpointId: string | null };
+  /** Set by the night: the commit this result was last handed to the next stage for. */
+  handedOffSha?: string;
 }
 
 export interface StageContext {
@@ -33,6 +37,27 @@ export interface StageContext {
   allowModelCall: () => boolean;
 }
 
+export interface RecheckContext extends StageContext {
+  /** Which `--recheck-hours` period of the night this is, counted from 0. */
+  slot: number;
+}
+
+export interface RecheckJob {
+  name: string;
+  /** Conclusion on the `from` image and on the `to` image; `missing` when the job did not run there. */
+  fromResult: string;
+  toResult: string;
+}
+
+export interface RecheckResult {
+  ref: string;
+  sha: string;
+  jobs: RecheckJob[];
+  file: string;
+}
+
+export type RecheckKind = "merged-fix" | "control";
+
 export interface NightStages {
   run: Record<StageName, (context: StageContext) => Promise<StageOutput>>;
   baseSha(repo: string, baseRef: string): Promise<string>;
@@ -42,6 +67,8 @@ export interface NightStages {
   canResumeMigration(context: StageContext): boolean;
   /** What GitHub did with an armed fix PR. Reads only. */
   readProvenance(record: GuardRecord): Promise<Provenance>;
+  /** Runs the canary again on `ref`, whose head is `context.baseSha`. No model call, pull request fix or Guard. */
+  recheck(context: RecheckContext, ref: string): Promise<RecheckResult>;
 }
 
 export interface NightClock {
@@ -81,6 +108,8 @@ export interface TargetState {
   attempts: string[];
   /** Armed fix PRs by number, read until GitHub has merged or closed them. */
   watches?: Record<string, ProvenanceWatch>;
+  /** The last slot each ref was re-checked in. */
+  rechecked?: Record<string, number>;
 }
 
 export interface ProvenanceWatch {
@@ -90,6 +119,8 @@ export interface ProvenanceWatch {
   /** The last cycle that read it. */
   cycle?: number;
   final?: "merged" | "closed";
+  /** The branch a merged fix went into. */
+  base?: string;
 }
 
 export type CycleOutcome = "work" | "unchanged" | "failed";
@@ -103,6 +134,8 @@ export interface NightState {
   manifestPath: string;
   intervalMinutes: number;
   maxUsd: number;
+  /** Absent in a night saved before re-checks existed. */
+  recheckHours?: number;
   cycle: number;
   stage: string;
   finished: boolean;

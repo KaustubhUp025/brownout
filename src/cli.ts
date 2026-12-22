@@ -543,7 +543,8 @@ export async function main() {
       });
       console.log(renderTable(record));
       console.log(`Guard decision written to ${sanitizeTerminalOutput(outFile)}`);
-      if ("comment" in options) {
+      // On a merged or closed PR the Guard posts nothing, the receipt comment included.
+      if ("comment" in options && record.status && !record.alreadyMerged) {
         await postReceipt(gh, record);
       }
       process.exitCode = EXIT_CODES[record.verdict];
@@ -570,7 +571,7 @@ export async function main() {
     console.log("  brownout remediate --verification <file> --migration <file>");
     console.log("  brownout guard --verification <file> --migration <file> --canary <file> [--comment]");
     console.log("  brownout resume --run <runId>");
-    console.log("  brownout night [--hours 7] [--interval-minutes 30] [--max-usd 1.00] [--from <label>] [--to ubuntu-26.04] [--new] [--slack]");
+    console.log("  brownout night [--hours 7] [--interval-minutes 30] [--max-usd 1.00] [--recheck-hours 3] [--from <label>] [--to ubuntu-26.04] [--new] [--slack]");
     console.log("  brownout report --night <id> [--slack]");
     process.exit(command ? 1 : 0);
   }

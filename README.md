@@ -29,7 +29,7 @@ Build first, then run `node dist/cli.js <command>`. Run it without a command for
 | `verify --migration <file>` | Runs the fix on both images and reads the SonarQube gate |
 | `remediate --verification <file> --migration <file>` | After a red SonarQube gate, has Tirion fix the listed issues once, as one new commit on the fix branch; needs Docker and `BROWNOUT_ANTHROPIC_KEY`; run `verify` again afterwards |
 | `guard --verification <file> --migration <file> --canary <file>` | Decides pass, review or block by fixed rules; it never merges |
-| `night [--hours 7] [--max-usd 1.00]` | Runs all stages until a deadline and continues after a crash |
+| `night [--hours 7] [--max-usd 1.00] [--recheck-hours 3]` | Runs all stages until a deadline and continues after a crash; every `--recheck-hours` it runs the canary again on merged `ready/` branches and on healthy targets |
 | `report --night <id>` | Writes the Markdown and HTML report of a night |
 | `resume --run <runId>` | Resumes one interrupted workflow |
 

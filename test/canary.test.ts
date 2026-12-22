@@ -143,6 +143,46 @@ describe("Log Excerpt Sanitization", () => {
   });
 });
 
+describe("Log excerpt ending at the error", () => {
+  const ERROR = "##[error]Process completed with exit code 127.";
+
+  it("keeps the tsc error of a kiwi-js-like log, with the step named Build", () => {
+    const log = [
+      "##[group]Runner Image Provisioner",
+      "Build Date: 2026-12-07T12:11:09Z",
+      "##[endgroup]",
+      "##[group]Run tsc -p .",
+      "tsc -p .",
+      "##[endgroup]",
+      "/home/runner/work/_temp/abc.sh: line 1: tsc: command not found",
+      ERROR,
+      "Post job cleanup.",
+      "##[warning]Node.js 20 is deprecated."
+    ].join("\n");
+    const lines = extractLogExcerpt(log, "Build").split("\n");
+    expect(lines[0]).toBe("##[group]Run tsc -p .");
+    expect(lines.at(-1)).toBe(ERROR);
+    expect(lines).toContain("/home/runner/work/_temp/abc.sh: line 1: tsc: command not found");
+  });
+
+  it("ends with the error line when the excerpt is over 8192 bytes", () => {
+    const log = ["##[group]Run x", ...Array.from({ length: 55 }, (_, i) => `${i} ${"x".repeat(200)}`), ERROR, "Post job cleanup."].join("\n");
+    const excerpt = extractLogExcerpt(log);
+    expect(Buffer.byteLength(excerpt, "utf8")).toBeLessThanOrEqual(8192);
+    expect(excerpt.endsWith(ERROR)).toBe(true);
+  });
+
+  it("ends at the last ##[error] line when none has an exit code", () => {
+    const excerpt = extractLogExcerpt(["a", "##[error]first", "b", "##[error]last", "c"].join("\n"));
+    expect(excerpt.split("\n").at(-1)).toBe("##[error]last");
+  });
+
+  it("behaves as before for a log without ##[error]", () => {
+    const log = ["before", "Build step", "one", "two"].join("\n");
+    expect(extractLogExcerpt(log, "Build step")).toBe("Build step\none\ntwo");
+  });
+});
+
 describe("Idempotency: prepare_branches and open_prs", () => {
   it("running prepare_branches and open_prs twice creates one ref and one PR per lane", async () => {
     const tmpDir = path.join(os.tmpdir(), `brownout-idempotency-test-${Date.now()}`);

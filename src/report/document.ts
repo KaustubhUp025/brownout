@@ -2,7 +2,7 @@
 import { GUARD_CONTEXT, SONAR_INTEGRATION_ID } from "../github/ready.js";
 import { MergedProvenance, Provenance, pinnedSonarCheck } from "../guard/provenance.js";
 import { UNKNOWN_COST_USD } from "../night/cost.js";
-import type { ReportFacts, StageEntry, TargetResult } from "./facts.js";
+import type { RecheckSummary, ReportFacts, StageEntry, TargetResult } from "./facts.js";
 
 export interface Link {
   url: unknown;
@@ -60,6 +60,7 @@ export function attentionLine(facts: ReportFacts): string {
     const note = verdictNote ? verdictNote(result.repo) : unguardedNote(result);
     if (note) notes.push(note);
   }
+  notes.push(...facts.recheckRegressions);
   if (facts.needsHuman) notes.push("a human is needed");
   if (facts.stageFailures > 0) notes.push(`${facts.stageFailures} stage failure(s)`);
   if (facts.budgetReached) notes.push("the budget was reached");
@@ -202,6 +203,21 @@ function listSection(title: string, lines: string[], empty: string): Block[] {
   return [heading(title), ...(lines.length > 0 ? lines.map((line) => item(line)) : [text(empty)])];
 }
 
+/** The last result of a re-check on one image, naming every job that did not pass. */
+function imageResult({ jobs }: RecheckSummary, side: "fromResult" | "toResult"): string {
+  const failed = jobs.filter((job) => job[side] !== "success").map((job) => `${job.name}: ${job[side]}`);
+  const passed = `${jobs.length - failed.length} of ${jobs.length} jobs success`;
+  return failed.length > 0 ? `${passed} (${failed.join(", ")})` : passed;
+}
+
+function recheckLine(summary: RecheckSummary): string {
+  const { repo, ref, count, from, to } = summary;
+  const head = `${repo} ${ref}: ${count} re-check(s)`;
+  if (count === 0) return `${head}; no result`;
+  const results = `${value(from)} ${imageResult(summary, "fromResult")}; ${value(to)} ${imageResult(summary, "toResult")}`;
+  return `${head}; last result: ${results}`;
+}
+
 function costSection({ cost, maxUsd }: ReportFacts): Block[] {
   return [
     heading("Cost"),
@@ -226,6 +242,8 @@ export function buildDocument(facts: ReportFacts): Block[] {
     ...((facts.remediations ?? []).length > 0
       ? [heading("SonarQube remediation"), ...facts.remediations.map((line) => item(line))]
       : []),
+    ...listSection("Re-checks", facts.rechecks.map(recheckLine), "No re-check is recorded."),
+    ...listSection("Omega handoffs", facts.handoffs, "No handoff is recorded."),
     ...listSection("What went wrong", [...facts.wrong], nothingWrong),
     ...costSection(facts),
     ...listSection("Not covered", facts.notCovered, "No skipped work is recorded.")

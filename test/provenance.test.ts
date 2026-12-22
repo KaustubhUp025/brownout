@@ -181,6 +181,24 @@ describe("provenance", () => {
     expect(await readProvenance(gh, guardRecord())).toMatchObject({ headMatches: false, forkMainUnchanged: false });
   });
 
+  const unreadable = async (): Promise<never> => {
+    throw new Error("HTTP 502");
+  };
+
+  it.each<[string, (gh: FakeGitHubClient, record: GuardRecord) => void, Record<string, unknown>]>([
+    ["a merge into the default branch", (gh) => (gh.prs.get(FIX_PR)!.base = { ref: "main" }), { mergeIntoReady: false }],
+    ["a merge without brownout/guard success", (gh) => gh.commitStatuses.delete(FIX_SHA), { guardGreen: false }],
+    ["a receipt that armed no head", (_gh, record) => (record.receipt!.expectedHeadOid = null), { headMatches: false }],
+    ["check runs that cannot be read", (gh) => (gh.listCheckRuns = unreadable), { outcome: "unknown" }],
+    ["a default branch that cannot be resolved", (gh) => (gh.resolveRef = unreadable), { outcome: "unknown" }]
+  ])("flags %s", async (_name, change, expected) => {
+    const gh = mergedGitHub();
+    const record = guardRecord();
+    change(gh, record);
+
+    expect(await readProvenance(gh, record)).toMatchObject(expected);
+  });
+
   it("gives closed, waiting and unknown, and never throws", async () => {
     const gh = fixGitHub();
     gh.prs.get(FIX_PR)!.autoMerge = true;

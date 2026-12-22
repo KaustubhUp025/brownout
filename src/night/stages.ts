@@ -11,6 +11,7 @@ import { runRemediation } from "../crew/remediate.js";
 import { VerifierOutcome, VerifierSettings, runVerifierWorkflow } from "../crew/verifierWorkflow.js";
 import { Ledger } from "../store/ledger.js";
 import type { GitHubClient } from "../github/gh.js";
+import { isReadyBranch } from "../github/ready.js";
 import { readProvenance } from "../guard/provenance.js";
 import { runGuard } from "../guard/run.js";
 import type { SandboxRunner } from "../sandbox/runner.js";
@@ -18,7 +19,7 @@ import type { CheckpointStore } from "../store/checkpointStore.js";
 import { slug } from "../util/slug.js";
 import { loadMigrationResult, readJsonFile } from "../verifier/inputs.js";
 import { SonarClient, SonarCloudClient } from "../verifier/sonar.js";
-import type { NightStages, StageContext, StageOutput } from "./types.js";
+import type { NightStages, RecheckContext, RecheckResult, StageContext, StageOutput } from "./types.js";
 
 export interface WorkflowDeps {
   gh: GitHubClient;
@@ -45,6 +46,10 @@ function required(context: StageContext, stage: keyof StageContext["files"]): st
   return file;
 }
 
+function omegaOf(store: CheckpointStore, runKey: string): NonNullable<StageOutput["omega"]> {
+  return { runKey, ...(store.lastCheckpoint(runKey) ?? { workflowRunId: null, checkpointId: null }) };
+}
+
 async function scout({ gh, store }: WorkflowDeps, context: StageContext): Promise<StageOutput> {
   const { repo, baseSha, manifestPath, runsDir, from, nightId, cycle } = context;
   const runId = slug(`scout-night-${nightId}-${cycle}-${repo}`);
@@ -53,15 +58,16 @@ async function scout({ gh, store }: WorkflowDeps, context: StageContext): Promis
   const inScope = outcome.scoredJobs.filter((j) => ["ubuntu-latest", from].includes(j.label.toLowerCase()));
   const file = writeEvidence(context, "scout", { repo, baseSha, jobs: outcome.scoredJobs });
   const detail = `${inScope.length} of ${outcome.scoredJobs.length} jobs run on ${from} or ubuntu-latest`;
-  return { usable: inScope.length > 0, detail, file };
+  return { usable: inScope.length > 0, detail, file, omega: omegaOf(store, outcome.runKey) };
 }
 
 async function canary({ gh, store, verifierSettings }: WorkflowDeps, context: StageContext): Promise<StageOutput> {
   const { repo, baseRef, baseSha, from, to, runsDir } = context;
   const runKey = `canary:v2:${repo}:${baseSha.slice(0, 7)}:${from}->${to}`;
-  const { result } = store.load(runKey)?.checkpoint
+  const run = store.load(runKey)?.checkpoint
     ? await resumeCanaryWorkflow({ runKey, gh, store, runsDir })
     : await runCanaryWorkflow({ ...verifierSettings, repo, baseRef, from, to, gh, store, runKey, runsDir });
+  const { result } = run;
   if (result.baseSha !== baseSha) {
     throw new Error(`${baseRef} moved during the cycle: expected ${baseSha}, the canary ran on ${result.baseSha}.`);
   }
@@ -70,7 +76,8 @@ async function canary({ gh, store, verifierSettings }: WorkflowDeps, context: St
     usable: regressed.length > 0,
     detail: `${regressed.length} of ${result.jobs.length} jobs regressed`,
     file: writeEvidence(context, "canary", result),
-    producedAt: result.timestamp
+    producedAt: result.timestamp,
+    omega: omegaOf(store, run.runKey)
   };
 }
 
@@ -97,7 +104,7 @@ async function diagnose({ gh, store }: WorkflowDeps, context: StageContext): Pro
   const detail = first
     ? `${first.component} (${first.kind}, found by ${first.method})`
     : "no diagnosis names a component to change";
-  return { usable: Boolean(first), detail, file, needsHuman: !first };
+  return { usable: Boolean(first), detail, file, needsHuman: !first, omega: omegaOf(store, outcome.runKey) };
 }
 
 const migrationRunKey = (context: StageContext) => `migrator:${context.repo}:${context.baseSha.slice(0, 7)}`;
@@ -138,12 +145,13 @@ async function migrate(deps: WorkflowDeps, context: StageContext): Promise<Stage
   if (run.status !== "succeeded" || !run.result || !run.outFile) {
     throw new Error(run.error ?? `Migrator workflow ${run.status} with no result`);
   }
-  return migrationOutput(run.result, run.outFile);
+  return { ...migrationOutput(run.result, run.outFile), omega: omegaOf(deps.store, run.runKey) };
 }
 
-function verifiedOutput({ result, outFile }: VerifierOutcome, note = ""): StageOutput {
+function verifiedOutput(store: CheckpointStore, { result, outFile, runKey }: VerifierOutcome, note = ""): StageOutput {
   const detail = `verified ${result.fixSha}, SonarQube gate ${result.gate.status}${note}`;
-  return { usable: true, detail, file: outFile, producedAt: result.completedAt, needsHuman: note !== "" };
+  const omega = omegaOf(store, runKey);
+  return { usable: true, detail, file: outFile, producedAt: result.completedAt, needsHuman: note !== "", omega };
 }
 
 /** A red gate on the first verification: one remediation, then the verification of the new head. */
@@ -160,16 +168,16 @@ async function remediateAndVerify(deps: WorkflowDeps, context: StageContext, fir
     mayPay: context.allowModelCall
   };
   const remediation = await runRemediation(options);
-  if (remediation.outcome !== "remediated") return verifiedOutput(first, `; needs-human: ${remediation.reason}`);
+  if (remediation.outcome !== "remediated") return verifiedOutput(store, first, `; needs-human: ${remediation.reason}`);
   const second = await verifyAgain();
   const status = second.result.gate.status;
   const ledger = new Ledger({ runId: `remediate:${context.repo}`, runsDir: context.runsDir });
   const { issueCount, oldHeadSha, newHeadSha } = remediation;
   ledger.append("sonar.remediation", "completed", { repo: context.repo, issueCount, oldHeadSha, newHeadSha, gate: status });
-  if (status === "OK") return verifiedOutput(second);
+  if (status === "OK") return verifiedOutput(store, second);
   const reason = "the gate is still red after the one remediation";
   ledger.append("sonar.remediation", "needs_human", { repo: context.repo, reason });
-  return verifiedOutput(second, `; needs-human: ${reason}`);
+  return verifiedOutput(store, second, `; needs-human: ${reason}`);
 }
 
 async function verify(deps: WorkflowDeps, context: StageContext): Promise<StageOutput> {
@@ -180,7 +188,7 @@ async function verify(deps: WorkflowDeps, context: StageContext): Promise<StageO
   const options = { ...verifierSettings, migrationPath, from, gh, sonar, store, runsDir };
   const verifyOnce = () => runVerifierWorkflow(options);
   const first = await verifyOnce();
-  if (first.result.gate.status === "OK") return verifiedOutput(first);
+  if (first.result.gate.status === "OK") return verifiedOutput(store, first);
   return remediateAndVerify(deps, context, first, verifyOnce);
 }
 
@@ -194,6 +202,40 @@ async function guard({ gh }: WorkflowDeps, context: StageContext): Promise<Stage
   });
   const arming = record.armed ? "armed" : "not armed";
   return { usable: true, detail: `Merge Guard: ${record.verdict}, ${arming}`, file: outFile };
+}
+
+/** A run key names no night, so what an earlier night saved under it is set aside: its runs are not fresh. */
+function forgetOtherNight(store: CheckpointStore, runKey: string, nightId: string): void {
+  const ownerKey = `${runKey}:night`;
+  if (store.load<{ nightId: string }>(ownerKey)?.nightId === nightId) return;
+  for (const key of [runKey, `${runKey}:runs`]) store.archive(key, nightId);
+  store.save(ownerKey, { nightId });
+}
+
+/** The canary again, on the head of `ref`. */
+async function recheck(deps: WorkflowDeps, context: RecheckContext, ref: string): Promise<RecheckResult> {
+  const { gh, store, verifierSettings } = deps;
+  const { repo, baseRef, baseSha, from, to, runsDir, nightId, slot } = context;
+  const runKey = `recheck:v1:${repo}:${ref}:${baseSha.slice(0, 7)}:${slot}`;
+  forgetOtherNight(store, runKey, nightId);
+  // GitHub only starts new runs for a new commit, so each re-check has branches of its own. A `ready/` branch gets
+  // its pull requests against the target's base branch, where the workflows are known to run.
+  const lanes = { tag: `recheck-${slug(`${nightId}:${ref}:${slot}`)}`, prBase: isReadyBranch(ref) ? baseRef : ref };
+  const run = store.load(runKey)?.checkpoint
+    ? await resumeCanaryWorkflow({ runKey, gh, store, runsDir, lanes })
+    : await runCanaryWorkflow({ ...verifierSettings, repo, baseRef: ref, from, to, gh, store, runKey, runsDir, lanes });
+  const { result } = run;
+  if (result.baseSha !== baseSha) {
+    throw new Error(`${ref} moved during the re-check: expected ${baseSha}, the canary ran on ${result.baseSha}.`);
+  }
+  const jobs = result.jobs.map((job) => ({
+    name: `${job.workflowName} / ${job.name}`,
+    fromResult: job.control?.conclusion ?? "missing",
+    toResult: job.canary?.conclusion ?? "missing"
+  }));
+  const name = `recheck-${slug(ref)}-${slot}`;
+  const file = writeEvidence(context, name, { repo, ref, sha: baseSha, slot, jobs, canary: result });
+  return { ref, sha: baseSha, jobs, file };
 }
 
 export function workflowStages(deps: WorkflowDeps): NightStages {
@@ -212,6 +254,7 @@ export function workflowStages(deps: WorkflowDeps): NightStages {
       return (await deps.gh.getPullRequest(repo, prNumber)).head.sha;
     },
     canResumeMigration: (context) => hasResult(deps.store, context) || agentFinished(deps.store, context),
-    readProvenance: (record) => readProvenance(deps.gh, record)
+    readProvenance: (record) => readProvenance(deps.gh, record),
+    recheck: (context, ref) => recheck(deps, context, ref)
   };
 }

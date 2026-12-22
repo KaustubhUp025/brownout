@@ -392,6 +392,28 @@ export class FakeGitHubClient implements GitHubClient {
     this.readied.push(prNumber);
   }
 
+  /** The contexts the rulesets require, without the Guard's own. */
+  private otherRequiredChecks(): string[] {
+    return Array.from(this.rulesets.values())
+      .flatMap((ruleset) => ruleset.rules)
+      .filter((rule) => rule.type === "required_status_checks")
+      .flatMap((rule) => (rule.parameters?.required_status_checks ?? []) as Array<{ context: string }>)
+      .map((check) => check.context)
+      .filter((context) => context !== "brownout/guard");
+  }
+
+  private isGreen(sha: string, context: string): boolean {
+    const byCheckRun = (this.checkRuns.get(sha) ?? []).some((c) => c.name === context && c.conclusion === "success");
+    const byStatus = (this.commitStatuses.get(sha) ?? []).some((s) => s.context === context && s.state === "success");
+    return byCheckRun || byStatus;
+  }
+
+  /** GitHub refuses to arm a pull request that could merge already. With no other required check, the Guard decides. */
+  private isCleanStatus(sha: string): boolean {
+    const guard = this.statuses.filter((s) => s.sha === sha && s.status.context === "brownout/guard").at(-1);
+    return guard?.status.state === "success" && this.otherRequiredChecks().every((context) => this.isGreen(sha, context));
+  }
+
   public async enableAutoMerge(repo: string, prNumber: number, expectedHeadOid: string): Promise<void> {
     this.writes.push(`enableAutoMerge ${repo} ${prNumber}`);
     this.armedHeads.push(expectedHeadOid);
@@ -399,6 +421,7 @@ export class FakeGitHubClient implements GitHubClient {
     if (!pr) throw new Error(`HTTP 404: ${repo}#${prNumber}`);
     if (pr.head.sha !== expectedHeadOid) throw new Error(`GitHub refused: ${repo}#${prNumber} head is not ${expectedHeadOid}`);
     if (pr.draft) throw new Error(`GitHub refused: ${repo}#${prNumber} is a draft`);
+    if (this.isCleanStatus(expectedHeadOid)) throw new Error("Pull request is in clean status");
     pr.autoMerge = true;
     this.armed.push(prNumber);
   }

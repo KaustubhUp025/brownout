@@ -5,6 +5,9 @@
     { "repo": "KaustubhUp025/quote-selection", "baseRef": "main" },
     { "repo": "KaustubhUp025/apitap", "baseRef": "main" },
     { "repo": "KaustubhUp025/crx-gcal-url-opener", "baseRef": "main" },
-    { "repo": "KaustubhUp025/playwright", "baseRef": "main" }
+    { "repo": "KaustubhUp025/playwright", "baseRef": "main" },
+    { "repo": "KaustubhUp025/EX-Installer", "baseRef": "main" },
+    { "repo": "KaustubhUp025/dba-master", "baseRef": "pre-fix" },
+    { "repo": "KaustubhUp025/kiwi-js", "baseRef": "pre-fix" }
   ]
 }

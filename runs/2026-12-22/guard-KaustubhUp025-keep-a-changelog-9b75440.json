@@ -1,0 +1,156 @@
+{
+  "repo": "KaustubhUp025/keep-a-changelog",
+  "prNumber": 8,
+  "baseSha": "08d0df5a7e93b71d902def8be0f0d40025b56289",
+  "fixSha": "9b75440ac128bb36bd6c83ad38bfb9e6bdb1ff91",
+  "decidedAt": "2026-12-22T06:58:03.720Z",
+  "verdict": "pass",
+  "checks": [
+    {
+      "id": "fix_pr",
+      "status": "pass",
+      "detail": "open at 9b75440ac128bb36bd6c83ad38bfb9e6bdb1ff91"
+    },
+    {
+      "id": "evidence",
+      "status": "pass",
+      "detail": "migration, verification, canary and PR agree"
+    },
+    {
+      "id": "runs",
+      "status": "pass",
+      "detail": "every workflow run succeeded on both images"
+    },
+    {
+      "id": "jobs_present",
+      "status": "pass",
+      "detail": "3 jobs on both images, including all canary jobs"
+    },
+    {
+      "id": "jobs_success",
+      "status": "pass",
+      "detail": "every job succeeded on both images"
+    },
+    {
+      "id": "regression_fixed",
+      "status": "pass",
+      "detail": "passed on the new image: CI checks / axe"
+    },
+    {
+      "id": "sonar_gate",
+      "status": "pass",
+      "detail": "OK for 9b75440ac128bb36bd6c83ad38bfb9e6bdb1ff91"
+    },
+    {
+      "id": "allowed_files",
+      "status": "pass",
+      "detail": "2 changed files, all allowed"
+    },
+    {
+      "id": "no_github_changes",
+      "status": "pass",
+      "detail": "nothing under .github/ changed"
+    },
+    {
+      "id": "tests_intact",
+      "status": "pass",
+      "detail": "no test removed, skipped or weakened"
+    },
+    {
+      "id": "package_json",
+      "status": "pass",
+      "detail": "no downgrade, prerelease or script change"
+    },
+    {
+      "id": "lockfile_audit",
+      "status": "pass",
+      "detail": "lockfile audit passed"
+    },
+    {
+      "id": "diff_size",
+      "status": "pass",
+      "detail": "2 files, 2 lines outside the lockfile"
+    },
+    {
+      "id": "review_rules",
+      "status": "pass",
+      "detail": "no rule asks for a human"
+    }
+  ],
+  "receipt": {
+    "fixSha": "9b75440ac128bb36bd6c83ad38bfb9e6bdb1ff91",
+    "expectedHeadOid": "9b75440ac128bb36bd6c83ad38bfb9e6bdb1ff91",
+    "baseRef": "ready/ubuntu-26.04",
+    "diffSha256": "02026392abc83564ccfb1ff214ff11ee65b31b127eaaa1004696971ecaaebe6f",
+    "sonar": {
+      "projectKey": "KaustubhUp025_keep-a-changelog",
+      "gate": "OK",
+      "analysedSha": "9b75440ac128bb36bd6c83ad38bfb9e6bdb1ff91",
+      "analysisDate": "2026-12-21T18:48:26+0000"
+    },
+    "checks": [
+      {
+        "id": "fix_pr",
+        "status": "pass"
+      },
+      {
+        "id": "evidence",
+        "status": "pass"
+      },
+      {
+        "id": "runs",
+        "status": "pass"
+      },
+      {
+        "id": "jobs_present",
+        "status": "pass"
+      },
+      {
+        "id": "jobs_success",
+        "status": "pass"
+      },
+      {
+        "id": "regression_fixed",
+        "status": "pass"
+      },
+      {
+        "id": "sonar_gate",
+        "status": "pass"
+      },
+      {
+        "id": "allowed_files",
+        "status": "pass"
+      },
+      {
+        "id": "no_github_changes",
+        "status": "pass"
+      },
+      {
+        "id": "tests_intact",
+        "status": "pass"
+      },
+      {
+        "id": "package_json",
+        "status": "pass"
+      },
+      {
+        "id": "lockfile_audit",
+        "status": "pass"
+      },
+      {
+        "id": "diff_size",
+        "status": "pass"
+      },
+      {
+        "id": "review_rules",
+        "status": "pass"
+      }
+    ]
+  },
+  "armed": true,
+  "status": {
+    "context": "brownout/guard",
+    "state": "success",
+    "description": "Merge Guard PASS"
+  }
+}

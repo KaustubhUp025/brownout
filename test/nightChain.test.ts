@@ -184,6 +184,14 @@ describe("night with the real stages", () => {
     expect(agentRuns(result.ledgerFile)).toBe(1);
     expect(fixPrs()).toHaveLength(1);
 
+    // Every stage before the Guard is an Omega workflow, and hands over from a saved checkpoint of it.
+    const handoffs = events(result.ledgerFile, "omega.handoff").map((r) => r.data);
+    expect(handoffs.map((h) => h.from)).toEqual(STAGE_NAMES.slice(0, -1));
+    for (const handoff of handoffs) {
+      expect(handoff.runKey).toEqual(expect.any(String));
+      expect(handoff.checkpointId).toMatch(/^workflow_checkpoint_/);
+    }
+
     const fix = fixPrs()[0];
     const guard = events(result.ledgerFile, "stage.completed").find((r) => r.data.stage === "guard")!;
     const verdict = JSON.parse(fs.readFileSync(path.resolve(path.dirname(result.ledgerFile), guard.data.resultFile), "utf8"));
@@ -269,7 +277,7 @@ describe("night with the real stages", () => {
     };
     gh.getJobLog = async (_repo, jobId) => {
       const job = [...gh.jobs.values()].flat().find((j) => j.id === jobId);
-      return job?.name === "test" ? "conda: command not found" : UNSUPPORTED;
+      return job?.name === "test" ? "conda: command not found\n##[error]Process completed with exit code 127." : UNSUPPORTED;
     };
 
     const result = await night();

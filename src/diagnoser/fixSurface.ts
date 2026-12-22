@@ -1,18 +1,24 @@
 import { GitHubClient, isNotFound } from "../github/gh.js";
 import { Ledger } from "../store/ledger.js";
-import { validateComponent } from "../util/sanitize.js";
+import { sanitizeTerminalOutput, validateComponent } from "../util/sanitize.js";
+import { parseMissingCommand } from "./signatures.js";
 
 export interface FixSurfaceItem {
   path: string;
   line: number;
   declared: string;
-  kind: "dependency" | "setup-action" | "run-step";
+  /** `npm-script` is a script line of `package.json` that calls a tool; it is no dependency a run could change. */
+  kind: "dependency" | "setup-action" | "run-step" | "npm-script";
 }
 
 export interface FixSurfaceResult {
   fixSurface: FixSurfaceItem[];
   candidatePackage?: string;
   candidateVersion?: string;
+  /** One plain sentence on why this is the fix surface. */
+  reason?: string;
+  /** Set when no automatic fix may be started for this diagnosis. */
+  needsHuman?: boolean;
 }
 
 type Candidate = Pick<FixSurfaceResult, "candidatePackage" | "candidateVersion">;
@@ -70,6 +76,125 @@ async function readIfExists<T>(read: Promise<T>): Promise<T | undefined> {
     if (isNotFound(err)) return undefined;
     throw err;
   }
+}
+
+/** True when a shell line runs `command` itself, as the first word of a command, not through `npm run`, `npx` or a script. */
+function callsDirectly(text: string, command: string): boolean {
+  for (const segment of text.split(/&&|\|\||[;|(]/)) {
+    const words = segment.trim().replace(/^["']/, "").split(/\s+/).filter(Boolean);
+    let i = 0;
+    while (i < words.length && /^[A-Za-z_]\w*=\S*$/.test(words[i])) i++;
+    if (words[i] === command) return true;
+  }
+  return false;
+}
+
+/** The lines of a workflow file whose `run` step calls `command` itself, also inside a `run: |` block. */
+function directRunLines(content: string, command: string): Array<{ line: number; text: string }> {
+  const lines = content.split(/\r?\n/);
+  const found: Array<{ line: number; text: string }> = [];
+  let blockIndent = -1;
+  for (let i = 0; i < lines.length; i++) {
+    const text = lines[i];
+    if (blockIndent >= 0) {
+      const indent = text.length - text.trimStart().length;
+      if (text.trim() === "" || indent > blockIndent) {
+        if (callsDirectly(text, command)) found.push({ line: i + 1, text: text.trim() });
+        continue;
+      }
+      blockIndent = -1;
+    }
+    const run = /^\s*(?:-\s+)?run:\s*(.*)$/.exec(text);
+    if (!run) continue;
+    const rest = run[1].trim();
+    if (/^[|>][+-]?\d*\s*(?:#.*)?$/.test(rest)) {
+      blockIndent = text.indexOf("run:");
+    } else if (callsDirectly(rest, command)) {
+      found.push({ line: i + 1, text: text.trim() });
+    }
+  }
+  return found;
+}
+
+/** The script lines of `package.json` that call `command` itself. */
+function directScriptLines(pkgContent: string, command: string): Array<{ line: number; text: string }> {
+  const lines = pkgContent.split(/\r?\n/);
+  const found: Array<{ line: number; text: string }> = [];
+  let inScripts = false;
+  for (let i = 0; i < lines.length; i++) {
+    const text = lines[i];
+    if (!inScripts) {
+      inScripts = /^\s*"scripts"\s*:\s*\{/.test(text);
+      continue;
+    }
+    if (/^\s*\},?\s*$/.test(text)) break;
+    const script = /^\s*"[^"]+"\s*:\s*("(?:[^"\\]|\\.)*")/.exec(text);
+    if (!script) continue;
+    try {
+      if (callsDirectly(JSON.parse(script[1]) as string, command)) found.push({ line: i + 1, text: text.trim() });
+    } catch {
+      // A script value that is no valid JSON string calls nothing.
+    }
+  }
+  return found;
+}
+
+/**
+ * The fix surface of a command the new image no longer has, by where the log shows it was called:
+ * - by the step's `run` itself (bash prints `...: line <n>: X: command not found`): only a workflow edit can fix it,
+ *   so the surface is the `run-step` line, which the migrator refuses;
+ * - by an npm script (`sh: 1: X: not found`): the surface is the script line, with the kind `npm-script` and
+ *   `needsHuman`, so that no paid run starts. Whether `package.json` declares the package or not, no version change
+ *   fixes it, so this never returns a `dependency` item.
+ * `image` is the label of the image the canary ran on, for the reasons.
+ */
+export async function findRemovedToolFixSurface(
+  repo: string,
+  baseSha: string,
+  command: string,
+  packageName: string,
+  evidenceLine: string,
+  image: string,
+  gh: GitHubClient
+): Promise<FixSurfaceResult> {
+  const form = parseMissingCommand(evidenceLine)?.form;
+  const pkgContent = await readIfExists(gh.readFile(repo, baseSha, "package.json"));
+  const imageLabel = sanitizeTerminalOutput(image) || "new";
+
+  if (form === "sh") {
+    const scriptLines = pkgContent ? directScriptLines(pkgContent, command) : [];
+    const items = scriptLines.map((l) => ({ path: "package.json", line: l.line, declared: l.text, kind: "npm-script" as const }));
+    if (pkgContent && declaredDependencies(pkgContent).has(packageName)) {
+      return {
+        fixSurface: items,
+        needsHuman: true,
+        reason: `package.json declares \`${packageName}\`, but it was not installed when the script ran, so a human must look at the install step.`
+      };
+    }
+    if (scriptLines.length === 0) {
+      return {
+        fixSurface: [],
+        reason: `The log shows an npm script calling \`${command}\`, but no script of package.json calls it, so a human must find the call.`
+      };
+    }
+    return {
+      fixSurface: items,
+      needsHuman: true,
+      reason: `An npm script calls \`${command}\`, which the ${imageLabel} image no longer installs globally, and package.json does not declare \`${packageName}\`, so a human must add it.`
+    };
+  }
+
+  const workflowFiles = (await readIfExists(gh.listWorkflowFiles(repo, baseSha))) ?? [];
+  const fixSurface: FixSurfaceItem[] = workflowFiles.flatMap((file) =>
+    directRunLines(file.content, command).map((l) => ({ path: file.path, line: l.line, declared: l.text, kind: "run-step" as const }))
+  );
+  return {
+    fixSurface,
+    reason:
+      fixSurface.length > 0
+        ? `A workflow step runs \`${command}\` itself, which the ${imageLabel} image no longer installs globally, so only a change to the workflow can fix it.`
+        : `The log shows \`${command}\` missing, but no workflow step runs it itself, so a human must find the call.`
+  };
 }
 
 export async function normalizeComponent(

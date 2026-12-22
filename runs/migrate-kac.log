@@ -1,0 +1,15 @@
+Running migrator workflow for runs/2026-12-18/diagnosis-KaustubhUp025-keep-a-changelog-08d0df5.json...
+(node:114515) [OMEGA_WORKFLOW_TOOL_JOURNAL_ABSENT] Warning: tool calls re-run on resume: no durable tool journal. Set up a tool journal, or move effects after the last workflowInterrupt() call; see https://docs.futureagi.com/docs/omega/orchestration/workflows-execution#pause-inside-a-tool-step
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+=== Migrator Execution Results ===
+Repo: KaustubhUp025/keep-a-changelog (base: 08d0df5)
+Branch: tm/fix/08d0df5/playwright-ubuntu-26.04
+Draft PR: https://github.com/KaustubhUp025/keep-a-changelog/pull/8
+Component: playwright -> Target: ubuntu-26.04
+Tirion Session: sess_ceab992b206621ec (Cost: $0.0079)
+Changed Files: package-lock.json, package.json
+Outcome: done
+Summary: Upgraded @playwright/test 1.60.0 -> 1.66.1 via npm install --save-dev; lockfile regenerated. Installed playwright-core 1.66.1 includes ubuntu26.04-x64 chromium support. CI not run locally.
+===================================
+

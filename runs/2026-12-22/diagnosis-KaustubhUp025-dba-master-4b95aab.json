@@ -1,0 +1,42 @@
+{
+  "repo": "KaustubhUp025/dba-master",
+  "baseSha": "4b95aab9fc4773c57bfe17c1459bd949d23efd3f",
+  "sha7": "4b95aab",
+  "from": "ubuntu-24.04",
+  "to": "ubuntu-26.04",
+  "canaryResultPath": "runs/2026-12-22/canary-KaustubhUp025-dba-master-4b95aab.json",
+  "diagnoses": [
+    {
+      "workflow": "CI",
+      "job": "build",
+      "failedStep": "Run npm run typecheck",
+      "component": "typescript",
+      "kind": "removed-tool",
+      "method": "signature",
+      "confidence": 0.9,
+      "evidence": [
+        "2026-12-22T06:41:54.6020823Z sh: 1: tsc: not found"
+      ],
+      "manifestRef": "https://github.com/actions/runner-images/issues/14226",
+      "signatureId": "removed-tool-tsc",
+      "sourceUrl": "https://github.com/actions/runner-images/issues/14226",
+      "fixSurface": [
+        {
+          "path": "package.json",
+          "line": 18,
+          "declared": "\"build\": \"tsc\",",
+          "kind": "npm-script"
+        },
+        {
+          "path": "package.json",
+          "line": 21,
+          "declared": "\"typecheck\": \"tsc --noEmit\",",
+          "kind": "npm-script"
+        }
+      ],
+      "needsHuman": true,
+      "reason": "An npm script calls `tsc`, which the ubuntu-26.04 image no longer installs globally, and package.json does not declare `typescript`, so a human must add it.",
+      "markdownSummary": "### Diagnosis: CI / build\n- **Verdict**: Environment Regression (ubuntu-24.04 -> ubuntu-26.04)\n- **Component**: `typescript` (`removed-tool`)\n- **Method**: signature (confidence: 0.9)\n- **Evidence**:\n  > 2026-12-22T06:41:54.6020823Z sh: 1: tsc: not found\n- **Fix Surface**:\n- `package.json:18` (npm-script): `\"build\": \"tsc\",`\n- `package.json:21` (npm-script): `\"typecheck\": \"tsc --noEmit\",`\n- **Candidate Version**: N/A\n- **Reason**: An npm script calls `tsc`, which the ubuntu-26.04 image no longer installs globally, and package.json does not declare `typescript`, so a human must add it.\n- **Needs a human**: yes"
+    }
+  ]
+}

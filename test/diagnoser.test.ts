@@ -4,8 +4,12 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
+import type { ModelProvider } from "@future-agi/omega-core";
 import { scriptedModel } from "@future-agi/omega-core/testing";
 import { resumeDiagnoserWorkflow, runDiagnoserWorkflow } from "../src/crew/diagnoserWorkflow.js";
+import { runMigratorWorkflow } from "../src/crew/migratorWorkflow.js";
+import { MODEL_KEY_ENV } from "../src/config/model.js";
+import type { SandboxRunner } from "../src/sandbox/runner.js";
 import { findFixSurface, normalizeComponent } from "../src/diagnoser/fixSurface.js";
 import { runLlmFallback } from "../src/diagnoser/llmFallback.js";
 import { matchManifest } from "../src/diagnoser/matchManifest.js";
@@ -49,12 +53,278 @@ describe("Diagnoser Module Tests", () => {
   });
 
   it("signature matching identifies removed tool from command not found line", () => {
-    const excerpt = "conda: command not found\nProcess exited with code 127";
+    const excerpt = "conda: command not found\n##[error]Process completed with exit code 127.";
     const match = matchSignatures(excerpt, sampleManifest);
 
     expect(match).not.toBeNull();
     expect(match?.component).toBe("miniconda");
     expect(match?.kind).toBe("removed-tool");
+  });
+
+  describe("a command the new image no longer has", () => {
+    const real = JSON.parse(fs.readFileSync("data/image-shifts/ubuntu-24.04_to_ubuntu-26.04.json", "utf8")) as ImageShiftManifest;
+    const EXIT_127 = "##[error]Process completed with exit code 127.";
+    const WARNING =
+      "2026-12-22T06:41:54.8534073Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4";
+
+    it("names typescript for the sh form, and never node", () => {
+      const excerpt = ["2026-12-22T06:41:54.6020823Z sh: 1: tsc: not found", EXIT_127, WARNING].join("\n");
+      const match = matchSignatures(excerpt, real);
+      expect(match).toMatchObject({ component: "typescript", kind: "removed-tool", signatureId: "removed-tool-tsc" });
+      expect(match?.evidence).toEqual(["2026-12-22T06:41:54.6020823Z sh: 1: tsc: not found"]);
+      expect(matchManifest(excerpt, real)?.component).not.toBe("Node.js");
+    });
+
+    it("names typescript for the bash form", () => {
+      const line = "/home/runner/work/_temp/0dc2b8e4.sh: line 1: tsc: command not found";
+      expect(matchSignatures([line, EXIT_127].join("\n"), real)).toMatchObject({ component: "typescript", signatureId: "removed-tool-tsc" });
+    });
+
+    it.each([
+      ["a probe followed by another failure", 'which gulp || echo "gulp: command not found"\ngulp: command not found\n##[error]Process completed with exit code 1.'],
+      ["npm cache is not found", `npm cache is not found\n${EXIT_127}`],
+      ["a command that is not removed", `sh: 1: eslint: not found\n${EXIT_127}`],
+      ["only the Node.js 20 warning", `${WARNING}\nsomething else failed\n##[error]Process completed with exit code 1.`]
+    ])("does not match %s", (_name, excerpt) => {
+      expect(matchSignatures(excerpt, real)).toBeNull();
+      expect(matchManifest(excerpt, real)).toBeNull();
+    });
+
+    it("does not take a tool the manifest does not name as removed", () => {
+      expect(matchSignatures(`sh: 1: tsc: not found\n${EXIT_127}`, sampleManifest)).toBeNull();
+    });
+  });
+
+  describe("the diagnoser workflow on a command the new image no longer has", () => {
+    const BASE_SHA = "a".repeat(40);
+    const EXIT_127 = "##[error]Process completed with exit code 127.";
+    const EXIT_1 = "##[error]Process completed with exit code 1.";
+    const NODE_20_WARNING =
+      "##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4";
+    const REAL_MANIFEST = "data/image-shifts/ubuntu-24.04_to_ubuntu-26.04.json";
+
+    const lineOf = (text: string, needle: string) => text.split("\n").findIndex((line) => line.includes(needle)) + 1;
+
+    interface WorkflowRun {
+      result: Awaited<ReturnType<typeof runDiagnoserWorkflow>>;
+      generate: ReturnType<typeof vi.fn>;
+      testDir: string;
+    }
+
+    /** Runs the real diagnoser workflow on a log, with the repository's files given by FakeGitHubClient. */
+    async function withDiagnosis(
+      options: { repo: string; log: string[]; files: Record<string, string>; to?: string; withProvider?: boolean },
+      use: (run: WorkflowRun) => Promise<void>
+    ): Promise<void> {
+      const testDir = fs.mkdtempSync(path.join(os.tmpdir(), "brownout-removed-tool-"));
+      vi.stubEnv("BROWNOUT_TARGETS", options.repo);
+      const generate = vi.fn(async () => {
+        throw new Error("the model provider must not be called");
+      });
+      try {
+        const logPath = path.join(testDir, "job.log");
+        fs.writeFileSync(logPath, options.log.join("\n"));
+        const canaryPath = path.join(testDir, "canary.json");
+        fs.writeFileSync(
+          canaryPath,
+          JSON.stringify({
+            repo: options.repo,
+            baseSha: BASE_SHA,
+            sha7: BASE_SHA.slice(0, 7),
+            from: "ubuntu-24.04",
+            to: options.to ?? "ubuntu-26.04",
+            timestamp: "2026-12-22T00:00:00.000Z",
+            jobs: [
+              {
+                workflowName: "CI",
+                name: "build",
+                verdict: "environment-regression",
+                canary: {
+                  workflowName: "CI",
+                  name: "build",
+                  conclusion: "failure",
+                  durationS: 1,
+                  url: "https://example.com",
+                  failedStep: "Build",
+                  logExcerptPath: logPath
+                }
+              }
+            ]
+          })
+        );
+        const result = await runDiagnoserWorkflow({
+          canaryPath,
+          manifestPath: REAL_MANIFEST,
+          method: "auto",
+          gh: new FakeGitHubClient(options.files, BASE_SHA),
+          store: new CheckpointStore({ stateDir: path.join(testDir, "state") }),
+          ...(options.withProvider === false ? {} : { provider: { generate } as unknown as ModelProvider }),
+          runsDir: path.join(testDir, "runs")
+        });
+        await use({ result, generate, testDir });
+      } finally {
+        vi.unstubAllEnvs();
+        fs.rmSync(testDir, { recursive: true, force: true });
+      }
+    }
+
+    const SH_TSC_LOG = [
+      "> tsc --noEmit",
+      "sh: 1: tsc: not found",
+      EXIT_127,
+      NODE_20_WARNING
+    ];
+    const scriptsOnly = JSON.stringify(
+      { name: "dba-master", keywords: ["typescript"], scripts: { build: "tsc", typecheck: "tsc --noEmit" } },
+      null,
+      2
+    );
+    const withTypescript = JSON.stringify(
+      {
+        name: "dba-master",
+        scripts: { build: "tsc", typecheck: "tsc --noEmit" },
+        devDependencies: { typescript: "^5.4.0" }
+      },
+      null,
+      2
+    );
+
+    it("an npm script that calls tsc, with typescript only in keywords, gives typescript, removed-tool, needsHuman and only the two script lines", async () => {
+      await withDiagnosis({ repo: "owner/dba-master", log: SH_TSC_LOG, files: { "package.json": scriptsOnly } }, async ({ result, generate }) => {
+        const diagnosis = result.diagnoses[0];
+
+        expect(generate).not.toHaveBeenCalled();
+        expect(diagnosis).toMatchObject({ component: "typescript", kind: "removed-tool", needsHuman: true });
+        expect(diagnosis.component).not.toMatch(/node/i);
+        expect(diagnosis.fixSurface).toEqual([
+          { path: "package.json", line: lineOf(scriptsOnly, '"build"'), declared: '"build": "tsc",', kind: "npm-script" },
+          { path: "package.json", line: lineOf(scriptsOnly, '"typecheck"'), declared: '"typecheck": "tsc --noEmit"', kind: "npm-script" }
+        ]);
+        expect(diagnosis.candidateVersion).toBeUndefined();
+        expect(diagnosis.reason).toBe(
+          "An npm script calls `tsc`, which the ubuntu-26.04 image no longer installs globally, and package.json does not declare `typescript`, so a human must add it."
+        );
+      });
+    });
+
+    it("an npm script that calls tsc, with typescript in devDependencies, gives needsHuman, the script lines, no dependency item and the install-step reason", async () => {
+      await withDiagnosis({ repo: "owner/dba-master", log: SH_TSC_LOG, files: { "package.json": withTypescript } }, async ({ result, generate }) => {
+        const diagnosis = result.diagnoses[0];
+
+        expect(generate).not.toHaveBeenCalled();
+        expect(diagnosis).toMatchObject({ component: "typescript", kind: "removed-tool", needsHuman: true });
+        expect(diagnosis.fixSurface.map((item) => item.kind)).toEqual(["npm-script", "npm-script"]);
+        expect(diagnosis.fixSurface.some((item) => item.kind === "dependency")).toBe(false);
+        expect(diagnosis.candidatePackage).toBeUndefined();
+        expect(diagnosis.candidateVersion).toBeUndefined();
+        expect(diagnosis.reason).toBe(
+          "package.json declares `typescript`, but it was not installed when the script ran, so a human must look at the install step."
+        );
+      });
+    });
+
+    it("the reason names the canary's target image, with control characters replaced", async () => {
+      await withDiagnosis(
+        { repo: "owner/dba-master", log: SH_TSC_LOG, files: { "package.json": scriptsOnly }, to: "ubuntu-27.04\u001b[2J" },
+        async ({ result }) => {
+          expect(result.diagnoses[0].reason).toContain("which the ubuntu-27.04?[2J image no longer installs globally");
+          expect(result.diagnoses[0].reason).not.toContain("ubuntu-26.04");
+        }
+      );
+    });
+
+    const KIWI_LOG = ["/home/runner/work/_temp/a.sh: line 1: tsc: command not found", EXIT_127];
+    const KIWI_STEPS_HEAD = "name: CI\non: push\njobs:\n  build:\n    runs-on: ubuntu-26.04\n    steps:\n      - uses: actions/checkout@v4\n";
+
+    /** Gives the diagnosis file to the real migrator workflow, with a Tirion runner that fails the test when called. */
+    async function migrate(run: WorkflowRun) {
+      const fail = async () => {
+        throw new Error("the Tirion runner must not be called");
+      };
+      const sandboxRunner: SandboxRunner = { runAttempt: vi.fn(fail), cleanOrphans: vi.fn(fail) };
+      const outcome = await runMigratorWorkflow({
+        diagnosisPath: run.result.outFile!,
+        gh: new FakeGitHubClient({}, BASE_SHA),
+        store: new CheckpointStore({ stateDir: path.join(run.testDir, "migrator-state") }),
+        runsDir: path.join(run.testDir, "migrator-runs"),
+        sandboxRunner
+      });
+      return { outcome, sandboxRunner };
+    }
+
+    it("a step `run: tsc` that bash cannot find gives one run-step item, and the migrator refuses it without calling the Tirion runner", async () => {
+      const workflow = `${KIWI_STEPS_HEAD}      - run: tsc\n`;
+      await withDiagnosis(
+        { repo: "owner/kiwi-js", log: KIWI_LOG, files: { ".github/workflows/ci.yml": workflow } },
+        async (run) => {
+          const diagnosis = run.result.diagnoses[0];
+
+          expect(run.generate).not.toHaveBeenCalled();
+          expect(diagnosis).toMatchObject({ component: "typescript", kind: "removed-tool" });
+          expect(diagnosis.fixSurface).toEqual([
+            { path: ".github/workflows/ci.yml", line: lineOf(workflow, "run: tsc"), declared: "- run: tsc", kind: "run-step" }
+          ]);
+
+          const { outcome, sandboxRunner } = await migrate(run);
+          expect(outcome.status).toBe("succeeded");
+          expect(outcome.result?.outcome).toBe("needs-human");
+          expect(outcome.result?.reason).toContain("Only a workflow change could fix this");
+          expect(sandboxRunner.runAttempt).not.toHaveBeenCalled();
+          expect(sandboxRunner.cleanOrphans).not.toHaveBeenCalled();
+        }
+      );
+    });
+
+    it("a `tsc` line inside a `run: |` block gives that line as the run-step item, and no other line of the block", async () => {
+      const workflow = `${KIWI_STEPS_HEAD}      - name: Build\n        run: |\n          npm ci\n          tsc\n`;
+      await withDiagnosis(
+        { repo: "owner/kiwi-js", log: KIWI_LOG, files: { ".github/workflows/ci.yml": workflow } },
+        async ({ result }) => {
+          expect(result.diagnoses[0].fixSurface).toEqual([
+            { path: ".github/workflows/ci.yml", line: lineOf(workflow, "          tsc"), declared: "tsc", kind: "run-step" }
+          ]);
+        }
+      );
+    });
+
+    it("a subprocess-exited-with-error failure with exit code 1 and the Node.js 20 warning, without a model key, gives unknown and an empty fix surface, not node", async () => {
+      const fetchStub = vi.fn();
+      vi.stubGlobal("fetch", fetchStub);
+      vi.stubEnv(MODEL_KEY_ENV, "");
+      try {
+        await withDiagnosis(
+          {
+            repo: "owner/EX-Installer",
+            log: ["error: subprocess-exited-with-error", EXIT_1, NODE_20_WARNING],
+            files: {},
+            withProvider: false
+          },
+          async ({ result }) => {
+            const diagnosis = result.diagnoses[0];
+
+            expect(diagnosis).toMatchObject({ component: "unknown", kind: "unknown", fixSurface: [] });
+            expect(diagnosis.component).not.toMatch(/node/i);
+            expect(fetchStub).not.toHaveBeenCalled();
+          }
+        );
+      } finally {
+        vi.unstubAllGlobals();
+        vi.unstubAllEnvs();
+      }
+    });
+
+    it("the Playwright log of the axe job still gives playwright, os-support and confidence 0.95", async () => {
+      const log = fs.readFileSync("test/fixtures/canary-CI-checks-axe.log", "utf8").split("\n");
+      await withDiagnosis({ repo: "owner/playwright-repo", log, files: {} }, async ({ result, generate }) => {
+        expect(generate).not.toHaveBeenCalled();
+        expect(result.diagnoses[0]).toMatchObject({
+          component: "playwright",
+          kind: "os-support",
+          confidence: 0.95,
+          signatureId: "playwright-unsupported-os"
+        });
+      });
+    });
   });
 
   it("manifest matching finds component mentioned in log excerpt", () => {
@@ -434,12 +704,12 @@ describe("Diagnoser Module Tests", () => {
     const start = Date.now();
     while (true) {
       const effects = readEffects(testDir);
-      if (effects.some((e) => e.op === "match_signatures_started")) {
+      if (effects.some((e) => e.op === "match_manifest_started")) {
         break;
       }
       if (Date.now() - start > 15000) {
         child.kill("SIGKILL");
-        throw new Error(`Timed out waiting for diagnoser child process to reach match_signatures. Logs: ${childLogs}`);
+        throw new Error(`Timed out waiting for diagnoser child process to reach match_manifest. Logs: ${childLogs}`);
       }
       await new Promise((r) => setTimeout(r, 50));
     }
@@ -453,6 +723,9 @@ describe("Diagnoser Module Tests", () => {
 
     expect(saved).not.toBeNull();
     expect(saved?.checkpoint?.completedNodeIds).toContain("load_canary_result");
+    expect(saved?.checkpoint?.completedNodeIds).toContain("match_signatures");
+    const ran = () => ["load_canary_result", "match_signatures"].map((op) => readEffects(testDir).filter((e) => e.op === op).length);
+    expect(ran()).toEqual([1, 1]);
 
     const baseSha = "08d0df5c1234567890abcdef1234567890abcdef";
     const gh = new FakeGitHubClient(
@@ -468,9 +741,11 @@ describe("Diagnoser Module Tests", () => {
       runKey,
       gh,
       store,
-      runsDir: path.join(testDir, "runs")
+      runsDir: path.join(testDir, "runs"),
+      onToolStart: (op) => fs.appendFileSync(path.join(testDir, "effects.jsonl"), `${JSON.stringify({ op, ts: Date.now() })}\n`, "utf8")
     });
 
+    expect(ran()).toEqual([1, 1]);
     expect(resumeResult.status).toBe("succeeded");
     expect(resumeResult.diagnoses.length).toBeGreaterThan(0);
 

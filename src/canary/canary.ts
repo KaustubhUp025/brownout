@@ -80,9 +80,47 @@ export function classifyVerdict(
   return "incomplete";
 }
 
+const MAX_EXCERPT_LINES = 60;
+const MAX_EXCERPT_BYTES = 8192;
+
+/** The index of the line the failure is reported on: the first exit code error, else the last `##[error]` line. */
+function findErrorLine(lines: string[]): number {
+  const exitIndex = lines.findIndex((line) => line.includes("##[error]Process completed with exit code"));
+  if (exitIndex >= 0) return exitIndex;
+  for (let i = lines.length - 1; i >= 0; i--) {
+    if (lines[i].includes("##[error]")) return i;
+  }
+  return -1;
+}
+
+/**
+ * The lines of the failing step, ending at the error line: from the nearest `##[group]Run ` line above it, at most 60 lines.
+ * When the text is over 8192 bytes, lines are dropped from the start, so that the error at the end stays.
+ */
+function excerptEndingAtError(lines: string[], errorIndex: number): string {
+  let start = Math.max(0, errorIndex - (MAX_EXCERPT_LINES - 1));
+  for (let i = errorIndex; i >= start; i--) {
+    if (lines[i].includes("##[group]Run ")) {
+      start = i;
+      break;
+    }
+  }
+
+  const kept = lines.slice(start, errorIndex + 1).map((line) => sanitizeTerminalOutput(line));
+  while (kept.length > 1 && Buffer.byteLength(kept.join("\n"), "utf8") > MAX_EXCERPT_BYTES) {
+    kept.shift();
+  }
+  const text = kept.join("\n");
+  const buf = Buffer.from(text, "utf8");
+  return buf.length > MAX_EXCERPT_BYTES ? buf.subarray(buf.length - MAX_EXCERPT_BYTES).toString("utf8") : text;
+}
+
 export function extractLogExcerpt(rawLog: string, failedStepName?: string): string {
   if (!rawLog) return "";
   const lines = rawLog.split(/\r?\n/);
+
+  const errorIndex = findErrorLine(lines);
+  if (errorIndex >= 0) return excerptEndingAtError(lines, errorIndex);
 
   let stepLines: string[] = [];
   if (failedStepName) {
