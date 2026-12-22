@@ -1,6 +1,7 @@
 // `brownout guard`: read the evidence, decide, record the decision and optionally post a receipt.
-// It reads the fix PR, posts the `brownout/guard` status on the fix SHA and, for a pass on a `ready/` base, arms
-// GitHub's auto-merge. It never merges; GitHub does, when the Guard and SonarQube both pass.
+// It posts `brownout/guard` = pending on the fix SHA before the checks and, for a pass on a `ready/` base, arms
+// GitHub's auto-merge before it turns that status green. It never merges; GitHub does, when the Guard and SonarQube
+// both pass.
 import fs from "node:fs";
 import path from "node:path";
 import type { CanaryResult } from "../canary/canary.js";
@@ -10,13 +11,16 @@ import { Ledger } from "../store/ledger.js";
 import { neutralizeMentions, sanitizeTerminalOutput } from "../util/sanitize.js";
 import { SHA_PATTERN, loadMigrationResult, readJsonFile } from "../verifier/inputs.js";
 import type { VerificationResult } from "../verifier/types.js";
-import { GuardStatus, armIfPassed, postGuardStatus } from "./arm.js";
+import { GUARD_CONTEXT } from "../github/ready.js";
+import { GuardStatus, GuardTarget, Sleep, concludeGuard, failClosed, logStatus, sendStatus } from "./arm.js";
 import { decide } from "./decide.js";
 import { readGuardEvidence } from "./evidence.js";
 import { CheckStatus, GuardDecision } from "./types.js";
 
 export const EXIT_CODES: Record<CheckStatus, number> = { pass: 0, review: 2, block: 3 };
 export const RECEIPT_MARKER = "<!-- brownout-guard-receipt -->";
+
+const PENDING_STATUS: GuardStatus = { context: GUARD_CONTEXT, state: "pending", description: "Merge Guard running 14 checks" };
 
 export interface GuardRecord extends GuardDecision {
   repo: string;
@@ -26,11 +30,17 @@ export interface GuardRecord extends GuardDecision {
   decidedAt: string;
   /** How the migration was made, when it was not the migrator (for example "brownout pin"). */
   madeBy?: string;
-  /** The `brownout/guard` status posted on the fix SHA. */
+  /** The final `brownout/guard` status posted on the fix SHA. */
   status?: GuardStatus;
+  /** The `brownout/verdict` status, posted only for a pass that was not armed. */
+  verdictStatus?: GuardStatus;
   /** True when GitHub's auto-merge was armed; Brownout never merges. */
   armed?: boolean;
   notArmedReason?: string;
+  /** True when a review or block turned auto-merge off. */
+  disarmed?: boolean;
+  /** Why auto-merge could not be turned off. */
+  disarmError?: string;
 }
 
 export interface RunGuardOptions {
@@ -39,21 +49,17 @@ export interface RunGuardOptions {
   migrationPath: string;
   canaryPath: string;
   runsDir?: string;
+  /** The wait between the reads that confirm arming; a timer when not given. */
+  sleep?: Sleep;
 }
 
-/** Posts the status, then arms when the verdict allows it. The record keeps what was done. */
-async function postStatusAndArm(gh: GitHubClient, ledger: Ledger, record: GuardRecord, prUrl: string): Promise<void> {
-  record.status = await postGuardStatus(gh, record, prUrl);
-  ledger.append("guard.status", "posted", { sha: record.fixSha, ...record.status });
-
-  const outcome = await armIfPassed(gh, record);
-  record.armed = outcome.armed;
-  if (outcome.reason) record.notArmedReason = outcome.reason;
-  ledger.append("guard.armed", outcome.armed ? "armed" : "not_armed", {
-    prNumber: record.prNumber,
-    armed: outcome.armed,
-    ...(outcome.reason ? { reason: outcome.reason } : {})
-  });
+function writeRecord(record: GuardRecord, runsDir: string): string {
+  const outDir = path.join(runsDir, record.decidedAt.slice(0, 10));
+  fs.mkdirSync(outDir, { recursive: true });
+  const name = `guard-${record.repo.replace(/[^a-zA-Z0-9._-]/g, "-")}-${record.fixSha.slice(0, 7)}.json`;
+  const outFile = path.join(outDir, name);
+  fs.writeFileSync(outFile, JSON.stringify(record, null, 2), "utf8");
+  return outFile;
 }
 
 export async function runGuard(options: RunGuardOptions): Promise<{ record: GuardRecord; outFile: string }> {
@@ -67,38 +73,58 @@ export async function runGuard(options: RunGuardOptions): Promise<{ record: Guar
   }
   const canary = readJsonFile(canaryPath) as CanaryResult;
 
-  const sha7 = verification.fixSha.slice(0, 7);
-  const ledger = new Ledger({ runId: `guard:${migration.repo}:${sha7}`, runsDir });
+  const ledger = new Ledger({ runId: `guard:${migration.repo}:${verification.fixSha.slice(0, 7)}`, runsDir });
   ledger.append("guard", "started", { verificationPath, migrationPath, canaryPath });
 
-  const evidence = await readGuardEvidence({ gh, migration, verification, canary });
-  const decision = decide(evidence);
-  const record: GuardRecord = {
+  const target: GuardTarget = {
+    gh,
+    ledger,
     repo: migration.repo,
     prNumber: migration.prNumber,
-    baseSha: migration.baseSha,
     fixSha: verification.fixSha,
-    decidedAt: new Date().toISOString(),
-    ...(migration.madeBy ? { madeBy: migration.madeBy } : {}),
-    ...decision
+    prUrl: migration.prUrl || `https://github.com/${migration.repo}/pull/${migration.prNumber}`,
+    sleep: options.sleep
   };
+  // The required check is held at pending from here, so nothing can merge while the Guard decides and arms.
+  await sendStatus(target, PENDING_STATUS);
+  try {
+    logStatus(target, PENDING_STATUS);
+    const decision = decide(await readGuardEvidence({ gh, migration, verification, canary }));
+    const record: GuardRecord = {
+      repo: migration.repo,
+      prNumber: migration.prNumber,
+      baseSha: migration.baseSha,
+      fixSha: verification.fixSha,
+      decidedAt: new Date().toISOString(),
+      ...(migration.madeBy ? { madeBy: migration.madeBy } : {}),
+      ...decision
+    };
 
-  await postStatusAndArm(gh, ledger, record, migration.prUrl || `https://github.com/${migration.repo}/pull/${migration.prNumber}`);
+    await concludeGuard(target, record);
+    const outFile = writeRecord(record, runsDir);
+    ledger.append("guard", "decided", { verdict: record.verdict, outFile });
+    return { record, outFile };
+  } catch (err: unknown) {
+    await failClosed(target, err);
+    throw err;
+  }
+}
 
-  const outDir = path.join(runsDir, record.decidedAt.slice(0, 10));
-  fs.mkdirSync(outDir, { recursive: true });
-  const outFile = path.join(outDir, `guard-${migration.repo.replace(/[^a-zA-Z0-9._-]/g, "-")}-${sha7}.json`);
-  fs.writeFileSync(outFile, JSON.stringify(record, null, 2), "utf8");
-  ledger.append("guard", "decided", { verdict: record.verdict, outFile });
+function armingText(record: GuardRecord): string {
+  if (record.armed) return "armed";
+  const label = record.verdict === "pass" ? "PASS_NOT_ARMED: " : "";
+  return `not armed: ${label}${sanitizeTerminalOutput(record.notArmedReason ?? "unknown")}`;
+}
 
-  return { record, outFile };
+function disarmText(record: GuardRecord): string {
+  if (record.disarmed) return "; auto-merge disabled";
+  return record.disarmError ? `; disabling auto-merge failed: ${sanitizeTerminalOutput(record.disarmError)}` : "";
 }
 
 function statusLines(record: GuardRecord): string[] {
   if (!record.status) return [];
   const { context, state } = record.status;
-  const arming = record.armed ? "armed" : `not armed: ${sanitizeTerminalOutput(record.notArmedReason ?? "unknown")}`;
-  return [`Status ${context}: ${state}; auto-merge ${arming}`];
+  return [`Status ${context}: ${state}; auto-merge ${armingText(record)}${disarmText(record)}`];
 }
 
 /** One line per check. */

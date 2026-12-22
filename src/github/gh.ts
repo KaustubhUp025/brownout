@@ -105,7 +105,7 @@ export interface RulesetBody {
 export type Ruleset = { id: number; name: string } & Partial<RulesetBody>;
 
 export interface CommitStatusInput {
-  state: "success" | "failure";
+  state: "pending" | "success" | "failure" | "error";
   context: string;
   description: string;
   targetUrl: string;
@@ -203,6 +203,8 @@ export interface GitHubClient {
    * GitHub refuses it if the PR head is not `expectedHeadOid`, the SHA that was verified.
    */
   enableAutoMerge(repo: string, prNumber: number, expectedHeadOid: string): Promise<void>;
+  /** Turns GitHub's auto-merge off again. */
+  disableAutoMerge(repo: string, prNumber: number): Promise<void>;
 }
 
 export function isNotFound(err: unknown): boolean {
@@ -648,6 +650,11 @@ export class GhCliClient implements GitHubClient {
     const mutation =
       "mutation($id: ID!, $oid: GitObjectID!) { enablePullRequestAutoMerge(input: { pullRequestId: $id, mergeMethod: SQUASH, expectedHeadOid: $oid }) { pullRequest { id } } }";
     await this.graphql(mutation, { id: await this.nodeId(repo, prNumber), oid: expectedHeadOid });
+  }
+
+  public async disableAutoMerge(repo: string, prNumber: number): Promise<void> {
+    const mutation = "mutation($id: ID!) { disablePullRequestAutoMerge(input: { pullRequestId: $id }) { pullRequest { id } } }";
+    await this.graphql(mutation, { id: await this.nodeId(repo, prNumber) });
   }
 
   private async nodeId(repo: string, prNumber: number): Promise<string> {

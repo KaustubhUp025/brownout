@@ -95,16 +95,16 @@ describe("src/ no test environment variables check", () => {
     expect(matches).toEqual([]);
   });
 
-  it("the only GraphQL mutations in src/github/gh.ts are markPullRequestReadyForReview and enablePullRequestAutoMerge", () => {
+  it("the only GraphQL mutations in src/github/gh.ts are markPullRequestReadyForReview and enable/disablePullRequestAutoMerge", () => {
     const content = fs.readFileSync(path.resolve("src/github/gh.ts"), "utf8");
     const mutations = [...content.matchAll(/["'`]\s*mutation\b[^{"'`]*\{\s*(\w+)/g)].map((m) => m[1]).sort();
 
-    expect(mutations).toEqual(["enablePullRequestAutoMerge", "markPullRequestReadyForReview"]);
+    expect(mutations).toEqual(["disablePullRequestAutoMerge", "enablePullRequestAutoMerge", "markPullRequestReadyForReview"]);
     expect(content).not.toMatch(/ready_for_review|\/reviews\b/);
   });
 
-  it("enableAutoMerge and markReadyForReview are called only from src/guard/arm.ts", () => {
-    const calls = /\.(enableAutoMerge|markReadyForReview)\s*\(/;
+  it("enableAutoMerge, disableAutoMerge and markReadyForReview are called only from src/guard/arm.ts", () => {
+    const calls = /\.(enableAutoMerge|disableAutoMerge|markReadyForReview)\s*\(/;
     const matches = getAllFiles(path.resolve("src"), "")
       .filter((file) => calls.test(fs.readFileSync(file, "utf8")))
       .map((file) => path.relative(process.cwd(), file).replace(/\\/g, "/"));

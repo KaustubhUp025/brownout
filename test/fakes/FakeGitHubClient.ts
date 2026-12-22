@@ -45,6 +45,8 @@ export class FakeGitHubClient implements GitHubClient {
   /** Pull requests taken out of draft, and those with auto-merge armed, by number. */
   public readied: number[] = [];
   public armed: number[] = [];
+  /** Pull requests whose auto-merge was turned off, by number. */
+  public disarmed: number[] = [];
   /** The expectedHeadOid of each enableAutoMerge call. */
   public armedHeads: string[] = [];
   /** Every write asked of this client by the ready branch, setting, ruleset, status and arming calls, in order. */
@@ -386,6 +388,14 @@ export class FakeGitHubClient implements GitHubClient {
     if (pr.draft) throw new Error(`GitHub refused: ${repo}#${prNumber} is a draft`);
     pr.autoMerge = true;
     this.armed.push(prNumber);
+  }
+
+  public async disableAutoMerge(repo: string, prNumber: number): Promise<void> {
+    this.writes.push(`disableAutoMerge ${repo} ${prNumber}`);
+    const pr = this.prs.get(prNumber);
+    if (!pr) throw new Error(`HTTP 404: ${repo}#${prNumber}`);
+    pr.autoMerge = false;
+    this.disarmed.push(prNumber);
   }
 
   // Helpers for testing

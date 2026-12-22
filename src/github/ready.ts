@@ -4,6 +4,8 @@ import type { GitHubClient } from "./gh.js";
 export const READY_PREFIX = "ready/";
 export const READY_RULESET = "brownout-ready";
 export const GUARD_CONTEXT = "brownout/guard";
+/** Carries a pass that could not be armed. Never a required check: the ruleset does not name it. */
+export const VERDICT_CONTEXT = "brownout/verdict";
 export const SONAR_CONTEXT = "SonarCloud Code Analysis";
 /** The SonarQube Cloud GitHub App, read from a real check run; pinning it keeps any other actor from satisfying the check. */
 export const SONAR_INTEGRATION_ID = 12526;
