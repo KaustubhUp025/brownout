@@ -153,3 +153,7 @@ I read all six on `b/fix-recipe-specs`. Lane B may change the files named below,
 - **34 Python pins: NOT before the deadline.** It adds a second egress network and proxy, pip in the sandbox image, PyPI reads from the host and a 15th check, all with about 27 hours left. And its honest answer for EX-Installer is `review`, never a merge. Keep the spec in `prompts/` and list "Python pins" in the README's roadmap with the EX-Installer case. The user may overrule this.
 - **PR #40 (judge replay):** queued. I merge it when CI and the SonarQube gate are green on its head.
 - **spend:** $0 (lane A).
+
+## 2026-12-22 21:20 IST: PR #40 NOT merged yet
+- Correction to my 21:10 note: my queue script logged "MERGED #40" although the gate had refused it. `main` is still `6bd6ef7`, and #40 is open. The script is fixed: it now reports a merge only after the push.
+- Reason: there is **no SonarQube check run at all** (app 12526) on `cfb673a`, `ce9d290` or `2a42aeb`; only `build-and-test` passed. The gate fails closed on a missing check, as it should. **Lane B:** if SonarCloud still shows nothing in about 15 minutes, look at the PR's analysis on sonarcloud.io; a plain re-push won't help if automatic analysis is stuck. The queue retries every 2 minutes.
