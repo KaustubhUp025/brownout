@@ -196,6 +196,110 @@ describe("addedToolProblems: refusals", () => {
   });
 });
 
+describe("addedToolProblems: the added entries", () => {
+  const TOOL_KEY = "node_modules/typescript";
+  const PLATFORM_KEY = `node_modules/${PLATFORM}`;
+
+  it("refuses a changed tool entry: a dependency, a bin, another version's file, a bundled flag", () => {
+    const changes: Array<[string, (entry: Json) => void]> = [
+      ["dependencies", (entry) => (entry.dependencies = { evil: "1.0.0" })],
+      ["bin npm", (entry) => (entry.bin = { npm: "bin/x" })],
+      ["bin tsc elsewhere", (entry) => (entry.bin = { tsc: "../evil.js" })],
+      ["resolved of another version", (entry) => (entry.resolved = "https://registry.npmjs.org/typescript/-/typescript-7.0.1.tgz")],
+      ["inBundle", (entry) => (entry.inBundle = true)],
+      ["an optional dependency that is no platform package", (entry) => (entry.optionalDependencies.evil = "7.0.2")],
+      ["a platform package at another version", (entry) => (entry.optionalDependencies[PLATFORM] = "1.0.0")]
+    ];
+    for (const [name, change] of changes) {
+      const lock = headLock(true);
+      change(lock.packages[TOOL_KEY]);
+      expect(problems({ lock }), name).not.toEqual([]);
+    }
+  });
+
+  it("accepts the real shape of the tool entry", () => {
+    const lock = headLock(true);
+    Object.assign(lock.packages[TOOL_KEY], {
+      license: "Apache-2.0",
+      bin: { tsc: "bin/tsc", tsserver: "./bin/tsserver" },
+      engines: { node: ">=14.17" }
+    });
+    expect(problems({ lock })).toEqual([]);
+  });
+
+  it("refuses a changed platform entry", () => {
+    const changes: Array<[string, (entry: Json) => void]> = [
+      ["bin", (entry) => (entry.bin = { npm: "bin/x" })],
+      ["inBundle", (entry) => (entry.inBundle = true)],
+      ["resolved of another version", (entry) => (entry.resolved = `https://registry.npmjs.org/${PLATFORM}/-/typescript-linux-x64-1.0.0.tgz`)],
+      ["resolved of the wrong file name", (entry) => (entry.resolved = `https://registry.npmjs.org/${PLATFORM}/-/${PLATFORM}-7.0.2.tgz`)]
+    ];
+    for (const [name, change] of changes) {
+      const lock = headLock(true);
+      change(lock.packages[PLATFORM_KEY]);
+      expect(problems({ lock }), name).not.toEqual([]);
+    }
+  });
+
+  describe("the dependencies tree of lockfile version 2", () => {
+    const treeLocks = (): { base: Json; head: Json } => {
+      const base = baseLock();
+      base.lockfileVersion = 2;
+      base.dependencies = {
+        vitest: { version: "2.0.0", resolved: "https://registry.npmjs.org/vitest/-/vitest-2.0.0.tgz", integrity: integrity("v"), dev: true }
+      };
+      const head = headLock(true);
+      head.lockfileVersion = 2;
+      head.dependencies = {
+        ...base.dependencies,
+        typescript: {
+          version: "7.0.2",
+          resolved: "https://registry.npmjs.org/typescript/-/typescript-7.0.2.tgz",
+          integrity: integrity("t"),
+          dev: true,
+          optionalDependencies: { [PLATFORM]: "7.0.2" }
+        },
+        [PLATFORM]: {
+          version: "7.0.2",
+          resolved: `https://registry.npmjs.org/${PLATFORM}/-/typescript-linux-x64-7.0.2.tgz`,
+          integrity: integrity("p"),
+          dev: true,
+          optional: true
+        }
+      };
+      return { base, head };
+    };
+    const treeProblems = (base: Json, head: Json) =>
+      addedToolProblems({
+        basePackageJson: text(basePackage()),
+        headPackageJson: text(headPackage()),
+        baseLockfile: text(base),
+        headLockfile: text(head)
+      });
+
+    it("accepts the correct tree entries", () => {
+      const { base, head } = treeLocks();
+      expect(treeProblems(base, head)).toEqual([]);
+    });
+
+    it("refuses extra keys, another file and other optional dependencies", () => {
+      const changes: Array<[string, (head: Json) => void]> = [
+        ["dependencies", (head) => (head.dependencies.typescript.dependencies = { evil: { version: "1.0.0" } })],
+        ["requires", (head) => (head.dependencies.typescript.requires = { evil: "1.0.0" })],
+        ["bin", (head) => (head.dependencies.typescript.bin = { npm: "bin/x" })],
+        ["resolved", (head) => (head.dependencies.typescript.resolved = "https://registry.npmjs.org/typescript/-/typescript-7.0.1.tgz")],
+        ["platform inBundle", (head) => (head.dependencies[PLATFORM].inBundle = true)],
+        ["platform optionalDependencies", (head) => (head.dependencies.typescript.optionalDependencies.evil = "7.0.2")]
+      ];
+      for (const [name, change] of changes) {
+        const { base, head } = treeLocks();
+        change(head);
+        expect(treeProblems(base, head), name).not.toEqual([]);
+      }
+    });
+  });
+});
+
 describe("the recipe removed-npm-tool", () => {
   const diagnosis = (extra: Partial<Diagnosis> = {}): Diagnosis =>
     ({

@@ -132,20 +132,89 @@ function sameTreeEntry(a: unknown, b: unknown): boolean {
   });
 }
 
-/** The problems that every added entry has, whatever its name. */
-function addedEntryProblems(name: string, entry: unknown): string[] {
+const PLATFORM_KEYS = ["version", "resolved", "integrity", "license", "engines", "funding", "dev", "optional", "os", "cpu", "libc"];
+const TOOL_KEYS = [...PLATFORM_KEYS, "bin", "optionalDependencies"];
+const TREE_KEYS = ["version", "resolved", "integrity", "dev", "optional"];
+const TREE_TOOL_KEYS = [...TREE_KEYS, "optionalDependencies", "requires"];
+const TOOL_BINS = ["tsc", "tsserver"];
+/** Keys that have a problem text of their own, which is not repeated as an unknown key. */
+const OWN_TEXT_KEYS = ["hasInstallScript", "link"];
+const PLATFORM_DEP_FIELDS = ["dependencies", "optionalDependencies", "peerDependencies", "bundleDependencies"];
+
+/** The exact registry address of a package version: the last part of a scoped name is the file name's prefix. */
+function registryUrl(name: string, version: unknown): string | undefined {
+  if (typeof version !== "string") return undefined;
+  const last = name.slice(name.lastIndexOf("/") + 1);
+  return `${REGISTRY}${name}/-/${last}-${version}.tgz`;
+}
+
+/** `bin` of the tool: only tsc and tsserver, each pointing at its own file in `bin/`. */
+function binProblems(name: string, bin: unknown): string[] {
+  if (!isObj(bin)) return [`added package '${name}' has a 'bin' that is not an object`];
+  const problems: string[] = [];
+  for (const key of Object.keys(bin)) {
+    const value = bin[key];
+    if (!TOOL_BINS.includes(key)) problems.push(`added package '${name}' has the bin '${key}', which is not tsc or tsserver`);
+    else if (value !== `bin/${key}` && value !== `./bin/${key}`) {
+      problems.push(`added package '${name}' has the bin '${key}' pointing at '${String(value).slice(0, 60)}'`);
+    }
+  }
+  return problems;
+}
+
+/** The platform packages the tool lists: only platform names, each at exactly the tool's own version. */
+function listedPlatformProblems(name: string, field: string, listed: unknown, version: unknown): string[] {
+  if (!isObj(listed)) return [`added package '${name}' has a '${field}' that is not an object`];
+  const problems: string[] = [];
+  for (const key of Object.keys(listed)) {
+    if (!PLATFORM_PACKAGE.test(key)) {
+      problems.push(`added package '${name}' lists '${key}' in ${field}, which is not a platform package`);
+    } else if (typeof version !== "string" || listed[key] !== version) {
+      problems.push(`added package '${name}' lists '${key}' in ${field} at ${String(listed[key]).slice(0, 60)}, not at its own version`);
+    }
+  }
+  return problems;
+}
+
+interface EntryKind {
+  tool: boolean;
+  tree: boolean;
+}
+
+/** The problems that every added entry has, whatever its name: only known keys, an exact registry address. */
+function addedEntryProblems(name: string, entry: unknown, kind: EntryKind = { tool: false, tree: false }): string[] {
   if (!isObj(entry)) return [`added lockfile entry '${name}' is not an object`];
   const problems: string[] = [];
   const resolved = own(entry, "resolved");
   const integrity = own(entry, "integrity");
+  const wantedUrl = registryUrl(name, own(entry, "version"));
   if (typeof resolved !== "string" || !resolved.startsWith(`${REGISTRY}${name}/-/`)) {
     problems.push(`added package '${name}' is not resolved from ${REGISTRY}${name}/-/`);
+  } else if (resolved !== wantedUrl) {
+    problems.push(`added package '${name}' is not resolved from exactly ${wantedUrl ?? "its version's file"}`);
   }
   if (typeof integrity !== "string" || !integrity.startsWith("sha512-")) {
     problems.push(`added package '${name}' has no sha512 integrity`);
   }
   if (Object.hasOwn(entry, "hasInstallScript")) problems.push(`added package '${name}' has an install script flag`);
   if (Object.hasOwn(entry, "link")) problems.push(`added package '${name}' is a link`);
+
+  const allowed = kind.tree ? (kind.tool ? TREE_TOOL_KEYS : TREE_KEYS) : kind.tool ? TOOL_KEYS : PLATFORM_KEYS;
+  for (const key of Object.keys(entry)) {
+    if (allowed.includes(key) || OWN_TEXT_KEYS.includes(key)) continue;
+    if (!kind.tool && PLATFORM_DEP_FIELDS.includes(key)) continue; // named by platformProblems
+    problems.push(`added package '${name}' has the key '${key.slice(0, 60)}', which is not allowed`);
+  }
+
+  if (kind.tool) {
+    const version = own(entry, "version");
+    if (!kind.tree && Object.hasOwn(entry, "bin")) problems.push(...binProblems(name, own(entry, "bin")));
+    for (const field of ["optionalDependencies", "requires"]) {
+      if (Object.hasOwn(entry, field) && allowed.includes(field)) {
+        problems.push(...listedPlatformProblems(name, field, own(entry, field), version));
+      }
+    }
+  }
   return problems;
 }
 
@@ -157,7 +226,7 @@ function platformProblems(name: string, entry: unknown, listed: unknown): string
   } else if (own(entry, "version") !== listed || !FINAL_VERSION.test(listed)) {
     problems.push(`added package '${name}' is not at exactly the listed version ${listed}`);
   }
-  for (const field of ["dependencies", "optionalDependencies", "peerDependencies", "bundleDependencies"]) {
+  for (const field of PLATFORM_DEP_FIELDS) {
     if (Object.hasOwn(entry, field)) problems.push(`added package '${name}' has ${field}`);
   }
   return problems;
@@ -235,7 +304,7 @@ function lockfileProblems(
       allowedKeys.add(key);
       problems.push(...platformProblems(name, headPackages[key], platforms[name]));
     }
-    problems.push(...addedEntryProblems(name, headPackages[key]));
+    problems.push(...addedEntryProblems(name, headPackages[key], { tool: key === toolKey, tree: false }));
   }
 
   // The old `dependencies` tree: kept as it was, and gaining the same packages at most.
@@ -252,6 +321,9 @@ function lockfileProblems(
     problems.push(...addedNames(treeAdded, platforms, "the 'dependencies' tree"));
     for (const name of treeAdded) {
       const entry = headTree[name];
+      if (name === ADDED_TOOL || (PLATFORM_PACKAGE.test(name) && Object.hasOwn(platforms, name))) {
+        problems.push(...addedEntryProblems(name, entry, { tool: name === ADDED_TOOL, tree: true }));
+      }
       const wanted = name === ADDED_TOOL ? declared : own(platforms, name);
       if (isObj(entry) && wanted !== undefined && own(entry, "version") !== wanted) {
         problems.push(`'dependencies' entry '${name}' is not at version ${String(wanted)}`);

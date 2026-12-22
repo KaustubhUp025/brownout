@@ -65,7 +65,10 @@ export function checkPackageJsonRules(
         const baseVerRaw = baseDeps[pkgName];
         if (typeof baseVerRaw !== "string") continue;
 
-        if (curVerRaw.includes("-alpha") || curVerRaw.includes("-beta") || curVerRaw.includes("-rc") || curVerRaw.includes("-dev")) {
+        // An unchanged entry is not this change's doing: only a changed or raised prerelease is forbidden.
+        const prerelease =
+          curVerRaw.includes("-alpha") || curVerRaw.includes("-beta") || curVerRaw.includes("-rc") || curVerRaw.includes("-dev");
+        if (prerelease && curVerRaw !== baseVerRaw) {
           violations.push(`Prerelease version forbidden for '${pkgName}' in package.json: ${curVerRaw}.`);
         }
 

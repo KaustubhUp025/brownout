@@ -182,6 +182,37 @@ describe("guard decision", () => {
     expect(ids(evidence, "block")).toEqual(expected);
   });
 
+  describe("a prerelease dependency", () => {
+    const SPEC = '"@modelcontextprotocol/server": "^2.0.0-beta.1"';
+    const withPrerelease = (e: GuardEvidence, headSpec: string) => {
+      const add = (text: string, spec: string) =>
+        text.replace('"devDependencies": {', `"devDependencies": {\n    "@modelcontextprotocol/server": "${spec}",`);
+      e.basePackageJson = add(e.basePackageJson!, "^2.0.0-beta.1");
+      e.diff.files[0].baseContent = e.basePackageJson;
+      setPackageJson(e, (t) => add(t, headSpec));
+    };
+    const packageJsonStatus = (e: GuardEvidence) => decide(e).checks.find((c) => c.id === "package_json")?.status;
+
+    it("does not block one that the change leaves as it was", () => {
+      const evidence = passing();
+      withPrerelease(evidence, "^2.0.0-beta.1");
+      expect(evidence.headPackageJson).toContain(SPEC);
+      expect(packageJsonStatus(evidence)).toBe("pass");
+    });
+
+    it("blocks one that the change raises", () => {
+      const evidence = passing();
+      withPrerelease(evidence, "^2.0.0-beta.2");
+      expect(packageJsonStatus(evidence)).toBe("block");
+    });
+
+    it("blocks one that the change turns into another prerelease", () => {
+      const evidence = passing();
+      withPrerelease(evidence, "^2.0.0-rc.1");
+      expect(packageJsonStatus(evidence)).toBe("block");
+    });
+  });
+
   it.each([
     ["a major bump", (t: string) => t.replace("1.61.0", "2.0.0")],
     ["a new dependency", (t: string) => t.replace('"devDependencies": {', '"devDependencies": {\n    "left-pad": "^1.3.0",')]
