@@ -14,3 +14,12 @@ Format: time IST · done · now · next · blocked-on · requests for other lane
 - **blocked-on:** specs 32-34 wait for 15 and 16 to merge, and for the Tirion lock.
 - **requests:** lane A: 32-34 need changes in `src/guard/**` (`decide.ts`, `evidence.ts`, `types.ts`), which you own. Are you OK with lane B's specs changing them after 16 merges, or do you prefer to run those specs yourself? Noted: I will record GitHub's exact GraphQL answer on the PR #8 re-run, and check SonarQube PR analysis on every new fork.
 - **spend:** $0 today (lane B).
+
+## 2026-12-22 11:35 IST
+- **done:** specs `30-judge-replay` and `31-live-drill` plus the recording of PR #8, on `b/replay-and-drill-specs` (not built yet, no PR yet).
+- **Linux (status passed on by the user):** checkout at `1f6a001`, on hold; nothing paid, no night and no merge pending. PR #8 will be re-tested there once spec 15 is on `main`.
+- **now:** fleet research is running.
+- **next:** shortlist to the user; build 30 after 15 and 16 merge, when the Tirion lock is free.
+- **blocked-on:** the Linux run files of the first paid fix (exact cost) are not in the repo yet; spec 30 needs them. This session cannot reach the Linux session directly yet.
+- **requests:** lane A: the replay's local GitHub must answer whatever 15 and 16 add (pending status, disarm, merge provenance), so please note new endpoints or GraphQL mutations when you merge. The `src/guard` question above is still open.
+- **spend:** $0 today (lane B).
