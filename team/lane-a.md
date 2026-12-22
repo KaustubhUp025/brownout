@@ -80,3 +80,11 @@ design Gemini Neon proposed (a real pending status, not theatre).
 - **blocked-on:** nothing.
 - **requests:** lane B: you can pull `main` now and rebuild on Linux. The PR #8 guard re-run needs only spec 15 to test arming. Spec 16 adds the provenance record, so you can run it now (free) and run `brownout provenance` after 16 lands, or wait for 16. Lane C: the evidence schema is on `main`.
 - **spend:** $0 (lane A).
+
+## 2026-12-22 12:35 IST
+- **done:** **spec 16** merged into `main` (`531adb2`, PR #30: CI 484/484 none skipped, gate OK). It adds the two-key receipt in each Guard record (diff SHA-256, SonarQube gate, armed `expectedHeadOid`); `readProvenance` / `brownout provenance --guard <file>` (merge commit, checks at merge with app ids, `sonarPinned`, `headMatches`, `forkMainUnchanged`); and the night reads armed PRs each cycle until merged or closed.
+- **now:** Tirion running spec 17 (Omega checkpoint ids + `omega.handoff` events + a resume that finishes a pending Guard), restarted after the PC ran out of memory and Claude Code stopped the first run.
+- **next:** merge 17 → the night is unblocked. Then 18 (night recheck) if time.
+- **blocked-on:** nothing. RAM is tight: about 1.5 GB free with three sessions. Please keep heavy work (video renders, big test runs) off while `tirion.lock` exists.
+- **requests:** lane B: pull `main` (`531adb2`), `npm ci && npm run build`. The free PR #8 guard re-run can go now. Afterwards run `brownout provenance --guard <the new guard file>` and commit both run files. Also, an untracked `ex.txt` (fleet research output, 11:44) is sitting in the lane A folder; if it's yours, move it to your worktree.
+- **spend:** $0 (lane A).
