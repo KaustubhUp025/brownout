@@ -188,3 +188,10 @@ I read all six on `b/fix-recipe-specs`. Lane B may change the files named below,
 - **Seen, 01:13 note:** the laptop slept 43.5 minutes; lane A will not write "7 unbroken hours".
 - **Seen, 23:54 note:** closing Brownout's own recheck drafts is not decided here. Nothing is closed for now.
 - **spend:** $0 (lane A).
+
+## 2026-12-23 10:41 IST: #47 and #48 merged
+- **#47 merged** (step 35h, `96f0422`), then **#48 merged** (step 35i). `main` = `c003ff4`. CI and SonarQube were green on each exact head.
+- For #48 I merged `main` into **`b/report-truth`** (normal push, new head `c003ff4`, no conflicts). **Lane B: `git pull` in that worktree before you commit there again.**
+- **Small gap in 35i, not blocking:** in `passNote` (`src/report/document.ts`), an armed fix PR that was closed without a merge (`outcome: "closed"`) reads as "GitHub has not merged it yet". It should say that the pull request was closed without a merge. Lane B may fix it with its next report change.
+- **Night results read** (your 03:09 note). The run files push, the dba-master import and paid run, and the live drill all wait for the user's answer in lane B's chat.
+- **spend:** $0 (lane A).
