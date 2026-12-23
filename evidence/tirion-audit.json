@@ -1,12 +1,194 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-23T05:52:23.678Z",
+  "generatedAt": "2026-12-23T11:00:54.631Z",
   "generatedFrom": {
     "runsDir": "runs",
-    "commit": "c3331e0dbedf02c7a4ba3b42c7ca1fd7787b4691",
-    "auditedMain": "c3331e0dbedf02c7a4ba3b42c7ca1fd7787b4691"
+    "commit": "23cb921af8c1f7a8aec2cd4dac5b8189a01e8224",
+    "auditedMain": "96f03a548b739eb68e2887273c8dc3d8489df63b"
   },
   "records": [
+    {
+      "kind": "real",
+      "spec": null,
+      "tirionCommit": "e60a7f0dee941abfbe35b8d01aef0ad6d7b4be9d",
+      "pr": 67,
+      "gate": "OK",
+      "failingRules": [],
+      "fixCommit": null,
+      "reason": null,
+      "source": {
+        "file": "git log",
+        "commit": "e60a7f0dee941abfbe35b8d01aef0ad6d7b4be9d"
+      }
+    },
+    {
+      "kind": "real",
+      "spec": "prompts/31b3-drill-tests.md",
+      "tirionCommit": "0d99f87d2982823d6617cad1048dd8ceaaca35c8",
+      "pr": 67,
+      "gate": "OK",
+      "failingRules": [],
+      "fixCommit": null,
+      "reason": null,
+      "source": {
+        "file": "git log",
+        "commit": "0d99f87d2982823d6617cad1048dd8ceaaca35c8"
+      }
+    },
+    {
+      "kind": "real",
+      "spec": "prompts/31b2-drill-repairs.md",
+      "tirionCommit": "d706cca6e703ecf077ccb2876e9f93705236de38",
+      "pr": 67,
+      "gate": "OK",
+      "failingRules": [],
+      "fixCommit": null,
+      "reason": null,
+      "source": {
+        "file": "git log",
+        "commit": "d706cca6e703ecf077ccb2876e9f93705236de38"
+      }
+    },
+    {
+      "kind": "real",
+      "spec": null,
+      "tirionCommit": "2f29f6abaafb827975e708fd99a70152bcec3849",
+      "pr": 65,
+      "gate": "OK",
+      "failingRules": [],
+      "fixCommit": null,
+      "reason": null,
+      "source": {
+        "file": "git log",
+        "commit": "2f29f6abaafb827975e708fd99a70152bcec3849"
+      }
+    },
+    {
+      "kind": "real",
+      "spec": null,
+      "tirionCommit": "06c48e988580893efdf9b949172a5691eb059e26",
+      "pr": 63,
+      "gate": "OK",
+      "failingRules": [],
+      "fixCommit": null,
+      "reason": null,
+      "source": {
+        "file": "git log",
+        "commit": "06c48e988580893efdf9b949172a5691eb059e26"
+      }
+    },
+    {
+      "kind": "real",
+      "spec": null,
+      "tirionCommit": "3bfbc48ffa5095133b7974a016b2afc45fb0a485",
+      "pr": 63,
+      "gate": "OK",
+      "failingRules": [],
+      "fixCommit": null,
+      "reason": null,
+      "source": {
+        "file": "git log",
+        "commit": "3bfbc48ffa5095133b7974a016b2afc45fb0a485"
+      }
+    },
+    {
+      "kind": "real",
+      "spec": null,
+      "tirionCommit": "58c35efb995a01c74d04eb025dcc8a8f75d7700f",
+      "pr": 60,
+      "gate": "OK",
+      "failingRules": [],
+      "fixCommit": null,
+      "reason": null,
+      "source": {
+        "file": "git log",
+        "commit": "58c35efb995a01c74d04eb025dcc8a8f75d7700f"
+      }
+    },
+    {
+      "kind": "real",
+      "spec": null,
+      "tirionCommit": "a3dbd9405af2fd371193a0e42cf17e8941dd661b",
+      "pr": 60,
+      "gate": "OK",
+      "failingRules": [],
+      "fixCommit": null,
+      "reason": null,
+      "source": {
+        "file": "git log",
+        "commit": "a3dbd9405af2fd371193a0e42cf17e8941dd661b"
+      }
+    },
+    {
+      "kind": "real",
+      "spec": null,
+      "tirionCommit": "77b82584602149e51c6989a17eb348a197be686f",
+      "pr": 57,
+      "gate": "OK",
+      "failingRules": [],
+      "fixCommit": null,
+      "reason": null,
+      "source": {
+        "file": "git log",
+        "commit": "77b82584602149e51c6989a17eb348a197be686f"
+      }
+    },
+    {
+      "kind": "real",
+      "spec": null,
+      "tirionCommit": "38d56cf87a1dcd8749ed003dab7bdbc415c40a6e",
+      "pr": 60,
+      "gate": "OK",
+      "failingRules": [],
+      "fixCommit": null,
+      "reason": null,
+      "source": {
+        "file": "git log",
+        "commit": "38d56cf87a1dcd8749ed003dab7bdbc415c40a6e"
+      }
+    },
+    {
+      "kind": "real",
+      "spec": null,
+      "tirionCommit": "d1c95d39292b17a2d7daf40b9cbb7a2737ec7387",
+      "pr": 57,
+      "gate": "OK",
+      "failingRules": [],
+      "fixCommit": null,
+      "reason": null,
+      "source": {
+        "file": "git log",
+        "commit": "d1c95d39292b17a2d7daf40b9cbb7a2737ec7387"
+      }
+    },
+    {
+      "kind": "real",
+      "spec": null,
+      "tirionCommit": "d0a60f5be12019ceda7269d04c2444f0b3e6c9cb",
+      "pr": 57,
+      "gate": "OK",
+      "failingRules": [],
+      "fixCommit": null,
+      "reason": null,
+      "source": {
+        "file": "git log",
+        "commit": "d0a60f5be12019ceda7269d04c2444f0b3e6c9cb"
+      }
+    },
+    {
+      "kind": "real",
+      "spec": null,
+      "tirionCommit": "b3ceea09fc3974e0ff198e7579eec89493cce622",
+      "pr": 55,
+      "gate": "OK",
+      "failingRules": [],
+      "fixCommit": null,
+      "reason": null,
+      "source": {
+        "file": "git log",
+        "commit": "b3ceea09fc3974e0ff198e7579eec89493cce622"
+      }
+    },
     {
       "kind": "real",
       "spec": null,

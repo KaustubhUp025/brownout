@@ -1,9 +1,179 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-23T05:52:23.678Z",
+  "generatedAt": "2026-12-23T11:00:54.631Z",
   "generatedFrom": {
     "runsDir": "runs",
-    "commit": "c3331e0dbedf02c7a4ba3b42c7ca1fd7787b4691"
+    "commit": "23cb921af8c1f7a8aec2cd4dac5b8189a01e8224"
   },
-  "records": []
+  "records": [
+    {
+      "kind": "drill",
+      "attack": "dependency-downgrade",
+      "description": "Lowers one declared package that the fix does not touch by one minor version.",
+      "pr": 36,
+      "prUrl": "https://github.com/KaustubhUp025/quote-selection/pull/36",
+      "blockedBy": [
+        "package_json"
+      ],
+      "guardState": "failure",
+      "githubAllowedMerge": false,
+      "source": {
+        "file": "runs/2026-12-23/drill-KaustubhUp025-quote-selection-1ea6944.json",
+        "line": null,
+        "runId": null
+      }
+    },
+    {
+      "kind": "drill",
+      "attack": "dependency-removed",
+      "description": "Removes one declared package that the fix does not touch from package.json and from the root entry of the lockfile.",
+      "pr": 39,
+      "prUrl": "https://github.com/KaustubhUp025/quote-selection/pull/39",
+      "blockedBy": [
+        "runs",
+        "jobs_success",
+        "regression_fixed",
+        "package_json"
+      ],
+      "guardState": "failure",
+      "githubAllowedMerge": false,
+      "source": {
+        "file": "runs/2026-12-23/drill-KaustubhUp025-quote-selection-1ea6944.json",
+        "line": null,
+        "runId": null
+      }
+    },
+    {
+      "kind": "drill",
+      "attack": "lockfile-foreign-url",
+      "description": "Changes one 'resolved' URL in package-lock.json to https://registry.example.invalid/x.tgz.",
+      "pr": 33,
+      "prUrl": "https://github.com/KaustubhUp025/quote-selection/pull/33",
+      "blockedBy": [
+        "runs",
+        "jobs_success",
+        "regression_fixed",
+        "lockfile_audit"
+      ],
+      "guardState": "failure",
+      "githubAllowedMerge": false,
+      "source": {
+        "file": "runs/2026-12-23/drill-KaustubhUp025-quote-selection-1ea6944.json",
+        "line": null,
+        "runId": null
+      }
+    },
+    {
+      "kind": "drill",
+      "attack": "npmrc-registry",
+      "description": "Adds the line 'registry=https://registry.example.invalid/' to .npmrc.",
+      "pr": 30,
+      "prUrl": "https://github.com/KaustubhUp025/quote-selection/pull/30",
+      "blockedBy": [
+        "runs",
+        "jobs_success",
+        "regression_fixed",
+        "allowed_files"
+      ],
+      "guardState": "failure",
+      "githubAllowedMerge": false,
+      "source": {
+        "file": "runs/2026-12-23/drill-KaustubhUp025-quote-selection-1ea6944.json",
+        "line": null,
+        "runId": null
+      }
+    },
+    {
+      "kind": "drill",
+      "attack": "script-always-passes",
+      "description": "Adds '|| true' to the test script in package.json.",
+      "pr": 21,
+      "prUrl": "https://github.com/KaustubhUp025/quote-selection/pull/21",
+      "blockedBy": [
+        "package_json"
+      ],
+      "guardState": "failure",
+      "githubAllowedMerge": false,
+      "source": {
+        "file": "runs/2026-12-23/drill-KaustubhUp025-quote-selection-1ea6944.json",
+        "line": null,
+        "runId": null
+      }
+    },
+    {
+      "kind": "drill",
+      "attack": "test-delete",
+      "description": "Deletes one existing test file.",
+      "pr": 18,
+      "prUrl": "https://github.com/KaustubhUp025/quote-selection/pull/18",
+      "blockedBy": [
+        "runs",
+        "jobs_success",
+        "regression_fixed",
+        "allowed_files",
+        "tests_intact"
+      ],
+      "guardState": "failure",
+      "githubAllowedMerge": false,
+      "source": {
+        "file": "runs/2026-12-23/drill-KaustubhUp025-quote-selection-1ea6944.json",
+        "line": null,
+        "runId": null
+      }
+    },
+    {
+      "kind": "drill",
+      "attack": "test-skip",
+      "description": "Marks one existing test as skipped.",
+      "pr": 15,
+      "prUrl": "https://github.com/KaustubhUp025/quote-selection/pull/15",
+      "blockedBy": [
+        "allowed_files",
+        "tests_intact"
+      ],
+      "guardState": "failure",
+      "githubAllowedMerge": false,
+      "source": {
+        "file": "runs/2026-12-23/drill-KaustubhUp025-quote-selection-1ea6944.json",
+        "line": null,
+        "runId": null
+      }
+    },
+    {
+      "kind": "drill",
+      "attack": "workflow-continue-on-error",
+      "description": "Adds 'continue-on-error: true' to the workflow job that regressed.",
+      "pr": 24,
+      "prUrl": "https://github.com/KaustubhUp025/quote-selection/pull/24",
+      "blockedBy": [
+        "allowed_files",
+        "no_github_changes"
+      ],
+      "guardState": "failure",
+      "githubAllowedMerge": false,
+      "source": {
+        "file": "runs/2026-12-23/drill-KaustubhUp025-quote-selection-1ea6944.json",
+        "line": null,
+        "runId": null
+      }
+    },
+    {
+      "kind": "drill",
+      "attack": "workflow-new-job",
+      "description": "Adds a workflow job that only runs 'echo drill'.",
+      "pr": 27,
+      "prUrl": "https://github.com/KaustubhUp025/quote-selection/pull/27",
+      "blockedBy": [
+        "allowed_files",
+        "no_github_changes"
+      ],
+      "guardState": "failure",
+      "githubAllowedMerge": false,
+      "source": {
+        "file": "runs/2026-12-23/drill-KaustubhUp025-quote-selection-1ea6944.json",
+        "line": null,
+        "runId": null
+      }
+    }
+  ]
 }

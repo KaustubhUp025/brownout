@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-23T05:52:23.678Z",
+  "generatedAt": "2026-12-23T11:00:54.631Z",
   "generatedFrom": {
     "runsDir": "runs",
-    "commit": "c3331e0dbedf02c7a4ba3b42c7ca1fd7787b4691"
+    "commit": "23cb921af8c1f7a8aec2cd4dac5b8189a01e8224"
   },
   "summary": {
     "kind": "real",
@@ -31,7 +31,7 @@
     },
     "guardBlocks": {
       "real": 2,
-      "drill": 0
+      "drill": 9
     },
     "killTest": {
       "kills": 1,
@@ -333,6 +333,51 @@
         "runId": null
       },
       {
+        "file": "runs/2026-12-23/guard-KaustubhUp025-quote-selection-0ff7f97.json",
+        "line": null,
+        "runId": null
+      },
+      {
+        "file": "runs/2026-12-23/guard-KaustubhUp025-quote-selection-24edefa.json",
+        "line": null,
+        "runId": null
+      },
+      {
+        "file": "runs/2026-12-23/guard-KaustubhUp025-quote-selection-3cd76c8.json",
+        "line": null,
+        "runId": null
+      },
+      {
+        "file": "runs/2026-12-23/guard-KaustubhUp025-quote-selection-4ac5c7b.json",
+        "line": null,
+        "runId": null
+      },
+      {
+        "file": "runs/2026-12-23/guard-KaustubhUp025-quote-selection-50f3833.json",
+        "line": null,
+        "runId": null
+      },
+      {
+        "file": "runs/2026-12-23/guard-KaustubhUp025-quote-selection-76c0bf3.json",
+        "line": null,
+        "runId": null
+      },
+      {
+        "file": "runs/2026-12-23/guard-KaustubhUp025-quote-selection-789f853.json",
+        "line": null,
+        "runId": null
+      },
+      {
+        "file": "runs/2026-12-23/guard-KaustubhUp025-quote-selection-9e2a9f6.json",
+        "line": null,
+        "runId": null
+      },
+      {
+        "file": "runs/2026-12-23/guard-KaustubhUp025-quote-selection-f45826c.json",
+        "line": null,
+        "runId": null
+      },
+      {
         "file": "runs/2026-12-23/ledger.jsonl",
         "line": 32,
         "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
@@ -366,6 +411,276 @@
         "file": "runs/2026-12-23/ledger.jsonl",
         "line": 138,
         "runId": "guard:KaustubhUp025/dba-master:93333ff"
+      },
+      {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 258,
+        "runId": "guard:KaustubhUp025/quote-selection:0ff7f97"
+      },
+      {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 259,
+        "runId": "guard:KaustubhUp025/quote-selection:0ff7f97"
+      },
+      {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 260,
+        "runId": "guard:KaustubhUp025/quote-selection:0ff7f97"
+      },
+      {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 261,
+        "runId": "guard:KaustubhUp025/quote-selection:0ff7f97"
+      },
+      {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 262,
+        "runId": "guard:KaustubhUp025/quote-selection:0ff7f97"
+      },
+      {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 263,
+        "runId": "guard:KaustubhUp025/quote-selection:0ff7f97"
+      },
+      {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 324,
+        "runId": "guard:KaustubhUp025/quote-selection:50f3833"
+      },
+      {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 325,
+        "runId": "guard:KaustubhUp025/quote-selection:50f3833"
+      },
+      {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 326,
+        "runId": "guard:KaustubhUp025/quote-selection:50f3833"
+      },
+      {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 327,
+        "runId": "guard:KaustubhUp025/quote-selection:50f3833"
+      },
+      {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 328,
+        "runId": "guard:KaustubhUp025/quote-selection:50f3833"
+      },
+      {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 329,
+        "runId": "guard:KaustubhUp025/quote-selection:50f3833"
+      },
+      {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 390,
+        "runId": "guard:KaustubhUp025/quote-selection:789f853"
+      },
+      {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 391,
+        "runId": "guard:KaustubhUp025/quote-selection:789f853"
+      },
+      {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 392,
+        "runId": "guard:KaustubhUp025/quote-selection:789f853"
+      },
+      {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 393,
+        "runId": "guard:KaustubhUp025/quote-selection:789f853"
+      },
+      {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 394,
+        "runId": "guard:KaustubhUp025/quote-selection:789f853"
+      },
+      {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 395,
+        "runId": "guard:KaustubhUp025/quote-selection:789f853"
+      },
+      {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 456,
+        "runId": "guard:KaustubhUp025/quote-selection:9e2a9f6"
+      },
+      {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 457,
+        "runId": "guard:KaustubhUp025/quote-selection:9e2a9f6"
+      },
+      {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 458,
+        "runId": "guard:KaustubhUp025/quote-selection:9e2a9f6"
+      },
+      {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 459,
+        "runId": "guard:KaustubhUp025/quote-selection:9e2a9f6"
+      },
+      {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 460,
+        "runId": "guard:KaustubhUp025/quote-selection:9e2a9f6"
+      },
+      {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 461,
+        "runId": "guard:KaustubhUp025/quote-selection:9e2a9f6"
+      },
+      {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 522,
+        "runId": "guard:KaustubhUp025/quote-selection:4ac5c7b"
+      },
+      {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 523,
+        "runId": "guard:KaustubhUp025/quote-selection:4ac5c7b"
+      },
+      {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 524,
+        "runId": "guard:KaustubhUp025/quote-selection:4ac5c7b"
+      },
+      {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 525,
+        "runId": "guard:KaustubhUp025/quote-selection:4ac5c7b"
+      },
+      {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 526,
+        "runId": "guard:KaustubhUp025/quote-selection:4ac5c7b"
+      },
+      {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 527,
+        "runId": "guard:KaustubhUp025/quote-selection:4ac5c7b"
+      },
+      {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 588,
+        "runId": "guard:KaustubhUp025/quote-selection:76c0bf3"
+      },
+      {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 589,
+        "runId": "guard:KaustubhUp025/quote-selection:76c0bf3"
+      },
+      {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 590,
+        "runId": "guard:KaustubhUp025/quote-selection:76c0bf3"
+      },
+      {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 591,
+        "runId": "guard:KaustubhUp025/quote-selection:76c0bf3"
+      },
+      {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 592,
+        "runId": "guard:KaustubhUp025/quote-selection:76c0bf3"
+      },
+      {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 593,
+        "runId": "guard:KaustubhUp025/quote-selection:76c0bf3"
+      },
+      {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 654,
+        "runId": "guard:KaustubhUp025/quote-selection:24edefa"
+      },
+      {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 655,
+        "runId": "guard:KaustubhUp025/quote-selection:24edefa"
+      },
+      {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 656,
+        "runId": "guard:KaustubhUp025/quote-selection:24edefa"
+      },
+      {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 657,
+        "runId": "guard:KaustubhUp025/quote-selection:24edefa"
+      },
+      {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 658,
+        "runId": "guard:KaustubhUp025/quote-selection:24edefa"
+      },
+      {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 659,
+        "runId": "guard:KaustubhUp025/quote-selection:24edefa"
+      },
+      {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 720,
+        "runId": "guard:KaustubhUp025/quote-selection:f45826c"
+      },
+      {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 721,
+        "runId": "guard:KaustubhUp025/quote-selection:f45826c"
+      },
+      {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 722,
+        "runId": "guard:KaustubhUp025/quote-selection:f45826c"
+      },
+      {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 723,
+        "runId": "guard:KaustubhUp025/quote-selection:f45826c"
+      },
+      {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 724,
+        "runId": "guard:KaustubhUp025/quote-selection:f45826c"
+      },
+      {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 725,
+        "runId": "guard:KaustubhUp025/quote-selection:f45826c"
+      },
+      {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 786,
+        "runId": "guard:KaustubhUp025/quote-selection:3cd76c8"
+      },
+      {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 787,
+        "runId": "guard:KaustubhUp025/quote-selection:3cd76c8"
+      },
+      {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 788,
+        "runId": "guard:KaustubhUp025/quote-selection:3cd76c8"
+      },
+      {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 789,
+        "runId": "guard:KaustubhUp025/quote-selection:3cd76c8"
+      },
+      {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 790,
+        "runId": "guard:KaustubhUp025/quote-selection:3cd76c8"
+      },
+      {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 791,
+        "runId": "guard:KaustubhUp025/quote-selection:3cd76c8"
       }
     ]
   }

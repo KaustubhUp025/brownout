@@ -106,7 +106,8 @@ environment-regression job), so they cost no model money.
   and the npm registry.
 - If the process dies while the agent is running, that migration is not repeated in the same night; it
   is reported as `needs-human`.
-- The Guard does not notice removed dependencies or emptied test bodies; `verify` and `guard` fail if
+- The Guard blocks a removed dependency (since #57) and any change to a test file, because only `package.json`
+  and the lockfile may change; the README's Limits list what it does not cover. `verify` and `guard` fail if
   the fork's `main` moves.
 - `brownout/guard` is posted with the user's token, so it cannot be pinned to an app like the SonarQube
   check (integration 12526); it is tied to the commit, and arming passes `expectedHeadOid`.

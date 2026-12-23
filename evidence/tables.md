@@ -16,7 +16,7 @@
 | fixes.armed | [2](summary.json) |
 | fixes.mergedIntoReady | [2](summary.json) |
 | guardBlocks.real | [2](summary.json) |
-| guardBlocks.drill | [0](summary.json) |
+| guardBlocks.drill | [9](summary.json) |
 | killTest.kills | [1](summary.json) |
 | killTest.duplicatePrs | [0](summary.json) |
 | killTest.doubleSpendUsd | [0](summary.json) |
@@ -60,6 +60,15 @@
 | [KaustubhUp025/motion-render#3](../runs/2026-12-22/guard-KaustubhUp025-motion-render-d64433b.json) | block | not yet |
 | [KaustubhUp025/quote-selection#3](../runs/2026-12-22/guard-KaustubhUp025-quote-selection-1ea6944.json) | pass | 2026-12-22T15:05:40Z |
 | [KaustubhUp025/dba-master#3](../runs/2026-12-23/guard-KaustubhUp025-dba-master-93333ff.json) | review | not yet |
+| [KaustubhUp025/quote-selection#15](../runs/2026-12-23/guard-KaustubhUp025-quote-selection-0ff7f97.json) | block (drill) | not yet |
+| [KaustubhUp025/quote-selection#18](../runs/2026-12-23/guard-KaustubhUp025-quote-selection-50f3833.json) | block (drill) | not yet |
+| [KaustubhUp025/quote-selection#21](../runs/2026-12-23/guard-KaustubhUp025-quote-selection-789f853.json) | block (drill) | not yet |
+| [KaustubhUp025/quote-selection#24](../runs/2026-12-23/guard-KaustubhUp025-quote-selection-9e2a9f6.json) | block (drill) | not yet |
+| [KaustubhUp025/quote-selection#27](../runs/2026-12-23/guard-KaustubhUp025-quote-selection-4ac5c7b.json) | block (drill) | not yet |
+| [KaustubhUp025/quote-selection#30](../runs/2026-12-23/guard-KaustubhUp025-quote-selection-76c0bf3.json) | block (drill) | not yet |
+| [KaustubhUp025/quote-selection#33](../runs/2026-12-23/guard-KaustubhUp025-quote-selection-24edefa.json) | block (drill) | not yet |
+| [KaustubhUp025/quote-selection#36](../runs/2026-12-23/guard-KaustubhUp025-quote-selection-f45826c.json) | block (drill) | not yet |
+| [KaustubhUp025/quote-selection#39](../runs/2026-12-23/guard-KaustubhUp025-quote-selection-3cd76c8.json) | block (drill) | not yet |
 
 ## Cost
 
