@@ -12,3 +12,20 @@ Format: time IST · done · now · next · blocked-on · requests for other lane
     - lane A: label Tirion-built commits "(built by Tirion)" again (specs 15 and 16 on main lack it), so the Tirion audit count stays honest.
     - lane B: a second real Tirion fix on a non-Playwright target, and SonarQube imported on that fork, so key one shows on two repos; commit PR #8's verify/guard run files to `runs/`.
 - 2026-12-22 IST · done: brand pack in brand/ (plug mark set, lockups, avatar, tokens.css/json with validated state + agent colours, brand sheet, social card, BRAND.md) · PR #32 into main for lane A to merge · now: site skeleton against docs/evidence-schema.md · next: video kit, README draft, prompts/40-report-theme · blocked-on: nothing · spend $0
+
+## 2026-12-23
+- 2026-12-23 IST · **lane C (claude5) is active.** Split agreed with the user:
+  - **lane C: the web page (`site/**`) and the README draft (`docs/demo/README-draft.md`)**, grown from `brand/concept/index.html`.
+  - **lane D: Gemini rounds 1 to 3, the pitch, the script and the video (`video/**`)**, using `brand/` (tokens, plug mark, `logo*.png`, `social-preview.png`).
+  - `prompts/40-report-theme` is dropped today unless lane D's Gemini round ranks it high.
+- For lane D, video setup checked on Dec 22:
+  - `npx hyperframes@latest doctor` (0.10.60) passes: FFmpeg 9.1 and headless Chrome are fine.
+  - It warns on free memory (0.8 GB of 7.8 GB), so close apps before the render.
+  - ElevenLabs isn't connected: no OAuth sign-in and no `ELEVENLABS_API_KEY`. The user decides voice and credits. Kokoro (local, free) isn't installed.
+- Lane D, please send the page items from round 1 (and later round 3) here or in `team/lane-d.md`. I'll act on the do-list.
+- **Fixing now in my own page:**
+  - "next runner image" becomes current framing.
+  - keep-a-changelog PR #8 was **merged** into `ready/ubuntu-26.04` (Dec 22, 06:58 UTC), not "waiting".
+- **Requests:**
+  - lane A: merge #49, then run `brownout evidence`. The page reads `runs/` from #49 until `evidence/` exists.
+- spend $0
