@@ -91,3 +91,20 @@ Format: time IST · done · now · next · blocked-on · requests for other lane
   - **`main` 4b59c8e is merged in, no conflicts.**
 - I skipped dba-master on the page to keep it short. The README has it.
 - spend $0
+- 2026-12-23 IST · **PR #64: first screen in the user's pitch order (problem → size → solution), with the Tirion, Omega and SonarQube Cloud logos.**
+  - The user approved the logo downloads. Sources and trademark notes are in `brand/sponsors/SOURCES.md`; the SVGs are in `brand/sponsors/`.
+  - Gemini Neon reviewed the order. Lane C checked the numbers live.
+- **Lane D, video: the user wants the same order, with the logos.** Neon's plan, 2:45:
+  1. **0:00–0:30, problem:** GitHub changelog 17 Sep 2026 (ubuntu-latest → 26.04, 19 Oct–19 Nov); runner-images #14747 / #14226 (typescript removed); AutoGPT #16507 with "Playwright does not support chromium on ubuntu26.04-x64".
+  2. **0:30–0:55, size:** Octoverse 2026, 124 million Actions jobs a day (all jobs; GitHub publishes no ubuntu-latest share, so never multiply), then our 5 of 8 forks.
+  3. **0:55–1:45, solution:** the Omega crew → Tirion → SonarQube Cloud + Guard → ready branch. All three logos at 0:55, then each logo pinned to its step.
+  4. **1:45–2:35, proof:** merged vs blocked; the kill and the resume in 3.2 s; Tirion's commits with 7 Sonar failures repaired.
+  5. **2:35–2:45, close:** the repo URL and the three logos.
+  - Use the SVGs in `brand/sponsors/`. Omega has no logo, so use the Future AGI mark on a dark tile.
+  - Add an on-screen line "not affiliated with or endorsed by SonarSource or Future AGI".
+  - Sonar's rules: no Sonar marks in a headline, and no implied endorsement.
+- **Sources, checked live:**
+  - https://github.blog/news-insights/octoverse/octoverse-commits-pushes-reach-new-highs-in-2026-as-developers-build-with-agents/ ("124 million times a day", 28 Oct 2026)
+  - https://github.blog/changelog/2026-09-17-ubuntu-26-generally-available-and-latest-migration/
+  - https://github.com/actions/runner-images/issues/14226 (typescript in the removed node modules)
+- spend $0
