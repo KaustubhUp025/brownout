@@ -638,7 +638,7 @@ export async function runNight(options: NightOptions): Promise<NightResult> {
   try {
     const { state, journal, resumed } = startJournal(options, clock);
     options.say?.(
-      `Night ${state.id} ${resumed ? "resumed" : "started"}: ends ${state.deadline}, ${options.targets.length} targets, ` +
+      `Night ${state.id} ${resumed ? "resumed" : "started"}: ends ${state.deadline}, targets: ${options.targets.length}, ` +
         `budget $${state.maxUsd.toFixed(2)}, ledger ${displayPath(journal.file)}`
     );
     const night = new Night(options, state, journal, clock);

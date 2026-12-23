@@ -19,7 +19,7 @@ import { runPin } from "./crew/pinPr.js";
 import { runReadySetup } from "./crew/readySetup.js";
 import { runRemediation } from "./crew/remediate.js";
 import { resumeScoutWorkflow, runScoutWorkflow, writeScoutResult } from "./crew/scoutWorkflow.js";
-import { GhCliClient, GitHubClient } from "./github/gh.js";
+import { GhCliClient, GitHubClient, isNotFound } from "./github/gh.js";
 import { Ledger } from "./store/ledger.js";
 import { ScoredJob } from "./scout/scoreRisk.js";
 import { CheckpointStore } from "./store/checkpointStore.js";
@@ -232,6 +232,28 @@ function explicitRef(options: Record<string, string>, key = "ref"): string | und
   return value;
 }
 
+/**
+ * The text of a failure of `scout` or `canary`. A 404 from GitHub (`HTTP 404: <url>`) says what is missing: the repository,
+ * the branch or commit, or the workflows folder. Extra reads happen only after such a 404; any other error keeps its text.
+ */
+async function explainFailure(gh: GitHubClient, repo: string, ref: string | undefined, err: unknown): Promise<string> {
+  const text = err instanceof Error ? err.message : String(err);
+  const url = /^HTTP 404: (https?:\/\/\S+)/i.exec(text)?.[1];
+  if (!url) return text;
+  try {
+    await gh.api(`repos/${repo}`);
+  } catch (probe: unknown) {
+    return isNotFound(probe) ? `${repo} was not found, or your gh account cannot read it.` : text;
+  }
+  if (ref === undefined) return text;
+  try {
+    await gh.api(`repos/${repo}/commits/${ref}`);
+  } catch (probe: unknown) {
+    return isNotFound(probe) || /HTTP 422/i.test(String(probe)) ? `${repo} has no branch or commit '${ref}'.` : text;
+  }
+  return url.includes("/contents/.github/workflows") ? `${repo} has no GitHub Actions workflows on '${ref}'.` : text;
+}
+
 /** Exits 1, naming the option and the path as it was given, when a file option points at nothing. */
 function requireFiles(options: Record<string, string>, keys: string[]): void {
   for (const key of keys) {
@@ -309,8 +331,9 @@ export async function main(args: string[] = process.argv.slice(2), deps: { gh?: 
     const rawManifest = options.manifest || "data/image-shifts/ubuntu-24.04_to_ubuntu-26.04.json";
     const manifestPath = resolveInside(process.cwd(), rawManifest);
 
+    let ref: string | undefined;
     try {
-      const ref = await resolveBaseRef(repo, explicitRef(options), () => gh.getDefaultBranch(repo));
+      ref = await resolveBaseRef(repo, explicitRef(options), () => gh.getDefaultBranch(repo));
       console.log(`Running scout workflow for ${sanitizeTerminalOutput(repo)} (${sanitizeTerminalOutput(ref)})...`);
       const result = await runScoutWorkflow({
         repo,
@@ -326,7 +349,7 @@ export async function main(args: string[] = process.argv.slice(2), deps: { gh?: 
       const outFile = writeScoutResult(runsDir, { repo, ref, manifestPath, runId: result.runId, jobs: result.scoredJobs });
       console.log(`Scout results written to ${outFile}`);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
+      const msg = await explainFailure(gh, repo, ref, err);
       console.error(`Scout failed: ${sanitizeTerminalOutput(msg)}`);
       process.exit(1);
     }
@@ -341,11 +364,12 @@ export async function main(args: string[] = process.argv.slice(2), deps: { gh?: 
     const pollIntervalMs = (parseInt(options["poll-seconds"] || "30", 10)) * 1000;
     const timeoutMs = (parseInt(options["timeout-minutes"] || "90", 10)) * 60 * 1000;
 
+    let baseRef: string | undefined;
     try {
       const given = explicitRef(options) ?? explicitRef(options, "base-ref");
       // Before the first GitHub call: Brownout pushes branches to the repository.
       assertRepoAllowed(repo, undefined, undefined, given);
-      const baseRef = await resolveBaseRef(repo, given, () => gh.getDefaultBranch(repo));
+      baseRef = await resolveBaseRef(repo, given, () => gh.getDefaultBranch(repo));
       console.log(`Running canary workflow for ${sanitizeTerminalOutput(repo)} (${sanitizeTerminalOutput(from)} -> ${sanitizeTerminalOutput(to)})...`);
       const baseSha = await gh.resolveRef(repo, baseRef);
       const sha7 = baseSha.slice(0, 7);
@@ -381,7 +405,7 @@ export async function main(args: string[] = process.argv.slice(2), deps: { gh?: 
 
       printCanaryTable(canaryRes);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
+      const msg = await explainFailure(gh, repo, baseRef, err);
       console.error(`Canary failed: ${sanitizeTerminalOutput(msg)}`);
       process.exit(1);
     }

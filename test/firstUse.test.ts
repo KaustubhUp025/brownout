@@ -104,6 +104,61 @@ describe("1. scout reports a failure as a failure", () => {
     expect(scoutFiles()).toEqual([]);
   });
 
+  describe("a 404 from GitHub", () => {
+    const notFound = (what: string) => new Error(`HTTP 404: https://api.github.com/${what}`);
+    const noWorkflows = () => {
+      const gh = new FakeGitHubClient(BASE, {});
+      gh.listWorkflowFiles = async () => {
+        throw notFound("repos/o/beta/contents/.github/workflows?ref=main");
+      };
+      return gh;
+    };
+
+    it("says the repository was not found, or cannot be read", async () => {
+      const gh = noWorkflows();
+      gh.apiResponses.set(`repos/${REPO_B}`, notFound(`repos/${REPO_B}`));
+      const result = await cli(["scout", "--repo", REPO_B], gh);
+      expect(result.code).toBe(1);
+      expect(result.err).toContain(`Scout failed: ${REPO_B} was not found, or your gh account cannot read it.`);
+      expect(result.err).not.toContain("HTTP 404");
+    });
+
+    it("says the branch or commit is missing when the repository can be read", async () => {
+      const gh = noWorkflows();
+      gh.apiResponses.set(`repos/${REPO_B}/commits/main`, notFound(`repos/${REPO_B}/commits/main`));
+      const result = await cli(["scout", "--repo", REPO_B], gh);
+      expect(result.code).toBe(1);
+      expect(result.err).toContain(`${REPO_B} has no branch or commit 'main'.`);
+    });
+
+    it("says there are no workflows on an existing branch", async () => {
+      const result = await cli(["scout", "--repo", REPO_B], noWorkflows());
+      expect(result.code).toBe(1);
+      expect(result.err).toContain(`${REPO_B} has no GitHub Actions workflows on 'main'.`);
+    });
+
+    it("keeps the text of any other error, without extra reads", async () => {
+      const gh = new FakeGitHubClient(BASE, {});
+      gh.listWorkflowFiles = async () => {
+        throw new Error("HTTP 500: boom");
+      };
+      const result = await cli(["scout", "--repo", REPO_B], gh);
+      expect(result.err).toContain("HTTP 500: boom");
+      expect(gh.apiCalls).toEqual([]);
+    });
+
+    it("is the same for canary", async () => {
+      const gh = new FakeGitHubClient(BASE, {});
+      gh.resolveRef = async () => {
+        throw notFound(`repos/${REPO_A}/commits/develop`);
+      };
+      gh.apiResponses.set(`repos/${REPO_A}/commits/develop`, notFound(`repos/${REPO_A}/commits/develop`));
+      const result = await cli(["canary", "--repo", REPO_A, "--to", "ubuntu-26.04"], gh);
+      expect(result.code).toBe(1);
+      expect(result.err).toContain(`Canary failed: ${REPO_A} has no branch or commit 'develop'.`);
+    });
+  });
+
   it("keeps 'No jobs found.' and exit 0 for a repository with no jobs", async () => {
     const result = await cli(["scout", "--repo", REPO_B]);
     expect(result.code).toBe(0);
@@ -275,6 +330,9 @@ describe("5. brownout doctor", () => {
     expect(report.ok).toBe(true);
     expect(report.works).toEqual(expect.arrayContaining(["scout", "canary"]));
     expect(report.blocked.map((b) => b.command)).toContain("migrate");
+    expect(report.works).toContain("night --max-usd 0");
+    expect(report.blocked.map((b) => b.command)).toContain("night (with a budget)");
+    expect(report.works).not.toContain("night (with a budget)");
     expect(report.lines.find((l) => l.text.includes("BROWNOUT_WEBHOOK_URL"))?.status).toBe("optional");
   });
 

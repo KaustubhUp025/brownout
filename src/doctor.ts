@@ -57,7 +57,8 @@ const COMMAND_NEEDS: Array<[string, string[]]> = [
   ["verify", [...CANARY_NEEDS, "sonar"]],
   ["remediate", [...PAID_NEEDS, "sonar"]],
   ["guard", CANARY_NEEDS],
-  ["night", [...PAID_NEEDS, "sonar"]]
+  ["night --max-usd 0", CANARY_NEEDS],
+  ["night (with a budget)", [...PAID_NEEDS, "sonar"]]
 ];
 
 function engineRange(): string | undefined {
