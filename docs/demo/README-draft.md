@@ -25,7 +25,7 @@ It survived a kill, a lost connection and a sleeping laptop.
 
 | Fork | Result |
 |---|---|
-| quote-selection | Tirion fixed it on the second attempt (Playwright `^1.60.0` to `^1.66.1`, $0.007803). SonarQube and all 14 Guard checks passed, and GitHub merged it into `ready/ubuntu-26.04` ([PR #3](https://github.com/KaustubhUp025/quote-selection/pull/3), [guard file](runs/2026-12-22/guard-KaustubhUp025-quote-selection-1ea6944.json)) |
+| quote-selection | Tirion fixed it on the second attempt (Playwright `^1.60.0` to `^1.66.1`; $0.007803 for both attempts). SonarQube and all 14 Guard checks passed, and GitHub merged it into `ready/ubuntu-26.04` ([PR #3](https://github.com/KaustubhUp025/quote-selection/pull/3), [guard file](runs/2026-12-22/guard-KaustubhUp025-quote-selection-1ea6944.json)) |
 | motion-render | The fix was reused from an earlier, paused night. SonarQube passed it; the Guard blocked it on 3 of 14 checks: a second `package.json` still pins the old Playwright, and one test fails on both images ([PR #3](https://github.com/KaustubhUp025/motion-render/pull/3), [guard file](runs/2026-12-22/guard-KaustubhUp025-motion-render-d64433b.json)) |
 | EX-Installer, dba-master, kiwi-js | Handed to a person. dba-master and kiwi-js start from the commit before their owners' own fixes |
 | apitap, crx-gcal-url-opener | One job in each fails on both images, so it was not judged. These are not called healthy |
@@ -61,16 +61,19 @@ Omega crew:  scout -> canary -> diagnoser -> migrator (Tirion) -> verifier -> Me
 
 Every stage is an Omega workflow that checkpoints each step, so a killed night resumes instead of starting over.
 
-## Tirion built Brownout, and SonarQube failed it four times
+## Tirion built Brownout, and SonarQube failed it seven times
 
-Brownout's code was written by Tirion from the specs in [`prompts/`](prompts/). Commits it built end with "(built by Tirion)". When the SonarQube gate failed, the next spec sent the rule back to Tirion:
+Brownout's code was written by Tirion from the specs in [`prompts/`](prompts/) (101 files). Commits it built end with "(built by Tirion)". When the SonarQube gate failed, a later spec sent the findings back to Tirion until the gate passed:
 
-| Tirion built | SonarQube Cloud | Rule | Fixed in |
-|---|---|---|---|
-| Step 6b `0d2c5b3` | failed, reliability D | S2871 in `src/guard/decide.ts` | Step 6c `abb4cd8` ([PR #9](https://github.com/KaustubhUp025/brownout/pull/9)) |
-| Step 8b `340c553` | failed, reliability C | S6324 in `src/util/sanitize.ts` | Step 8c `003473d` ([PR #11](https://github.com/KaustubhUp025/brownout/pull/11)) |
-| Step 11a `243144b` | failed, reliability D | S2871 in `src/sandbox/workHash.ts` | Step 11b `ac7ee17` ([PR #16](https://github.com/KaustubhUp025/brownout/pull/16)) |
-| Step 14 `0cb8753` | failed, reliability D | S2871 in `src/crew/readySetup.ts` | Step 14d `4f289ee` ([PR #22](https://github.com/KaustubhUp025/brownout/pull/22)) |
+| Tirion built | SonarQube Cloud | Repaired in |
+|---|---|---|
+| Step 1 `6667dff` | failed: reliability C, 5.5% duplication; still red at Steps 1b and 2 | Step 3 `28e0976` (pushed to `main`, before pull requests) |
+| Step 5 `62830cf` | failed: 4.5% duplication; still red through Step 5f | Step 5g `fefc16e` ([PR #1](https://github.com/KaustubhUp025/brownout/pull/1)) |
+| Step 6b `0d2c5b3` | failed: reliability D, S2871 | Step 6c `abb4cd8` ([PR #9](https://github.com/KaustubhUp025/brownout/pull/9)) |
+| Step 8b `340c553` | failed: reliability C, S6324 | Step 8c `003473d` ([PR #11](https://github.com/KaustubhUp025/brownout/pull/11)) |
+| Step 11 `63274dd` | failed: reliability D, S2871; still red at Step 11a | Step 11b `ac7ee17` ([PR #16](https://github.com/KaustubhUp025/brownout/pull/16)) |
+| Step 14 `0cb8753` ([PR #21](https://github.com/KaustubhUp025/brownout/pull/21)) | failed: reliability D, S2871 | Step 14d `4f289ee` ([PR #22](https://github.com/KaustubhUp025/brownout/pull/22)) |
+| Step 30 `b397bd5` | failed: security B | Step 30e `ce9d290` ([PR #40](https://github.com/KaustubhUp025/brownout/pull/40)) |
 
 The quality gate on `main` passes today.
 

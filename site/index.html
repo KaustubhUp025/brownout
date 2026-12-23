@@ -252,6 +252,7 @@ html.anim .ledger.is-on ol { animation: scroll 12s linear infinite; }
 .limits li { padding: var(--space-md) 0; border-top: var(--rule-hair) solid var(--color-rule); display: flex; flex-direction: column; gap: var(--space-2xs); }
 .limits b { font-weight: 500; }
 .limits span { color: var(--color-ink-2); font-size: var(--text-sm); }
+.figs .tally__fig { font-family: var(--font-outlier); font-weight: 500; }
 .note { font-size: var(--text-sm); color: var(--color-ink-2); margin-top: var(--space-sm); }
 @media (max-width: 60rem) { .night__row { grid-template-columns: repeat(3, minmax(0, 1fr)); } .night__row li:nth-child(3n+1) { padding-left: 0; } .limits { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 40rem) { .night__row { grid-template-columns: repeat(2, minmax(0, 1fr)); } .night__row li { padding-left: 0; border-right: 0; } }
@@ -429,8 +430,8 @@ html.anim .ledger.is-on ol { animation: scroll 12s linear infinite; }
             <li style="--i:1"><span class="add">+    "playwright": "^1.66.1",</span></li>
             <li style="--i:2"><span class="s">package-lock.json regenerated, 2 files</span></li>
             <li style="--i:3"><span>.github/ files touched  <span class="p">0</span></span></li>
-            <li style="--i:4"><span>Tirion, attempt 2, sess_37ac7b8203aebbbf</span></li>
-            <li style="--i:5"><span>cost  $0.007803</span></li>
+            <li style="--i:4"><span>Tirion, 2 attempts, fix in sess_37ac7b8203aebbbf</span></li>
+            <li style="--i:5"><span>cost, both attempts  $0.007803</span></li>
             <li style="--i:6"><span>Guard  <span class="p">14 of 14 pass</span></span></li>
           </ol>
         </div>
@@ -448,7 +449,7 @@ html.anim .ledger.is-on ol { animation: scroll 12s linear infinite; }
         </div>
         <p class="note">This fix was reused from an earlier, paused night. A second <span class="code">package.json</span> still pins the old Playwright, and one test now fails on both images. Brownout reads only the root manifest, so the Guard was right to stop it.</p>
         <figure class="card" style="margin: var(--space-lg) 0 0"><img src="shots/mr-pr3-body.png" width="884" height="661" loading="lazy" alt="motion-render PR #3, draft: Brownout forward fix for Playwright, diagnosis evidence, Tirion session and cost $0.0066; the commit d64433b has a failing check."></figure>
-        <div class="figcap"><span>Still a draft. Nothing was merged.</span><a class="src" href="https://github.com/KaustubhUp025/brownout/blob/main/runs/2026-12-22/guard-KaustubhUp025-motion-render-d64433b.json">guard file</a></div>
+        <div class="figcap"><span>Still a draft; nothing was merged. Captured as Brownout wrote it on 22 Dec: its line “a person must merge this PR” is the wording before step 35h. Fix PRs into a ready branch now say GitHub may merge them there after both keys pass, never into main.</span><a class="src" href="https://github.com/KaustubhUp025/brownout/blob/main/runs/2026-12-22/guard-KaustubhUp025-motion-render-d64433b.json">guard file</a></div>
       </div>
     </div>
   </div>
@@ -456,23 +457,18 @@ html.anim .ledger.is-on ol { animation: scroll 12s linear infinite; }
 <section class="sec" id="built-by-tirion">
   <div class="container">
     <div class="sec__head">
-      <h2>Tirion built Brownout. SonarQube failed it four times.</h2>
-      <p>Brownout’s code is written by Tirion from specs. The gate on main passes today. When the gate went red, the next spec sent the rule back to Tirion until it passed.</p>
+      <h2>Tirion built Brownout. SonarQube failed it seven times.</h2>
+      <p>Brownout’s code is written by Tirion from specs. The gate on main passes today. When the gate went red, a later spec sent the findings back to Tirion until it passed.</p>
     </div>
     <div class="figs">
-      <div><span class="tally__fig tally__fig--s num">99</span><p>specs in prompts/</p></div>
+      <div><span class="tally__fig tally__fig--s num">101</span><p>prompt files in prompts/, the specs Tirion built from</p></div>
       <div><span class="tally__fig tally__fig--s num">68</span><p>commits on main titled “built by Tirion”</p></div>
-      <div><span class="tally__fig tally__fig--s num">4</span><p>red gates, each fixed by Tirion to green</p></div>
+      <div><span class="tally__fig tally__fig--s num">7</span><p>red gates, each repaired by a later Tirion step</p></div>
     </div>
     <div class="tablebox">
       <table class="spec gates">
-        <thead><tr><th scope="col">Tirion built</th><th scope="col">SonarQube Cloud</th><th scope="col">Rule and file</th><th scope="col">Tirion fixed in</th><th scope="col">Where</th></tr></thead>
-        <tbody>
-            <tr style="--i:0"><td><a href="https://github.com/KaustubhUp025/brownout/commit/0d2c5b3">Step 6b</a> <span class="code muted">0d2c5b3</span></td><td><span class="gate"><span class="gate__red">failed, reliability D</span><span class="gate__green">passed</span></span></td><td><span class="code">S2871</span>, sort without a compare function <span class="code muted">src/guard/decide.ts</span></td><td><a href="https://github.com/KaustubhUp025/brownout/commit/abb4cd8">Step 6c</a> <span class="code muted">abb4cd8</span></td><td><a class="src" href="https://github.com/KaustubhUp025/brownout/pull/9">PR #9</a></td></tr>
-            <tr style="--i:1"><td><a href="https://github.com/KaustubhUp025/brownout/commit/340c553">Step 8b</a> <span class="code muted">340c553</span></td><td><span class="gate"><span class="gate__red">failed, reliability C</span><span class="gate__green">passed</span></span></td><td><span class="code">S6324</span>, control characters in a regex <span class="code muted">src/util/sanitize.ts</span></td><td><a href="https://github.com/KaustubhUp025/brownout/commit/003473d">Step 8c</a> <span class="code muted">003473d</span></td><td><a class="src" href="https://github.com/KaustubhUp025/brownout/pull/11">PR #11</a></td></tr>
-            <tr style="--i:2"><td><a href="https://github.com/KaustubhUp025/brownout/commit/243144b">Step 11a</a> <span class="code muted">243144b</span></td><td><span class="gate"><span class="gate__red">failed, reliability D</span><span class="gate__green">passed</span></span></td><td><span class="code">S2871</span>, sort without a compare function <span class="code muted">src/sandbox/workHash.ts</span></td><td><a href="https://github.com/KaustubhUp025/brownout/commit/ac7ee17">Step 11b</a> <span class="code muted">ac7ee17</span></td><td><a class="src" href="https://github.com/KaustubhUp025/brownout/pull/16">PR #16</a></td></tr>
-            <tr style="--i:3"><td><a href="https://github.com/KaustubhUp025/brownout/commit/0cb8753">Step 14</a> <span class="code muted">0cb8753</span></td><td><span class="gate"><span class="gate__red">failed, reliability D</span><span class="gate__green">passed</span></span></td><td><span class="code">S2871</span>, four critical bugs <span class="code muted">src/crew/readySetup.ts</span></td><td><a href="https://github.com/KaustubhUp025/brownout/commit/4f289ee">Step 14d</a> <span class="code muted">4f289ee</span></td><td><a class="src" href="https://github.com/KaustubhUp025/brownout/pull/22">PR #22</a></td></tr>
-        </tbody>
+        <thead><tr><th scope="col">Tirion built</th><th scope="col">SonarQube Cloud</th><th scope="col">What failed</th><th scope="col">Tirion fixed in</th><th scope="col">Where</th></tr></thead>
+        <tbody><tr style="--i:0"><td><a href="https://github.com/KaustubhUp025/brownout/commit/6667dff">Step 1</a> <span class="code muted">6667dff</span></td><td><span class="gate"><span class="gate__red">failed, reliability C, 5.5% duplication</span><span class="gate__green">passed</span></span></td><td>still red at Step 1b and Step 2 (security C)</td><td><a href="https://github.com/KaustubhUp025/brownout/commit/28e0976">Step 3</a> <span class="code muted">28e0976</span></td><td><span class="muted">pushed to main</span></td></tr><tr style="--i:1"><td><a href="https://github.com/KaustubhUp025/brownout/commit/62830cf">Step 5</a> <span class="code muted">62830cf</span></td><td><span class="gate"><span class="gate__red">failed, 4.5% duplication</span><span class="gate__green">passed</span></span></td><td>still red through Step 5f</td><td><a href="https://github.com/KaustubhUp025/brownout/commit/fefc16e">Step 5g</a> <span class="code muted">fefc16e</span></td><td><a class="src" href="https://github.com/KaustubhUp025/brownout/pull/1">PR #1</a></td></tr><tr style="--i:2"><td><a href="https://github.com/KaustubhUp025/brownout/commit/0d2c5b3">Step 6b</a> <span class="code muted">0d2c5b3</span></td><td><span class="gate"><span class="gate__red">failed, reliability D</span><span class="gate__green">passed</span></span></td><td><span class="code">S2871</span>, sort without a compare function</td><td><a href="https://github.com/KaustubhUp025/brownout/commit/abb4cd8">Step 6c</a> <span class="code muted">abb4cd8</span></td><td><a class="src" href="https://github.com/KaustubhUp025/brownout/pull/9">PR #9</a></td></tr><tr style="--i:3"><td><a href="https://github.com/KaustubhUp025/brownout/commit/340c553">Step 8b</a> <span class="code muted">340c553</span></td><td><span class="gate"><span class="gate__red">failed, reliability C</span><span class="gate__green">passed</span></span></td><td><span class="code">S6324</span>, control characters in a regex</td><td><a href="https://github.com/KaustubhUp025/brownout/commit/003473d">Step 8c</a> <span class="code muted">003473d</span></td><td><a class="src" href="https://github.com/KaustubhUp025/brownout/pull/11">PR #11</a></td></tr><tr style="--i:4"><td><a href="https://github.com/KaustubhUp025/brownout/commit/63274dd">Step 11</a> <span class="code muted">63274dd</span></td><td><span class="gate"><span class="gate__red">failed, reliability D</span><span class="gate__green">passed</span></span></td><td><span class="code">S2871</span> in <span class="code">src/sandbox/workHash.ts</span>, still red at Step 11a</td><td><a href="https://github.com/KaustubhUp025/brownout/commit/ac7ee17">Step 11b</a> <span class="code muted">ac7ee17</span></td><td><a class="src" href="https://github.com/KaustubhUp025/brownout/pull/16">PR #16</a></td></tr><tr style="--i:5"><td><a href="https://github.com/KaustubhUp025/brownout/commit/0cb8753">Step 14</a> <span class="code muted">0cb8753</span></td><td><span class="gate"><span class="gate__red">failed, reliability D</span><span class="gate__green">passed</span></span></td><td><span class="code">S2871</span>, four critical bugs, PR #21</td><td><a href="https://github.com/KaustubhUp025/brownout/commit/4f289ee">Step 14d</a> <span class="code muted">4f289ee</span></td><td><a class="src" href="https://github.com/KaustubhUp025/brownout/pull/22">PR #22</a></td></tr><tr style="--i:6"><td><a href="https://github.com/KaustubhUp025/brownout/commit/b397bd5">Step 30</a> <span class="code muted">b397bd5</span></td><td><span class="gate"><span class="gate__red">failed, security B</span><span class="gate__green">passed</span></span></td><td>two findings in the replay</td><td><a href="https://github.com/KaustubhUp025/brownout/commit/ce9d290">Step 30e</a> <span class="code muted">ce9d290</span></td><td><a class="src" href="https://github.com/KaustubhUp025/brownout/pull/40">PR #40</a></td></tr></tbody>
       </table>
     </div>
     <div class="figcap"><span>Gate results are SonarQube Cloud’s own check runs on each commit.</span><a class="src" href="https://github.com/KaustubhUp025/brownout/tree/main/prompts">all specs</a></div>
@@ -548,7 +544,7 @@ html.anim .ledger.is-on ol { animation: scroll 12s linear infinite; }
       <a class="sponsor" href="https://github.com/KaustubhUp025/brownout/tree/main/src/verifier">
         <span class="sponsor__org">SonarSource</span><span class="sponsor__tool">SonarQube Cloud</span>
         <span class="code sponsor__pkg">quality gate, key one</span>
-        <p>Key one on every fix, and the gate on every Brownout PR. It failed Tirion’s own code 4 times.</p><span class="sponsor__link">src/verifier</span>
+        <p>Key one on every fix, and the gate on every Brownout PR. It failed Tirion’s own code 7 times.</p><span class="sponsor__link">src/verifier</span>
       </a>
     </div>
     <p class="fine">Omega and Future AGI belong to Future AGI, Inc. Tirion, SonarQube and SonarSource belong to SonarSource SA. Brownout CI is an independent entry for WeMakeDevs Night Shift and is not their product.</p>

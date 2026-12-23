@@ -59,6 +59,7 @@ css = '''
 .limits li { padding: var(--space-md) 0; border-top: var(--rule-hair) solid var(--color-rule); display: flex; flex-direction: column; gap: var(--space-2xs); }
 .limits b { font-weight: 500; }
 .limits span { color: var(--color-ink-2); font-size: var(--text-sm); }
+.figs .tally__fig { font-family: var(--font-outlier); font-weight: 500; }
 .note { font-size: var(--text-sm); color: var(--color-ink-2); margin-top: var(--space-sm); }
 @media (max-width: 60rem) { .night__row { grid-template-columns: repeat(3, minmax(0, 1fr)); } .night__row li:nth-child(3n+1) { padding-left: 0; } .limits { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 40rem) { .night__row { grid-template-columns: repeat(2, minmax(0, 1fr)); } .night__row li { padding-left: 0; border-right: 0; } }
@@ -257,8 +258,8 @@ body = f'''</style>
             <li style="--i:1"><span class="add">+    "playwright": "^1.66.1",</span></li>
             <li style="--i:2"><span class="s">package-lock.json regenerated, 2 files</span></li>
             <li style="--i:3"><span>.github/ files touched  <span class="p">0</span></span></li>
-            <li style="--i:4"><span>Tirion, attempt 2, sess_37ac7b8203aebbbf</span></li>
-            <li style="--i:5"><span>cost  $0.007803</span></li>
+            <li style="--i:4"><span>Tirion, 2 attempts, fix in sess_37ac7b8203aebbbf</span></li>
+            <li style="--i:5"><span>cost, both attempts  $0.007803</span></li>
             <li style="--i:6"><span>Guard  <span class="p">14 of 14 pass</span></span></li>
           </ol>
         </div>
@@ -276,7 +277,7 @@ body = f'''</style>
         </div>
         <p class="note">This fix was reused from an earlier, paused night. A second <span class="code">package.json</span> still pins the old Playwright, and one test now fails on both images. Brownout reads only the root manifest, so the Guard was right to stop it.</p>
         <figure class="card" style="margin: var(--space-lg) 0 0"><img src="shots/mr-pr3-body.png" width="884" height="661" loading="lazy" alt="motion-render PR #3, draft: Brownout forward fix for Playwright, diagnosis evidence, Tirion session and cost $0.0066; the commit d64433b has a failing check."></figure>
-        <div class="figcap"><span>Still a draft. Nothing was merged.</span><a class="src" href="{RUNS}/guard-KaustubhUp025-motion-render-d64433b.json">guard file</a></div>
+        <div class="figcap"><span>Still a draft; nothing was merged. Captured as Brownout wrote it on 22 Dec: its line “a person must merge this PR” is the wording before step 35h. Fix PRs into a ready branch now say GitHub may merge them there after both keys pass, never into main.</span><a class="src" href="{RUNS}/guard-KaustubhUp025-motion-render-d64433b.json">guard file</a></div>
       </div>
     </div>
   </div>
@@ -284,8 +285,23 @@ body = f'''</style>
 '''
 tb = open(CONCEPT, encoding='utf-8').read()
 s, e = tb.index('<section class="sec" id="built-by-tirion">'), tb.index('<section class="sec" id="guard">')
-built = tb[s:e].replace('<span class="tally__fig tally__fig--s num">61</span><p>specs in prompts/</p>', '<span class="tally__fig tally__fig--s num">99</span><p>specs in prompts/</p>')
+built = tb[s:e].replace('<span class="tally__fig tally__fig--s num">61</span><p>specs in prompts/</p>', '<span class="tally__fig tally__fig--s num">101</span><p>prompt files in prompts/, the specs Tirion built from</p>')
 built = built.replace('<span class="tally__fig tally__fig--s num">42</span><p>commits on main built by Tirion</p>', '<span class="tally__fig tally__fig--s num">68</span><p>commits on main titled “built by Tirion”</p>')
+R2='https://github.com/KaustubhUp025/brownout'
+rows=[('Step 1','6667dff','reliability C, 5.5% duplication','still red at Step 1b and Step 2 (security C)','Step 3','28e0976',None),
+('Step 5','62830cf','4.5% duplication','still red through Step 5f','Step 5g','fefc16e','1'),
+('Step 6b','0d2c5b3','reliability D','<span class="code">S2871</span>, sort without a compare function','Step 6c','abb4cd8','9'),
+('Step 8b','340c553','reliability C','<span class="code">S6324</span>, control characters in a regex','Step 8c','003473d','11'),
+('Step 11','63274dd','reliability D','<span class="code">S2871</span> in <span class="code">src/sandbox/workHash.ts</span>, still red at Step 11a','Step 11b','ac7ee17','16'),
+('Step 14','0cb8753','reliability D','<span class="code">S2871</span>, four critical bugs, PR #21','Step 14d','4f289ee','22'),
+('Step 30','b397bd5','security B','two findings in the replay','Step 30e','ce9d290','40')]
+tr=''.join(f'<tr style="--i:{i}"><td><a href="{R2}/commit/{a2}">{a}</a> <span class="code muted">{a2}</span></td><td><span class="gate"><span class="gate__red">failed, {g}</span><span class="gate__green">passed</span></span></td><td>{why}</td><td><a href="{R2}/commit/{b2}">{b}</a> <span class="code muted">{b2}</span></td><td>' + (f'<a class="src" href="{R2}/pull/{pr}">PR #{pr}</a>' if pr else '<span class="muted">pushed to main</span>') + '</td></tr>' for i,(a,a2,g,why,b,b2,pr) in enumerate(rows))
+import re as _re
+built=_re.sub(r'<tbody>.*?</tbody>', '<tbody>'+tr+'</tbody>', built, flags=_re.S)
+built=built.replace('<th scope="col">Rule and file</th>','<th scope="col">What failed</th>')
+built=built.replace('When the gate went red, the next spec sent the rule back to Tirion until it passed.','When the gate went red, a later spec sent the findings back to Tirion until it passed.')
+built=built.replace('Tirion built Brownout. SonarQube failed it four times.','Tirion built Brownout. SonarQube failed it seven times.')
+built=built.replace('<span class="tally__fig tally__fig--s num">4</span><p>red gates, each fixed by Tirion to green</p>','<span class="tally__fig tally__fig--s num">7</span><p>red gates, each repaired by a later Tirion step</p>')
 built = built.replace('<p>Brownout’s code is written by Tirion from specs.', '<p>Brownout’s code is written by Tirion from specs. The gate on main passes today.')
 kill = f'''
 <section class="sec" id="kill">
@@ -343,7 +359,7 @@ kill = f'''
 band = tb[tb.index('<section class="band" id="built">'):tb.index('<section class="sec" id="identity">')]
 band = band.replace('Runs the crew as five workflows: 42 workflow runs and 236 checkpoints in the committed ledgers.', f'Runs the crew as five workflows: {HO} handoffs and {CP} checkpoints in one night.')
 band = band.replace('Wrote Brownout itself, 42 commits from 61 specs, and writes every fix on a target.', 'Wrote Brownout itself, 68 commits from 99 specs, and wrote the night’s merged fix.')
-band = band.replace('Key one on every fix, and the gate on every Brownout PR. It failed Tirion’s code 4 times.', 'Key one on every fix, and the gate on every Brownout PR. It failed Tirion’s own code 4 times.')
+band = band.replace('Key one on every fix, and the gate on every Brownout PR. It failed Tirion’s code 4 times.', 'Key one on every fix, and the gate on every Brownout PR. It failed Tirion’s own code 7 times.')
 foot = tb[tb.index('</main>'):]
 foot = foot.replace("'.lock, .run, .rail, .ledger, .diff, .gates'", "'.lock, .run, .rail, .ledger, .diff, .gates'")
 page = head + css + body + built + kill + band + foot
