@@ -233,13 +233,15 @@ function explicitRef(options: Record<string, string>, key = "ref"): string | und
 }
 
 /**
- * The text of a failure of `scout` or `canary`. A 404 from GitHub (`HTTP 404: <url>`) says what is missing: the repository,
- * the branch or commit, or the workflows folder. Extra reads happen only after such a 404; any other error keeps its text.
+ * The text of a failure of `scout` or `canary`. A 404 from GitHub (`HTTP 404: <url>` anywhere in the text, e.g. after
+ * `workflow failed: step ...:`) or a `gh` 422 `No commit found for SHA` says what is missing: the repository, the branch or
+ * commit, or the workflows folder. Extra reads happen only after such a failure; any other error keeps its text.
  */
 async function explainFailure(gh: GitHubClient, repo: string, ref: string | undefined, err: unknown): Promise<string> {
   const text = err instanceof Error ? err.message : String(err);
-  const url = /^HTTP 404: (https?:\/\/\S+)/i.exec(text)?.[1];
-  if (!url) return text;
+  const url = /HTTP 404: (https?:\/\/\S+)/i.exec(text)?.[1];
+  const unknownCommit = /No commit found for SHA/i.test(text) && /HTTP 422/i.test(text);
+  if (!url && !unknownCommit) return text;
   try {
     await gh.api(`repos/${repo}`);
   } catch (probe: unknown) {
@@ -251,7 +253,7 @@ async function explainFailure(gh: GitHubClient, repo: string, ref: string | unde
   } catch (probe: unknown) {
     return isNotFound(probe) || /HTTP 422/i.test(String(probe)) ? `${repo} has no branch or commit '${ref}'.` : text;
   }
-  return url.includes("/contents/.github/workflows") ? `${repo} has no GitHub Actions workflows on '${ref}'.` : text;
+  return url?.includes("/contents/.github/workflows") ? `${repo} has no GitHub Actions workflows on '${ref}'.` : text;
 }
 
 /** Exits 1, naming the option and the path as it was given, when a file option points at nothing. */

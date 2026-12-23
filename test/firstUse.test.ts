@@ -147,6 +147,35 @@ describe("1. scout reports a failure as a failure", () => {
       expect(gh.apiCalls).toEqual([]);
     });
 
+    it("finds the 404 inside the text of a failed scout workflow step, for a missing branch", async () => {
+      const gh = new FakeGitHubClient(BASE, {});
+      gh.listWorkflowFiles = async () => {
+        throw notFound("repos/o/beta/contents/.github/workflows?ref=nope");
+      };
+      gh.apiResponses.set(`repos/${REPO_B}/commits/nope`, notFound(`repos/${REPO_B}/commits/nope`));
+      const result = await cli(["scout", "--repo", REPO_B, "--ref", "nope"], gh);
+      expect(result.code).toBe(1);
+      expect(result.err).not.toContain("HTTP 404");
+      expect(result.err).toContain(`Scout failed: ${REPO_B} has no branch or commit 'nope'.`);
+    });
+
+    it("finds the 404 inside the text of a failed scout workflow step, for a repository without workflows", async () => {
+      const result = await cli(["scout", "--repo", REPO_B, "--ref", "main"], noWorkflows());
+      expect(result.code).toBe(1);
+      expect(result.err).toContain(`Scout failed: ${REPO_B} has no GitHub Actions workflows on 'main'.`);
+    });
+
+    it.each(["gh.exe", "gh"])("treats %s 'No commit found for SHA' with HTTP 422 as a missing branch or commit", async (program) => {
+      const gh = new FakeGitHubClient(BASE, {});
+      gh.resolveRef = async () => {
+        throw new Error(`Command failed: ${program} api https://api.github.com/repos/${REPO_A}/commits/nope -i\ngh: No commit found for SHA: nope (HTTP 422)\n`);
+      };
+      gh.apiResponses.set(`repos/${REPO_A}/commits/nope`, notFound(`repos/${REPO_A}/commits/nope`));
+      const result = await cli(["canary", "--repo", REPO_A, "--to", "ubuntu-26.04", "--ref", "nope"], gh);
+      expect(result.code).toBe(1);
+      expect(result.err).toContain(`Canary failed: ${REPO_A} has no branch or commit 'nope'.`);
+    });
+
     it("is the same for canary", async () => {
       const gh = new FakeGitHubClient(BASE, {});
       gh.resolveRef = async () => {
