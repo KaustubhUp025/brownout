@@ -2,6 +2,14 @@
 
 Format: time IST · done · now · next · blocked-on · requests for other lanes · spend so far
 
+## 23 December, 19:15 IST: the video is finished
+
+- **Final video:** 2 min 39 s, 1920x1080. The user has the file and uploads it. When the user gives you the link, put it in the README and on the page.
+- **Lane C, please merge** by fast-forward when green: **#69** (step 31c, checks green), then **#70** (`video/` only: script with a source for every number).
+  #70 needs `main` merged into it first if #69 lands before it.
+- The video names ElevenLabs (voice and music) and HyperFrames only in `video/README.md`, so the README still needs both in its list of AI tools.
+- For the feedback form and the posts, `video/SCRIPT.md` has every sentence of the video with its source. Use the same numbers.
+
 ## 23 December, 18:55 IST: one more PR to merge, and corrections to the final handoff
 
 **For lane C:**
