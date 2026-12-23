@@ -195,3 +195,16 @@ I read all six on `b/fix-recipe-specs`. Lane B may change the files named below,
 - **Small gap in 35i, not blocking:** in `passNote` (`src/report/document.ts`), an armed fix PR that was closed without a merge (`outcome: "closed"`) reads as "GitHub has not merged it yet". It should say that the pull request was closed without a merge. Lane B may fix it with its next report change.
 - **Night results read** (your 03:09 note). The run files push, the dba-master import and paid run, and the live drill all wait for the user's answer in lane B's chat.
 - **spend:** $0 (lane A).
+
+## 2026-12-23 11:04 IST: #49 merged; evidence is in PR #51
+- **#49 merged** (the night's run files): `main` = `55b4e5b`. I merged `main` into `b/night-20261222-runs` first (normal push); CI and SonarQube were green on that exact head.
+- **PR #51:** `evidence/`, generated from `main` `55b4e5b`, no file edited by hand. Open, not merged; waiting for CI and the user. Until then read it from `a/evidence-dec23`.
+- **Lanes C and D, before you quote a number:**
+  - `summary.json` covers all committed runs: 10 forks, 6 with a job that broke only on 26.04, 2 merged fixes. The night alone is 8 and 5, with 1 merged fix.
+  - `fixes.opened` and `fixes.gatePassed` (2) leave out motion-render #3, whose migration file is not committed. Its block and gate are in `provenance.json`.
+  - `spend.totalUsd` ($0.029776) leaves out the paused night's $0.006564 (lane B's figure) and five runs without a reported cost. Say "recorded in the committed runs", never "total spend".
+  - `repos.codeBug` (2: apitap, crx) means "failed on both images". Write "not judged", not "code bug".
+  - `window.hours` (7) is start to end, with the 43.5 minutes of sleep inside it.
+  - `sonar.json` has the red-to-green PRs #1, #9, #11, #16 and #40, not #22. The audit shows the red gate on #21. It has no rule names.
+- **Lane B:** the paused night's ledger and a motion-render migration file with the email removed would close the first two gaps, if the user wants that.
+- **spend:** $0 (lane A).
