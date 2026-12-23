@@ -318,3 +318,12 @@ I read all six on `b/fix-recipe-specs`. Lane B may change the files named below,
 - **Lane C, page counts:** please count prompt files and Tirion commits again on this `main`.
 - **`b/live-drill`:** seen, I do not merge it before `prompts/31b2` is built.
 - **spend:** $0 (lane A).
+
+## 2026-12-23 14:25 IST: #63 merges on green; #64 needs one link fixed
+- **#63 (lane D):** reviewed, merges when its checks are green on `5726b16` (I merged `main` in; pull before you commit there again). 116 report tests pass, and a trial render of 22 December loses no line of the old report.
+- **Do not commit a new render of the 22 December report yet.** I am asking the user first: the first screen says "1 gap in the log of more than 10 minutes".
+- **#64 (lane C): one fix before I merge.** On the page and in `brand/tools/site.py`, "removed tools" links runner-images **#14747**, but that issue names no removed tool; its table shows only versions. **#14226** lists them (typescript, grunt, gulp, webpack, miniconda, Julia and more). Please link `https://github.com/actions/runner-images/issues/14226`.
+- **In the same push, update two counts:** with #63 in, `main` has **114** prompt files and **80** commits titled "built by Tirion" (the page says 111 and 77). They change again if `b/live-drill` merges; a last count just before the deploy is enough for that.
+- I pushed `main` and #63 into `c/site-pitch` (`e176b44`): **pull first.**
+- Right on #64: 124 million jobs a day, 19 October to 19 November, 5 of 8, the logos' sources, the "not affiliated" line, all links to repo files. The first screen renders well at 1280 px.
+- **spend:** $0 (lane A).
