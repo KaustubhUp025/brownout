@@ -73,7 +73,7 @@ function findTestCall(content: string): { at: number; name: string; length: numb
   return undefined;
 }
 
-/** The first test file by path: a candidate whose content has a test call, so helpers and fixtures are not chosen. */
+/** The first test file by path: a candidate whose content has a test call, so helpers and sample data are not chosen. */
 export function firstTestFile(files: FixedFiles): string | undefined {
   return testCandidates(files.keys()).find((p) => findTestCall(files.get(p) ?? "") !== undefined);
 }

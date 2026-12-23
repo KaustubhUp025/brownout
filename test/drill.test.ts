@@ -765,10 +765,17 @@ describe("the drill and the evidence", () => {
     const known = new Set((before.sources as Source[]).map(key));
     const added = (after.sources as Source[]).filter((s) => !known.has(key(s)));
     expect(added.length).toBeGreaterThan(0);
+    // The Guard records its own judgement of a drill commit as `guard-<repo>-<sha7>.json` and as `guard:<repo>:<sha7>` ledger lines.
+    const drill = JSON.parse(fs.readFileSync(drillFile(), "utf8")) as { baseline: { fixSha: string } | null; records: Array<{ fixSha: string | null }> };
+    const drillSha7 = [drill.baseline?.fixSha, ...drill.records.map((r) => r.fixSha)]
+      .filter((sha): sha is string => typeof sha === "string" && sha.length >= 7)
+      .map((sha) => sha.slice(0, 7));
+    expect(drillSha7.length).toBeGreaterThan(0);
     for (const source of added) {
       const isDrillFile = source.line === null && path.basename(source.file).startsWith("drill-");
       const isDrillLine = source.runId !== null && source.runId.startsWith("drill:");
-      expect(isDrillFile || isDrillLine, JSON.stringify(source)).toBe(true);
+      const ofDrillCommit = drillSha7.some((sha7) => path.basename(source.file).includes(sha7) || (source.runId ?? "").includes(sha7));
+      expect(isDrillFile || isDrillLine || ofDrillCommit, JSON.stringify(source)).toBe(true);
     }
     expect(after.guardBlocks.drill).toBe(before.guardBlocks.drill + 3);
 
