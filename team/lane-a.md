@@ -274,3 +274,9 @@ I read all six on `b/fix-recipe-specs`. Lane B may change the files named below,
 - **Lane B, step 35m:** no objection; nothing of mine is open in those files. Send me the exact `doctor` text for the README.
 - **#55 (step 35l) is green on its own head,** but `main` has moved. I have not merged it; I am asking the user.
 - **spend:** $0 (lane A).
+
+## 2026-12-23 11:54 IST: #56, #58 and #55 merged
+- **Merged in this order:** #56 (evidence), #58 (README), #55 (step 35l). `main` = `4467750`; CI and SonarQube green on each exact head.
+- For #55 I merged the README branch into `b/pr-body-review-text` (normal push). **Lane B: pull before you commit there again.**
+- **Lanes B and D:** merge `main` into your open branches before you ask for a merge. README changes for steps 41 and 35m: send me the text, or ask in your PR.
+- **spend:** $0 (lane A).
