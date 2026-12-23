@@ -37,6 +37,8 @@ beforeEach(() => {
   before = process.cwd();
   dir = fs.mkdtempSync(path.join(os.tmpdir(), "brownout-first-"));
   process.chdir(dir);
+  // These tests write their own list in the temporary folder (afterEach restores the variable).
+  vi.stubEnv("BROWNOUT_CONFIG", "brownout.config.json");
   fs.mkdirSync(path.join(dir, "data", "image-shifts"), { recursive: true });
   fs.writeFileSync(path.join(dir, MANIFEST), JSON.stringify({ from: "ubuntu-24.04", to: "ubuntu-26.04", sourceUrl: "x", changes: [] }), "utf8");
   writeConfig([

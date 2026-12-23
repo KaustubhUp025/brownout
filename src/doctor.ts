@@ -3,7 +3,7 @@
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import { MODEL_KEY_ENV } from "./config/model.js";
-import { TargetConfig, isRepoAllowed, loadConfig } from "./config.js";
+import { TargetConfig, configName, isRepoAllowed, loadConfig } from "./config.js";
 import type { GitHubClient } from "./github/gh.js";
 import { checkSignedIn } from "./github/signIn.js";
 import { missingPrerequisites } from "./night/preflight.js";
@@ -93,19 +93,19 @@ interface RepoRead {
 }
 
 /** The lines of one target, and whether `canary` can use it. */
-async function checkTarget(gh: GitHubClient, repo: string, configured: string | undefined): Promise<{ lines: DoctorLine[]; usable: boolean }> {
+async function checkTarget(gh: GitHubClient, repo: string, configured: string | undefined, file: string): Promise<{ lines: DoctorLine[]; usable: boolean }> {
   let info: RepoRead;
   try {
     info = (await gh.api<RepoRead>(`repos/${repo}`)) ?? {};
   } catch (err: unknown) {
-    const fix = "check the name in brownout.config.json, or ask the owner for access";
+    const fix = `check the name in ${file}, or ask the owner for access`;
     return { lines: [{ status: "missing", text: `${repo}: cannot be read (${shortReason(err)})`, fix }], usable: false };
   }
   const base = configured || (typeof info.default_branch === "string" ? info.default_branch : "");
   const lines: DoctorLine[] = [];
   let baseExists = false;
   if (!base) {
-    lines.push({ status: "missing", text: `${repo}: no base branch`, fix: `set "baseRef" for it in brownout.config.json` });
+    lines.push({ status: "missing", text: `${repo}: no base branch`, fix: `set "baseRef" for it in ${file}` });
   } else {
     try {
       baseExists = (await gh.getRef(repo, base)) !== null;
@@ -114,7 +114,7 @@ async function checkTarget(gh: GitHubClient, repo: string, configured: string | 
     }
     if (baseExists) lines.push({ status: "ok", text: `${repo}: readable, base branch ${base} exists` });
     else if (lines.length === 0) {
-      lines.push({ status: "missing", text: `${repo}: base branch ${base} does not exist`, fix: `fix "baseRef" for it in brownout.config.json` });
+      lines.push({ status: "missing", text: `${repo}: base branch ${base} does not exist`, fix: `fix "baseRef" for it in ${file}` });
     }
   }
   const canPush = info.permissions?.push === true;
@@ -129,24 +129,25 @@ async function checkTarget(gh: GitHubClient, repo: string, configured: string | 
 async function checkTargets(deps: DoctorDeps, repo: string | undefined, signedIn: boolean): Promise<{ lines: DoctorLine[]; ok: boolean }> {
   let targets: Array<{ repo: string; baseRef?: string }>;
   const lines: DoctorLine[] = [];
+  const file = configName(deps.configPath);
   try {
     const configured: TargetConfig[] = loadConfig(deps.configPath).targets;
     if (repo) {
       targets = [{ repo, baseRef: configured.find((t) => t.repo === repo)?.baseRef }];
       if (!isRepoAllowed(repo, deps.configPath)) {
         const line = `{ "repo": ${JSON.stringify(repo)}, "baseRef": "<base branch>" }`;
-        lines.push({ status: "missing", text: `${repo} is not in brownout.config.json`, fix: `add ${line} to "targets"` });
+        lines.push({ status: "missing", text: `${repo} is not in ${file}`, fix: `add ${line} to "targets"` });
       }
     } else {
       targets = configured;
     }
   } catch (err: unknown) {
     const text = shortReason(err);
-    return { lines: [{ status: "missing", text, fix: "fix brownout.config.json" }], ok: false };
+    return { lines: [{ status: "missing", text, fix: `fix ${file}` }], ok: false };
   }
   if (targets.length === 0) {
-    const fix = 'add { "repo": "owner/name", "baseRef": "main" } to "targets" in brownout.config.json';
-    return { lines: [{ status: "missing", text: "brownout.config.json lists no targets", fix }], ok: false };
+    const fix = `add { "repo": "owner/name", "baseRef": "main" } to "targets" in ${file}`;
+    return { lines: [{ status: "missing", text: `${file} lists no targets`, fix }], ok: false };
   }
   if (!signedIn) {
     lines.push({ status: "missing", text: "targets cannot be checked until gh is signed in", fix: "fix the gh line first" });
@@ -154,7 +155,7 @@ async function checkTargets(deps: DoctorDeps, repo: string | undefined, signedIn
   }
   let usableTargets = 0;
   for (const target of targets) {
-    const checked = await checkTarget(deps.gh, target.repo, target.baseRef);
+    const checked = await checkTarget(deps.gh, target.repo, target.baseRef, file);
     lines.push(...checked.lines);
     const allowed = !repo || isRepoAllowed(repo, deps.configPath);
     if (checked.usable && allowed) usableTargets++;
