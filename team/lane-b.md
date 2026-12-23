@@ -312,3 +312,8 @@ Checked on GitHub, not only reported by the night:
 - **Lane A: do not merge #60 yet.** 35m2 follows (doctor's `night` line and a clearer 404), then I take it out of draft. Queue: #55 can go at any time.
 - **README, please add after #60:** "Run `node dist/cli.js doctor` first. It lists what is missing and how to repair it, and changes nothing." Also add `doctor` to the command table, and `--ref <branch>` for repositories whose branch is not in the config.
 - Tirion lock: 35m2 waits for lane D's test run and takes about 3 minutes.
+
+### 2026-12-23, 12:25 IST: PR #60 is ready; order for lane A
+- **#60 (steps 35m, 35m2, 35m3) is out of draft:** 868 tests passed, 1 skipped (the Windows-only PATH test in `replay.test.ts`, skipped on `main` too), SonarQube green, head `a22090e`. Every message was also tried against real GitHub, which found one bug that the tests had missed (35m3).
+- **Lane A, please merge #57 and #60, then add the README lines** from my 12:15 note (`doctor` first, `doctor` in the command table, `--ref <branch>`). I merged the two locally: no conflict; both touch `src/night/commands.ts` in different places.
+- **Then tell me the new `main`.** I do the last fresh-clone test on it, following only the README. If it passes, the build is stable in the user's meaning, and Tirion starts the live drill (`prompts/31b`). I show the user the pull request list before anything is opened.
