@@ -1,6 +1,7 @@
 // The short "Good morning" summary at the top of the night report. Pure: every sentence comes from the facts.
 // `attention` is the text of `attentionLine(facts)`, passed in so that this file does not import document.ts.
 import type { ReportFacts, TargetResult } from "./facts.js";
+import { mergeHolds } from "../guard/provenance.js";
 import { forAPerson } from "./forAPerson.js";
 
 const NOTHING_NEEDED = "Nothing needs your attention.";
@@ -33,7 +34,7 @@ function mergedSentence(result: TargetResult): string | undefined {
   const { fix } = result;
   if (fix?.outcome !== "merged") return undefined;
   const repo = shortName(result.repo);
-  const sound = fix.headMatches && fix.forkMainUnchanged && guardVerdict(result) === "pass";
+  const sound = mergeHolds(fix) && guardVerdict(result) === "pass";
   return sound
     ? `The fix for ${repo} passed SonarQube and the Merge Guard, and GitHub merged it into ${fix.base}.`
     : `The fix for ${repo} was merged into ${fix.base}, but that merge needs a look.`;

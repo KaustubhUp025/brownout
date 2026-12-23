@@ -158,6 +158,15 @@ describe("report", () => {
       }
     });
 
+    it.each(["headMatches", "sonarPinned", "guardGreen", "forkMainUnchanged", "mergeIntoReady"])(
+      "notes a merge whose %s alone is false",
+      async (field) => {
+        const { line } = await lineFor({ armed: true }, merged({ [field]: false }));
+        expect(line).toContain("the merge of the fix for");
+        expect(line).toContain("needs a look");
+      }
+    );
+
     it("says an armed and open fix is not merged by GitHub yet", async () => {
       const { line, slack } = await lineFor({ armed: true }, { outcome: "waiting", autoMerge: true });
       const note = "the fix pull request for o/r is armed and GitHub has not merged it yet";

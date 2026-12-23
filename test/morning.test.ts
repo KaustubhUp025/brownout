@@ -60,6 +60,8 @@ const merged = (extra: object = {}): Provenance => ({
   ...extra
 });
 
+const PROOFS = ["headMatches", "sonarPinned", "guardGreen", "forkMainUnchanged", "mergeIntoReady"] as const;
+
 const withFix = (verdict: string, fix?: Provenance, reused = false) =>
   target("o/kiwi", { migrate: { prUrl: PR, prNumber: 3 }, guard: { verdict, checks: [] } }, { fix, reused });
 
@@ -112,6 +114,22 @@ describe("morningLines", () => {
     expect(fixLines([withFix("pass", merged({ headMatches: false }))])).toEqual([look]);
     expect(fixLines([withFix("pass", merged({ forkMainUnchanged: false }))])).toEqual([look]);
     expect(fixLines([withFix("review", merged())])).toEqual([look]);
+  });
+
+  it.each(PROOFS)("says a merge needs a look when only %s is false", (field) => {
+    const look = "The fix for kiwi was merged into ready/ubuntu-26.04, but that merge needs a look.";
+    expect(fixLines([withFix("pass", merged({ [field]: false }))])).toEqual([look]);
+  });
+
+  it("keeps the clean success sentence when every proof holds", () => {
+    expect(fixLines([withFix("pass", merged())])).toEqual([
+      "The fix for kiwi passed SonarQube and the Merge Guard, and GitHub merged it into ready/ubuntu-26.04."
+    ]);
+  });
+
+  it("ends with the coffee sentence when only sonarPinned is false", () => {
+    const night = facts({ results: [withFix("pass", merged({ sonarPinned: false }))] });
+    expect(morningLines(night, attentionLine(night)).at(-1)).toBe("Coffee first, then the list below.");
   });
 
   it("says a review verdict waits for a decision", () => {
