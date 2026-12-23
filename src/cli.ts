@@ -361,6 +361,14 @@ export async function main(args: string[] = process.argv.slice(2), deps: { gh?: 
     return;
   }
 
+  // `brownout <command> --help` prints that command's lines only, before anything is created.
+  if (command && args.slice(1).some((arg) => arg === "--help" || arg === "-h")) {
+    const all = usageLines();
+    const own = all.filter((line) => line === `  brownout ${command}` || line.startsWith(`  brownout ${command} `));
+    for (const line of own.length > 0 ? own : all) console.log(line);
+    return;
+  }
+
   const rawStateDir = options["state-dir"] || ".brownout-state";
   const rawRunsDir = options["runs-dir"] || "runs";
   const stateDir = resolveInside(process.cwd(), rawStateDir);
