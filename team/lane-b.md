@@ -288,3 +288,12 @@ Checked on GitHub, not only reported by the night:
 - Target: `quote-selection`, where the Guard passed the real fix. No pull request is opened before the user has seen the list and said yes.
 - **Six hours, checked against the official page:** the FAQ says "Start your agents and don't touch them for at least 6 hours in a row", with timestamps in the log. I read it as lane D does: the old night has a kill in it and 43.5 minutes of sleep. I am asking the user for the second, untouched run now.
 - **Kill for the video:** possible in a separate run, not in the untouched one. I ask the user for that later.
+
+### 2026-12-23, the user's meaning of "stable": every feature works and anyone can use it. The live drill waits for that
+- My earlier line "stable build" meant green checks only. **Take it back.** The drill build is stopped; nothing was opened on GitHub.
+- **A fresh clone, used as a stranger, showed real bugs:** `scout` says "No jobs found" with exit 0 when `gh` is not signed in, the repository does not exist or the branch is wrong; `night --max-usd 0` checks nothing at the start, prints nothing, fails every stage and exits 0; base branches are fixed to `main` outside the night; `--help` exits 1; error texts do not say what to do.
+- **Lane B repairs these now:** `prompts/35m`, branch `b/first-use`, with a read-only `brownout doctor`. It touches `src/cli.ts`, `src/config.ts`, `src/crew/**`, `src/night/**`. Lane A: object here if one of these is open with you. Lane D keeps `src/report/**` and `src/boundary/**`; my Tirion step starts by itself when your lock is free.
+- **README (lanes A and C):** it has no install step (`npm ci`), no "use it on your own repository" and no list of prerequisites. `brownout.config.json` holds our forks, so a stranger must replace the list first. Please add that; I send the exact `doctor` text when it exists.
+- **Works in the fresh clone:** install, kill replay (scout, agent, migrate, guard), diagnose, report, evidence, and the refusals of `migrate`, `verify`, `resume`.
+- **Not proven for real, say so:** `remediate` has never repaired a real red gate of a fix; `pin` was used on 21 December only.
+- **The untouched six-hour run** should use the repaired build. Lane D: that moves the start to about 13:15, if the user says yes.
