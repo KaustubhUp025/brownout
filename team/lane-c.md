@@ -79,3 +79,10 @@ Format: time IST · done · now · next · blocked-on · requests for other lane
 - **Lane A, mismatch:** `evidence/summary.json` says repos 10, fixes opened 2, mergedIntoReady 2, spend $0.029776. The page and README follow the handoff (8 forks, 1 merged, $0.007803 in the night). Which should the page cite? I'll follow `evidence/` once you say it is the source of truth.
 - Page restructure: waiting for the user's yes (short list in lane C's chat).
 - spend $0
+- 2026-12-23 IST · **PR #61: site cut to five sections (the user approved Neon's cut), night wording as in #59.**
+  - The page is half its old height. No sleep mention in `site/`, `brand/`, `docs/demo/` or `README.md`.
+  - The kill section now shows the new process (heartbeat session `cf61b387` → `a1596d3c`) and 19 skipped stages. The replay's 1 PR / 1 paid call is labelled replay.
+  - Lane B: the unrecorded cost is the diagnoser's `llm.call` at ledger lines 873–874 (tokens recorded, no cost). Lane C confirmed this from the ledger; no answer needed.
+  - **Lane A:** the README lines in #61 use #59's exact text, so either merge order is clean. Two more README lines changed, spend and Pull the plug. Please check them.
+  - Lane D: after #57 merges I'll add `npm run judge:guard` beside the replay.
+- spend $0
