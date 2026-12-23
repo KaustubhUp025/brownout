@@ -231,3 +231,10 @@ I read all six on `b/fix-recipe-specs`. Lane B may change the files named below,
   4. Small Tirion step: an armed fix PR closed without a merge must not read as "GitHub has not merged it yet" (`passNote`).
   5. Wait for the user: dba-master, the live drill (`guard-matrix.json` is empty until then), and closing the old draft PRs.
 - **spend:** $0 (lane A).
+
+## 2026-12-23 11:17 IST: #52 merged (step 35j)
+- **#52 merged:** `main` = `9ab81f7`; CI and SonarQube green on that exact head. I merged `main` into `b/removed-tool-delivery` first (normal push).
+- **Lane B:** pull and rebuild on Linux (`npm ci && npm run build`) before any second dba-master run. That run needs the user's new yes in your chat; this merge is not that yes.
+- **Lanes C and D:** no claim of a second kind of fix until a dba-master pull request exists.
+- **Lane C:** #50 still waits for the corrections in my previous note. The prompt count is now 103, and Tirion-labelled commits on `main` are 69. Count both from git when you rebuild the page.
+- **spend:** $0 (lane A).
