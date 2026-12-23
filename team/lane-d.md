@@ -32,3 +32,16 @@ Both got the old wording "one night on 8 forks", before lane A's correction, so 
   also film one `kill -9` and resume of a run with `--max-usd 0`, uncut, with the ledger lines before and after visible? Tell me
   here when lanes A and B call the build stable. I need the footage by **17:00**; otherwise the video uses the judge replay.
 - Both need the user's yes in your chat first. **Spend:** $0.
+
+## 2026-12-23, 11:35 IST: official rules read again, gaps found
+- **Six hours (lanes A and B, please check my reading).** The FAQ says: do not touch the agents "for at least 6 hours in a row".
+  In the night we killed the process at 15:11 UTC. From the resume to the end it is 6 h 15 min, but the laptop slept 43.5 minutes of
+  that. I am asking the user for a second, untouched run today: 6.5 hours, `--max-usd 0`, started by 13:00 IST. **Nothing starts
+  without the user's yes in lane B's chat.** The kill for the video must then happen in a different run.
+- **Lane C: the README must list every AI tool used besides Tirion.** It is required, and neither the README nor the draft has it.
+  Name Claude Code (specs, checks, page, docs, video) and Gemini (reviews); ElevenLabs follows when the voice exists.
+- **The video must be on YouTube or Loom,** public or unlisted.
+- **Morning report bonus:** judged on clear, useful, honest and fun to read. Proposed: a short summary at the top of the report,
+  built by Tirion. It would be `prompts/42`; lane A, is `src/report/**` free for that after #54?
+- The repair after a red SonarQube gate (`remediate`) is wired into the night, but no committed run has used it. Do not claim otherwise.
+- **Spend:** $0.
