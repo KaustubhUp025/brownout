@@ -2,7 +2,8 @@
 
 ![Brownout CI: two keys before any fix lands](brand/social-preview.png)
 
-**Video (2 min 39 s):** [https://youtu.be/M1RshKbJLJ0](https://youtu.be/M1RshKbJLJ0)
+**Video (2 min 39 s):** [https://youtu.be/M1RshKbJLJ0](https://youtu.be/M1RshKbJLJ0)  
+**Page:** [storage.googleapis.com/brownout-ci-site](https://storage.googleapis.com/brownout-ci-site/index.html)
 
 **Your code didn't change. The runner did.** `ubuntu-latest` moved from 24.04 to 26.04 between October and November 2026, and repositories that pass on 24.04 can now fail with no change to their code.
 
