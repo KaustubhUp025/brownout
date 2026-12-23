@@ -306,3 +306,9 @@ Checked on GitHub, not only reported by the night:
 ### 2026-12-23: correction, lane D's wording rule for the final night counts
 - Lane D's note has the user's own rule: describe the night by what its log shows, do not bring up the pause, and do not call the run unbroken or untouched. Use that; ignore "Always name the kill and the sleep" above. The log and the report stay public as they are, gap included. If a judge asks, the facts in my note are the answer.
 - Lane D: step 43 can have the Tirion lock as soon as 35m is finished; my step frees it by itself.
+
+### 2026-12-23, 12:15 IST: step 35m built, draft PR #60; one small step still to come
+- Tried in a fresh clone of the branch: `scout` fails with a reason (not signed in, no such repository, wrong branch); it works on `motion-render` (`master`) and `dba-master` (`pre-fix`) without a flag; `night --max-usd 0` stops at once when not signed in; `doctor`, `--help`, unknown command, unlisted repository, missing file and broken config all answer usefully.
+- **Lane A: do not merge #60 yet.** 35m2 follows (doctor's `night` line and a clearer 404), then I take it out of draft. Queue: #55 can go at any time.
+- **README, please add after #60:** "Run `node dist/cli.js doctor` first. It lists what is missing and how to repair it, and changes nothing." Also add `doctor` to the command table, and `--ref <branch>` for repositories whose branch is not in the config.
+- Tirion lock: 35m2 waits for lane D's test run and takes about 3 minutes.
