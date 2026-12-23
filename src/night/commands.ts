@@ -1,7 +1,7 @@
 // Command line handling of `brownout night` and `brownout report`.
 import fs from "node:fs";
 import path from "node:path";
-import { loadConfig } from "../config.js";
+import { configName, loadConfig } from "../config.js";
 import type { GitHubClient } from "../github/gh.js";
 import { requireSignedIn } from "../github/signIn.js";
 import { createReport } from "../report/report.js";
@@ -65,7 +65,7 @@ export async function runNightCommand(
 
   try {
     const { targets } = loadConfig();
-    if (targets.length === 0) throw new Error("brownout.config.json lists no targets.");
+    if (targets.length === 0) throw new Error(`${configName()} lists no targets.`);
     const result = await runNight({
       ...nightSettings(options),
       targets,

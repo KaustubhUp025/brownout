@@ -4,8 +4,9 @@ import path from "node:path";
 import type { GitHubClient } from "../github/gh.js";
 import { NightJournal, findNightLedger, readLedgerFile } from "../night/journal.js";
 import { WEBHOOK_ENV } from "../util/redact.js";
-import { attentionLine, buildDocument, verdictOf, type Part } from "./document.js";
+import { attentionLine, buildDocument, pageBlocks, verdictOf, type Part } from "./document.js";
 import { ReportFacts, collectFacts } from "./facts.js";
+import { firstPage } from "./firstPage.js";
 import { readFixStates } from "./fixState.js";
 import { morningLines } from "./morning.js";
 import { plainText, renderHtml, renderMarkdown, slackLine } from "./render.js";
@@ -35,10 +36,11 @@ export interface Report {
 async function writeReport(ledgerFile: string, nightId: string, gh?: GitHubClient): Promise<Report> {
   const facts = collectFacts(nightId, readLedgerFile(ledgerFile), path.dirname(ledgerFile));
   if (gh) await readFixStates(facts.results, gh);
-  const blocks = buildDocument(facts);
+  const page = firstPage(facts);
+  const evidence = buildDocument(facts);
   const base = path.join(path.dirname(ledgerFile), `report-${nightId}`);
-  fs.writeFileSync(`${base}.md`, renderMarkdown(blocks), "utf8");
-  fs.writeFileSync(`${base}.html`, renderHtml(`Brownout night ${nightId}`, blocks), "utf8");
+  fs.writeFileSync(`${base}.md`, renderMarkdown([...pageBlocks(page), ...evidence]), "utf8");
+  fs.writeFileSync(`${base}.html`, renderHtml(`Brownout night ${nightId}`, page, evidence), "utf8");
   const morningFile = path.join(path.dirname(ledgerFile), `morning-${nightId}.txt`);
   const sentences = morningLines(facts, attentionLine(facts)).map(plainText);
   fs.writeFileSync(morningFile, `${sentences.join("\n")}\n`, "utf8");

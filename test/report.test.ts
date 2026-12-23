@@ -3,10 +3,11 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Provenance } from "../src/guard/provenance.js";
-import { attentionLine, buildDocument } from "../src/report/document.js";
+import { attentionLine, buildDocument, type Block } from "../src/report/document.js";
 import type { TargetResult } from "../src/report/facts.js";
+import { firstPage, type FirstPage } from "../src/report/firstPage.js";
 import { forAPerson } from "../src/report/forAPerson.js";
-import { renderMarkdown, safeUrl } from "../src/report/render.js";
+import { renderHtml, renderMarkdown, safeUrl } from "../src/report/render.js";
 import { createReport, slackSummary } from "../src/report/report.js";
 import { leadLine } from "./fakes/leadLine.js";
 import { newWorld, startNight } from "./fakes/nightScenario.js";
@@ -550,5 +551,204 @@ describe("report section For a person", () => {
     expect(markdown).not.toMatch(/<script|(?<!\\)\[click|\]\(https:\/\/evil|@everyone/);
     expect(html).not.toMatch(/<script|href="https:\/\/evil/);
     expect(html).toContain("&lt;script&gt;");
+  });
+});
+
+describe("report first page files", () => {
+  const PR = "https://github.com/o/r/pull/3";
+  const regressed = { workflowName: "CI", name: "build", verdict: "environment-regression" };
+  const canary = (to = "ubuntu-26.04") => ({ from: "ubuntu-24.04", to, jobs: [regressed] });
+  const migrated = (prUrl = PR) => ({ outcome: "done", prUrl, prNumber: 3 });
+  const diagnose = (extra: object) => ({
+    diagnoses: [{ workflow: "CI", job: "build", component: "typescript", kind: "os-support", method: "signature", fixSurface: [], ...extra }]
+  });
+
+  interface Target {
+    repo: string;
+    baseSha?: string;
+    stages: Record<string, object>;
+  }
+
+  /** One night with the given targets, each with a result file per stage, made into the two report files. */
+  async function nightOf(targets: Target[], options: { finished?: boolean } = {}) {
+    const runs = path.join(dir, "runs", "2026-12-20");
+    fs.mkdirSync(runs, { recursive: true });
+    const lines = [entry("night.started")];
+    targets.forEach((t, i) => {
+      for (const [stage, data] of Object.entries(t.stages)) {
+        const file = `${i}-${stage}.json`;
+        fs.writeFileSync(path.join(runs, file), JSON.stringify(data), "utf8");
+        lines.push(entry("stage.completed", { repo: t.repo, baseSha: t.baseSha ?? "a".repeat(40), stage, resultFile: file }));
+      }
+    });
+    if (options.finished !== false) lines.push(entry("night.finished"));
+    fs.writeFileSync(path.join(runs, `night-${NIGHT}.jsonl`), lines.join("\n") + "\n", "utf8");
+    const made = await createReport({ nightId: NIGHT, runsDir: path.join(dir, "runs") });
+    const markdown = fs.readFileSync(made.markdownFile, "utf8");
+    const html = fs.readFileSync(made.htmlFile, "utf8");
+    return {
+      facts: made.facts,
+      markdown,
+      html,
+      /** Everything before `<details>`, and before `## Full evidence`. */
+      htmlPage: html.split("<details>")[0],
+      markdownPage: markdown.split("## Full evidence")[0]
+    };
+  }
+
+  const anchors = (page: string): string[] => [...page.matchAll(/<a href="([^"]*)"/g)].map((m) => m[1]);
+
+  /** The value, and its exact text in HTML and in Markdown. */
+  const HOSTILE_VALUES = [
+    { value: "<script>alert(1)</script>", html: "&lt;script&gt;alert(1)&lt;/script&gt;", markdown: "&lt;script&gt;alert(1)&lt;/script&gt;" },
+    { value: '"><img src=x>', html: "&quot;&gt;&lt;img src=x&gt;", markdown: '"&gt;&lt;img src=x&gt;' },
+    { value: "[x](http://evil.example)", html: "[x](http://evil.example)", markdown: "\\[x\\](http:\u200b//evil.example)" },
+    { value: "*b*", html: "*b*", markdown: "\\*b\\*" }
+  ];
+
+  interface Field {
+    name: string;
+    targets(value: string): Target[];
+    html(escaped: string): string;
+    markdown(escaped: string): string;
+  }
+
+  const FIELDS: Field[] = [
+    {
+      // Two results of one repo, so that the row shows the whole name and not only its last part.
+      name: "repo name",
+      targets: (v) => ["1", "2"].map((n) => ({ repo: `o/${v}`, baseSha: n.repeat(40), stages: { canary: canary() } })),
+      html: (h) => `<strong>o/${h} at 1111111</strong>`,
+      markdown: (m) => `- o/${m} at 1111111: No fix.`
+    },
+    {
+      name: "component",
+      targets: (v) => [{ repo: "o/r", stages: { canary: canary(), diagnose: diagnose({ component: v }) } }],
+      html: (h) => `<p>${h} does not support ubuntu-26.04.</p>`,
+      markdown: (m) => `- r: No fix. ${m} does not support ubuntu-26.04.`
+    },
+    {
+      name: "to label",
+      targets: (v) => [{ repo: "o/r", stages: { canary: canary(v), diagnose: diagnose({ component: "pg" }) } }],
+      html: (h) => `<p>pg does not support ${h}.</p>`,
+      markdown: (m) => `- r: No fix. pg does not support ${m}.`
+    },
+    {
+      name: "failing check id",
+      targets: (v) => [
+        { repo: "o/r", stages: { canary: canary(), migrate: migrated(), guard: { verdict: "block", checks: [{ id: v, status: "block", detail: "d" }] } } }
+      ],
+      html: (h) => `: the Merge Guard blocked it (${h}).</p>`,
+      markdown: (m) => `: the Merge Guard blocked it (${m}).`
+    },
+    {
+      name: "fix surface path",
+      targets: (v) => {
+        const surface = [{ kind: "run-step", path: v, line: 12, declared: "run: tsc" }];
+        const removed = diagnose({ kind: "removed-tool", signatureId: "removed-tool-tsc", fixSurface: surface });
+        return [{ repo: "o/r", stages: { canary: canary(), diagnose: removed } }];
+      },
+      html: (h) => `<p class="next">Change ${h}:12 to npx --no-install tsc (not tested).</p>`,
+      markdown: (m) => `Change ${m}:12 to npx --no-install tsc (not tested).`
+    }
+  ];
+
+  for (const field of FIELDS) {
+    for (const hostile of HOSTILE_VALUES) {
+      it(`keeps ${JSON.stringify(hostile.value)} as the ${field.name} text on the first page`, async () => {
+        const { htmlPage, markdownPage } = await nightOf(field.targets(hostile.value));
+
+        expect(htmlPage).toContain(field.html(hostile.html));
+        expect(markdownPage).toContain(field.markdown(hostile.markdown));
+        expect(htmlPage).not.toMatch(/<script|<img/);
+        expect(markdownPage).not.toMatch(/<script|<img|(?<!\\)\]\(http:/);
+        expect(anchors(htmlPage).filter((href) => !href.startsWith("https://github.com/"))).toEqual([]);
+      });
+    }
+  }
+
+  describe("a pull request address", () => {
+    const review = (prUrl: string): Target[] => [{ repo: "o/r", stages: { canary: canary(), migrate: migrated(prUrl), guard: { verdict: "review", checks: [] } } }];
+
+    it.each(["javascript:alert(1)", "https://evil.example/"])("gives no link on the first page for %s", async (address) => {
+      const { htmlPage, markdownPage } = await nightOf(review(address));
+
+      expect(htmlPage).toContain('<p class="next">Review #3 and decide.</p>');
+      expect(htmlPage).not.toContain("<a ");
+      expect(htmlPage).not.toContain("href");
+      expect(htmlPage).not.toContain("evil.example");
+      expect(htmlPage).not.toContain("javascript");
+      expect(markdownPage).toContain("Review #\u200b3 and decide.");
+      expect(markdownPage).not.toMatch(/(?<!\\)\]\(/);
+      expect(markdownPage).not.toContain("evil.example");
+      expect(markdownPage).not.toContain("javascript");
+    });
+
+    it("gives a link on the first page for a github.com address", async () => {
+      const { htmlPage, markdownPage } = await nightOf(review(PR));
+
+      expect(htmlPage).toContain(`<p class="next">Review <a href="${PR}">#3</a> and decide.</p>`);
+      expect(markdownPage).toContain(`Review [#\u200b3](${PR}) and decide.`);
+    });
+  });
+
+  it("puts the warning of an incomplete ledger before the evidence in both files", async () => {
+    const { html, markdown } = await nightOf([{ repo: "o/r", stages: { canary: canary() } }], { finished: false });
+
+    const htmlWarning = html.indexOf('<p class="warning">The ledger has no night.finished entry.</p>');
+    expect(htmlWarning).toBeGreaterThanOrEqual(0);
+    expect(htmlWarning).toBeLessThan(html.indexOf("<details>"));
+    const markdownWarning = markdown.indexOf("> The ledger has no night.finished entry.");
+    expect(markdownWarning).toBeGreaterThanOrEqual(0);
+    expect(markdownWarning).toBeLessThan(markdown.indexOf("## Full evidence"));
+  });
+
+  it("has every text of the evidence after `<details>` and after `## Full evidence`, and none before", async () => {
+    const { facts, html, markdown, htmlPage, markdownPage } = await nightOf([
+      {
+        repo: "o/r",
+        stages: {
+          canary: canary(),
+          diagnose: diagnose({ evidence: ["2026-12-20T20:00:01Z tsc: command not found"] }),
+          migrate: migrated(),
+          guard: { verdict: "review", checks: [{ id: "review_rules", status: "review", detail: "a lockfile changed" }] }
+        }
+      }
+    ]);
+    const page: FirstPage = firstPage(facts);
+    const blocks = buildDocument(facts);
+    const evidenceHtml = (block: Block): string =>
+      renderHtml("t", page, [block]).split('<div class="evidence">\n')[1].split("\n</div>")[0];
+    const htmlEvidence = html.slice(html.indexOf("<details>"));
+    const markdownEvidence = markdown.slice(markdown.indexOf("## Full evidence"));
+
+    expect(blocks.length).toBeGreaterThan(10);
+    expect(markdownEvidence.length).toBeLessThan(markdown.length);
+    expect(htmlEvidence.length).toBeLessThan(html.length);
+    for (const block of blocks) {
+      const inMarkdown = renderMarkdown([block]).trim();
+      expect(markdownEvidence).toContain(inMarkdown);
+      expect(markdownPage).not.toContain(inMarkdown);
+      const inHtml = evidenceHtml(block);
+      expect(htmlEvidence).toContain(inHtml);
+      expect(htmlPage).not.toContain(inHtml);
+    }
+  });
+
+  it("has an HTML file without script, style attribute, event handler or http: address, with its Content-Security-Policy", async () => {
+    const { html } = await nightOf([
+      {
+        repo: "o/r",
+        stages: { canary: canary(), diagnose: diagnose({ component: "<script>alert(1)</script>" }), migrate: migrated(), guard: { verdict: "review", checks: [] } }
+      },
+      { repo: "o/quiet", stages: { canary: { from: "ubuntu-24.04", to: "ubuntu-26.04", jobs: [{ workflowName: "CI", name: "build", verdict: "pass" }] } } }
+    ]);
+
+    expect(html).toContain("&lt;script&gt;alert(1)&lt;/script&gt; does not support ubuntu-26.04.");
+    expect(html).not.toMatch(/<script/i);
+    expect(html).not.toMatch(/\sstyle=/i);
+    expect(html).not.toMatch(/\son[a-z]+=/i);
+    expect(html).not.toContain("http:");
+    expect(html).toContain(`<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">`);
   });
 });

@@ -24,12 +24,12 @@ type Data = Record<string, any>;
 
 const str = (v: unknown): string | undefined => (typeof v === "string" && v.trim() !== "" ? v.trim() : undefined);
 
-function regressedJobs({ stages }: TargetResult): Data[] {
+export function regressedJobs({ stages }: TargetResult): Data[] {
   const jobs = stages.canary?.data?.jobs;
   return Array.isArray(jobs) ? jobs.filter((j) => j?.verdict === "environment-regression") : [];
 }
 
-function diagnosisOf({ stages }: TargetResult, job: Data): Data | undefined {
+export function diagnosisOf({ stages }: TargetResult, job: Data): Data | undefined {
   const all = stages.diagnose?.data?.diagnoses;
   if (!Array.isArray(all)) return undefined;
   return all.find((d) => d?.workflow === job.workflowName && d?.job === job.name);
@@ -75,7 +75,7 @@ function prLink(migration: Data | undefined): Part | undefined {
 }
 
 /** The example is given only for the declared line `run: <tool>`, with or without a leading `- `. */
-function exampleFor(declared: unknown, tool: string | undefined): string | undefined {
+export function exampleFor(declared: unknown, tool: string | undefined): string | undefined {
   const match = /^(?:-\s+)?run:\s+(\S+)$/.exec(String(declared ?? "").trim());
   if (!match || !tool || !PLAIN_WORD.test(tool) || match[1] !== tool) return undefined;
   return `run: npx --no-install ${tool}`;
