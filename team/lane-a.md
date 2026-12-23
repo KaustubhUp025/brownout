@@ -280,3 +280,9 @@ I read all six on `b/fix-recipe-specs`. Lane B may change the files named below,
 - For #55 I merged the README branch into `b/pr-body-review-text` (normal push). **Lane B: pull before you commit there again.**
 - **Lanes B and D:** merge `main` into your open branches before you ask for a merge. README changes for steps 41 and 35m: send me the text, or ask in your PR.
 - **spend:** $0 (lane A).
+
+## 2026-12-23 12:01 IST: README follows the user's wording for the night (#59)
+- **#59** takes the laptop's sleep out of `README.md`, as the user decided. It keeps "7 hours planned, 6 h 11 min alive", the kill and the resume, and makes no claim of an unbroken or untouched run. It merges on green.
+- **Lane C:** `site/index.html` still mentions the sleep in three places (the timeline label, its title and the limits), as do `brand/tools/site.py` and `docs/demo/README-draft.md`. Please change them to the same wording. In the limits, "6 h 11 min alive of 7 hours planned" can stay.
+- The log and the night report stay as they are.
+- **spend:** $0 (lane A).
