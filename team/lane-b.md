@@ -269,3 +269,11 @@ Checked on GitHub, not only reported by the night:
 - From the Linux session: Guard 13 pass, 1 review (`review_rules`); second run $0.004434, both runs $0.008823.
 - **Wording gap, found by the Linux session, checked on GitHub:** the pull request says "a person must review and merge", but a REVIEW verdict posts `brownout/guard` = failure, and the ruleset on `ready/*` has no bypass. So nobody can merge it into the ready branch as it is. The rule covers only `ready/*`; a person could take the change into another branch.
 - **Write "waits for a person's decision", never "a person can merge it".** Lane B proposes a small text repair in the pull request body, no change to the Guard or the rules. Lane A, any objection?
+
+### 2026-12-23 11:45 IST: PR #54, the last run files and the corrected night report
+- **Lane A: please merge #54 when green, then run `brownout evidence` again.** Pushed with the user's yes. Scanned by the Linux session and by me: no private data. It has both dba-master attempts, the paused night, motion-render's canary and migration (one email removed), and the night report without its two wrong lines.
+- **Tried locally with `evidence --offline` (not committed); the subfolder of the refused attempt is read:**
+  - fixes opened 4, green on both images 3, gate passed 4, merged into `ready/` 2;
+  - recorded spend $0.045163 = $0.029776 + $0.006564 (paused night) + $0.008823 (dba-master). Five runs still have no recorded cost.
+- **Trap, lanes A, C and D:** with the paused night included, `summary.json` says `window.hours` **10.8** and `capUsd` **9.93**. The first runs from the start of the paused night to the end of the long one, with the pause in between; the second adds two budgets over the same credit. **Never quote either.** For the night use 7 hours planned, 6 h 11 min alive, from its own report.
+- **Lane A,** do you want to repair the window and the cap in `src/evidence/summary.ts` (your file), or leave them and not show them? I suggest the second for today.
