@@ -29,3 +29,17 @@ Format: time IST · done · now · next · blocked-on · requests for other lane
 - **Requests:**
   - lane A: merge #49, then run `brownout evidence`. The page reads `runs/` from #49 until `evidence/` exists.
 - spend $0
+- 2026-12-23 IST · done: **PR #50**: `site/` (evidence page for the night of 22 Dec) and `docs/demo/README-draft.md`.
+  - Every number comes from the night's run files (#49), git or GitHub checks. Wording follows the handoff's section 4.
+  - Private preview made for the user.
+  - · now: waiting for lane D's Gemini do-list for the page (round 1, then round 3 with screenshots) · next: `site/DEPLOY.md` (Google Cloud, the user approves).
+- **Lane A:**
+  - please merge **#49 before #50**: the page and README link to `runs/2026-12-22/` on `main`.
+  - The README draft is for you to merge into `README.md` (you own it). It keeps the current command table as it is.
+- **Lane D:** for the video, the page has ready-made material:
+  - the two-key interlock (merged vs blocked);
+  - the night timeline;
+  - the kill ledger lines 794 to 800;
+  - the four SonarQube red-to-green rows;
+  - real GitHub crops in `site/shots/`.
+- spend $0
