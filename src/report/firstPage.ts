@@ -133,7 +133,8 @@ function causes(result: TargetResult): Part[] {
   const to = str(result.stages.canary?.data?.to) ?? "the new image";
   const sentences = [...new Set(jobs.map((job) => causeSentence(diagnosisOf(result, job), to)))];
   const text = sentences.length > 0 ? sentences.join(" ") : NO_CAUSE;
-  return [jobs.length > 1 ? `${text} ${jobs.length} jobs.` : text];
+  // The count goes at the end, inside the last sentence: `x does not support y (2 jobs).`
+  return [jobs.length > 1 ? `${text.replace(/\.$/, "")} (${jobs.length} jobs).` : text];
 }
 
 function runStepSuggestion(diagnosis: Data): string | undefined {
@@ -167,7 +168,7 @@ function suggestion(result: TargetResult): string {
 function blockReason(result: TargetResult): string {
   const checks: Data[] = Array.isArray(result.stages.guard?.data?.checks) ? result.stages.guard?.data?.checks : [];
   const failing = checks.filter((c) => c && c.status !== "pass").map((c) => String(c.id));
-  if (failing.some((id) => TEST_CHECKS.has(id))) return "its tests still fail.";
+  if (failing.some((id) => TEST_CHECKS.has(id))) return "its jobs do not all pass.";
   return failing.length > 0 ? `the Merge Guard blocked it (${failing.join(", ")}).` : "the Merge Guard blocked it.";
 }
 
@@ -184,7 +185,10 @@ const other = (status: string, tone: PageRow["tone"], what: Part[]): Verdict => 
 const mergedRule: Rule = (result) => {
   const { fix } = result;
   if (fix?.outcome !== "merged") return undefined;
-  if (guardVerdict(result) === "pass" && mergeHolds(fix)) return other("Merged", "pass", [fixRef(result), ` into ${fix.base}`]);
+  if (guardVerdict(result) === "pass" && mergeHolds(fix)) {
+    const earlier = result.stages.migrate?.reused === true ? ", a fix from an earlier run" : "";
+    return other("Merged", "pass", [fixRef(result), ` into ${fix.base}${earlier}`]);
+  }
   return needs(result, "Check the merge", "block", [fixRef(result, true), " was merged, but not every proof holds."]);
 };
 
@@ -193,11 +197,11 @@ function blockedRow(result: TargetResult): Verdict {
   return needs(result, "Blocked", "block", ["Do not merge ", fixRef(result), earlier, blockReason(result)]);
 }
 
+const closedRow = (result: TargetResult): Verdict => needs(result, "Closed", "review", [fixRef(result, true), " was closed without a merge."]);
+
 function passedRow(result: TargetResult): Verdict {
   const { fix } = result;
-  if (fix?.outcome === "closed") {
-    return needs(result, "Closed", "review", [fixRef(result, true), " was closed without a merge."]);
-  }
+  if (fix?.outcome === "closed") return closedRow(result);
   const unread = !fix || fix.outcome === "unknown";
   const next = unread ? " passed; its merge state was not read." : " passed, but GitHub has not merged it yet.";
   return needs(result, "Not merged", "review", [fixRef(result, true), next]);
@@ -208,6 +212,7 @@ const guardRule: Rule = (result) => {
     case "block":
       return blockedRow(result);
     case "review":
+      if (result.fix?.outcome === "closed") return closedRow(result);
       return needs(result, "Your decision", "review", ["Review ", fixRef(result), " and decide."]);
     case "pass":
       return passedRow(result);
@@ -218,7 +223,7 @@ const guardRule: Rule = (result) => {
 
 const noCanaryRule: Rule = (result) => {
   if (result.stages.canary?.data) return undefined;
-  return needs(result, "No result", "review", ["The comparison has no readable result."]);
+  return { where: "needsYou", status: "No result", tone: "review", what: ["The comparison has no readable result."] };
 };
 
 const regressedRule: Rule = (result) => {

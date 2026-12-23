@@ -100,7 +100,7 @@ describe("firstPage rows", () => {
 
     for (const id of ["runs", "jobs_success", "regression_fixed"]) {
       const row = blocked([check("review_rules"), check(id)]);
-      expect(row).toMatchObject({ status: "Blocked", tone: "block", next: ["Do not merge ", ref, ": ", "its tests still fail."] });
+      expect(row).toMatchObject({ status: "Blocked", tone: "block", next: ["Do not merge ", ref, ": ", "its jobs do not all pass."] });
     }
     expect(blocked([check("review_rules"), check("diff_size"), check("fine", "pass")]).next).toEqual([
       "Do not merge ",
@@ -114,6 +114,38 @@ describe("firstPage rows", () => {
       ", a fix from an earlier run: ",
       "the Merge Guard blocked it (diff_size)."
     ]);
+  });
+
+  it("says a merged fix from an earlier run, and only for a merged row", () => {
+    const done = (reused: boolean) =>
+      rowOf(target("o/r", { canary: canary(regressed()), migrate: migrated, guard: { verdict: "pass", checks: [] } }, { fix: merged(), reused })).row;
+
+    expect(done(true)).toEqual({ repo: "r", status: "Merged", tone: "pass", what: [ref, " into ready/ubuntu-26.04, a fix from an earlier run"] });
+    expect(done(false).what).toEqual([ref, " into ready/ubuntu-26.04"]);
+  });
+
+  it("has the row Closed for a pull request closed without a merge, whatever the Guard passed or asked for", () => {
+    const closed = (verdict: string) =>
+      rowOf(target("o/r", { canary: canary(regressed()), migrate: migrated, guard: { verdict, checks: [] } }, { fix: { outcome: "closed" } })).row;
+
+    for (const verdict of ["review", "pass"]) {
+      expect(closed(verdict)).toMatchObject({ status: "Closed", tone: "review", next: [ref, " was closed without a merge."] });
+    }
+  });
+
+  it("keeps a blocked fix Blocked when the pull request is closed", () => {
+    const { row } = rowOf(
+      target("o/r", { canary: canary(regressed()), migrate: migrated, guard: { verdict: "block", checks: [check("diff_size")] } }, { fix: { outcome: "closed" } })
+    );
+    expect(row).toMatchObject({ status: "Blocked", tone: "block", next: ["Do not merge ", ref, ": ", "the Merge Guard blocked it (diff_size)."] });
+  });
+
+  it("says its jobs do not all pass when a run or job is missing, not only when a test fails", () => {
+    const { row } = rowOf(
+      target("o/r", { canary: canary(regressed()), migrate: migrated, guard: { verdict: "block", checks: [check("runs", "block")] } })
+    );
+    expect(row.next).toEqual(["Do not merge ", ref, ": ", "its jobs do not all pass."]);
+    expect(JSON.stringify(row)).not.toContain("tests still fail");
   });
 
   it("asks for a decision on a Guard review", () => {
@@ -153,11 +185,25 @@ describe("firstPage rows", () => {
   });
 
   it("has no result when the canary result is missing or unreadable", () => {
-    const next = ["The comparison has no readable result."];
-    expect(rowOf(target("o/r", {})).row).toMatchObject({ status: "No result", tone: "review", next });
+    const what = ["The comparison has no readable result."];
+    expect(rowOf(target("o/r", {})).row).toEqual({ repo: "r", status: "No result", tone: "review", what });
     const unreadable = target("o/r", {});
     unreadable.stages.canary = { detail: "", reused: false, data: null };
-    expect(rowOf(unreadable).row).toMatchObject({ status: "No result", next });
+    const { row } = rowOf(unreadable);
+    expect(row).toEqual({ repo: "r", status: "No result", tone: "review", what });
+    expect(row).not.toHaveProperty("next");
+    expect(JSON.stringify(row)).not.toContain("not known");
+  });
+
+  it("puts a night whose only canary result is unreadable among the rows that need you", () => {
+    const unreadable = target("o/r", {});
+    unreadable.stages.canary = { detail: "", reused: false, data: null };
+    const page = firstPage(facts({ results: [unreadable] }));
+
+    expect(page.sentence).toBe("Good morning. No fix is merged. 1 repository needs you.");
+    expect(page.scope).toEqual(["1 repository"]);
+    expect(page.others).toEqual([]);
+    expect(page.needsYou).toEqual([{ repo: "r", status: "No result", tone: "review", what: ["The comparison has no readable result."] }]);
   });
 
   it("puts a night without a regression among the others, quiet", () => {
@@ -195,7 +241,17 @@ describe("firstPage what", () => {
   it("names each different sentence once and counts the jobs", () => {
     const jobs = [regressed("build"), regressed("lint"), regressed("test")];
     const diagnoses = [diagnosis(), diagnosis({ job: "lint" }), diagnosis({ job: "test", kind: "os-support", component: "pg" })];
-    expect(withDiagnoses(diagnoses, jobs)).toEqual(["Likely cause: typescript (version-upgrade). pg does not support ubuntu-26.04. 3 jobs."]);
+    expect(withDiagnoses(diagnoses, jobs)).toEqual(["Likely cause: typescript (version-upgrade). pg does not support ubuntu-26.04 (3 jobs)."]);
+  });
+
+  it("puts the count of several jobs with one cause inside the sentence", () => {
+    const jobs = [regressed("build"), regressed("lint")];
+    const same = [diagnosis({ kind: "os-support", component: "playwright" }), diagnosis({ job: "lint", kind: "os-support", component: "playwright" })];
+    expect(withDiagnoses(same, jobs)).toEqual(["playwright does not support ubuntu-26.04 (2 jobs)."]);
+    expect(withDiagnoses([], jobs)).toEqual(["The cause is not known (2 jobs)."]);
+    expect(withDiagnoses([diagnosis({ method: "llm" }), diagnosis({ job: "lint", method: "llm" })], jobs)).toEqual([
+      "Likely cause: typescript (version-upgrade). Read from the log by a model (2 jobs)."
+    ]);
   });
 });
 

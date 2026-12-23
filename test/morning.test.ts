@@ -235,7 +235,7 @@ describe("morning file", () => {
     const sentences = spoken.slice(0, -1).split("\n");
     expect(sentences).toEqual(morningLines(made.facts, attentionLine(made.facts)));
     expect(sentences).toContain("The fix for kiwi-js waits for your decision.");
-    expect(markdown.startsWith("## Good morning\nGood morning. No fix is merged. 1 repository needs you.\n")).toBe(true);
+    expect(markdown.startsWith("## Good morning\n\nGood morning. No fix is merged. 1 repository needs you.\n")).toBe(true);
     expect(html).toContain('<p class="sum">Good morning. No fix is merged. 1 repository needs you.</p>');
     for (const sentence of sentences) {
       expect(markdown.replace(/\u200b/g, "")).not.toContain(sentence);
