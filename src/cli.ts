@@ -286,7 +286,8 @@ export function usageLines(): string[] {
     "  brownout night [--hours 7] [--interval-minutes 30] [--max-usd 1.00] [--recheck-hours 3] [--from <label>] [--to ubuntu-26.04] [--new] [--slack]",
     "  brownout report --night <id> [--slack]",
     "  brownout replay [--kill-at scout|canary|diagnose|agent|migrate|verify|guard|none]",
-    "  brownout help"
+    "  brownout help",
+    "  BROWNOUT_CONFIG=<file> uses another target list."
   ];
 }
 
