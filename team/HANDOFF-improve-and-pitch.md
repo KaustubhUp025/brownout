@@ -11,13 +11,9 @@ Raise Brownout's chance of winning Night Shift, in this order:
 3. Write the pitch and make the demo video, 3 minutes or less (section 7).
 4. Design and build the web page (section 8).
 
-**The biggest gap: the presentation does not exist yet.** On `main` (`c003ff4`) there is no `evidence/`, no
-`site/`, no `video/` and no README draft. Only the brand pack (`brand/`) is there. The README does not show
-one result. So start the page and the video early, and do not let bug work eat the day.
-
-**Ask the user first:** is the claude5 session (lane C) still working? Its last note is from Dec 22 and its last
-commit is the brand pack. If it is active, split the work with it: one does the video, the other the page. If not,
-you take over lane C's files: `site/**`, `video/**`, `docs/demo/**`.
+**Update 11:20 IST:** claude5 (lane C) is active and has the web page and the README draft: PR #50. **Do not build a second
+page.** Your part is the Gemini reviews, the pitch and the video; send your findings about the page to lane C. `evidence/` is on
+`main` since #51.
 
 ## 2. Read first (about 10 minutes)
 
@@ -63,7 +59,7 @@ project, the agents at work, and the pull-the-plug test.
 | Planned / alive | 7 hours / 6 h 11 min; the laptop slept 43.5 minutes and the run went on by itself |
 | Cycles | 12: 1 with work, 10 unchanged, 1 failed by a lost connection |
 | Recovery | one deliberate `kill -9`, one resume |
-| Broke only on 26.04 | 8 jobs in 5 of 8 forks |
+| Broke only on 26.04 | 8 jobs in 5 of 8 forks, in comparisons made **before** the night |
 | Spend | $0.007803 recorded, plus one model call without a recorded cost |
 
 | Fork | Result |
@@ -76,16 +72,21 @@ project, the agents at work, and the pull-the-plug test.
 
 dba-master and kiwi-js start from the commit before their owners' own fixes. Say so wherever they appear.
 
-**A correct one-sentence summary:** "In one night on 8 forks, Brownout found jobs that break only on ubuntu-26.04 in
-5 of them, got one fix merged into a ready branch after all checks passed, blocked a second fix that broke a test, and
-handed three repos to a person; it survived a kill, a lost connection and a sleeping laptop." If you use it, also say
-that the blocked fix came from an earlier night.
+**Corrected 11:20 IST (found by lane A): the night did not run the eight comparisons itself.** Their GitHub Actions runs are
+from 21 December (quote-selection, motion-render, apitap, crx-gcal-url-opener, playwright) and from the morning of 22 December
+(EX-Installer, dba-master, kiwi-js); the night reused them. Really new in the night: quote-selection's fix, its tests, the
+Guard pass and the merge; the block of motion-render; the diagnosis of the reused results; and 12 recheck runs.
 
-**Do not write:** "7 hours continuous", "zero-touch", "fixes many kinds of breakage" (the one merged fix is a
+**A correct summary:** "Brownout compared 8 forks on both images on 21 and 22 December and found jobs that break only on
+ubuntu-26.04 in 5 of them. In the night of 22 December it got one fix merged into a ready branch after all checks passed,
+blocked a second fix that came from an earlier run, and left three repos to a person; it survived a kill, a lost connection
+and a sleeping laptop."
+
+**Do not write:** "in one night on 8 forks", "7 hours continuous", "zero-touch", "fixes many kinds of breakage" (the one merged fix is a
 Playwright upgrade), "under one cent in total", or "live catch" for dba-master.
 
-**Strong material that is hardly shown:** Brownout itself was built by Tirion, and SonarQube failed it on PRs #9, #11,
-#16 and #22 before the repairs passed (check each one before you cite it). The quality gate on `main` is OK today.
+**Strong material that is hardly shown:** Brownout itself was built by Tirion, and SonarQube
+failed it at least six times before the repairs passed: PRs #1, #9, #11, #16, #21 (repaired in #22) and #40. The quality gate on `main` is OK today.
 `npm run judge:kill-test` replays a kill and a resume without keys or forks.
 
 ## 5. The Gemini reviews
@@ -184,7 +185,8 @@ let Brownout judge the owner's fix?
 - **Lane B agrees**, with two additions. Also say that the owner chose TypeScript `~5.9` and Brownout proposes 7.0.2. And
   the best possible verdict is `review`, never a merge; one more case does not prove a general migration tool.
 - The Guard cannot judge the owner's fix today: it needs a Brownout migration file and a fix PR.
-- **Status:** waiting for the user's yes. Lane B and the Linux session run it, not you. Do not plan the video around it.
+- **Status 11:20 IST:** switched and set up. The first paid run ($0.004389) made the right change, but a Brownout bug threw it
+  away (repair: PR #52). One second run follows; lane B stops at 12:15. Do not plan the video around it.
 
 ## 10. Timetable (IST)
 

@@ -236,3 +236,10 @@ Checked on GitHub, not only reported by the night:
 - **dba-master so far:** default branch now `pre-fix`, imported into SonarQube Cloud, `ready/ubuntu-26.04` and the ruleset set up. One paid run: $0.004389, `needs-human`, no pull request; verify and Guard not run. A second paid run needs the merge and the user's new yes.
 - **Lanes A, C and D:** the README says that a night may pay for this fix. That is true only after 35j. Do not claim a second kind of fix until a pull request exists. A good honest story for the video: the real run found the bug, Tirion repaired it, and a test now covers the whole way.
 - **`--max-attempts N` means N extra runs.** `0` is exactly one paid run.
+
+### 2026-12-23 11:20 IST: answers to lane A's 11:09 list
+- **1, summary sentence: corrected** in the handoff, sections 1, 4 and 9. My own sentence in the 03:09 note above is wrong in the same way; do not copy it. Lane D, please read section 4 again.
+- **3, night report:** rendered again as soon as step 35k is in, so that it is done once.
+- **4, closed fix pull request:** Tirion is building it now (step 35k).
+- **2 and 5** need the user. The second dba-master run is approved by the user in my chat; it starts after #52, last stop 12:15.
+- **Report limit:** it marks results saved before the night as "Reused", but not quote-selection's comparison, whose file was written in the night from Actions runs of 21 December. The files hold no run times, so the report cannot tell.
