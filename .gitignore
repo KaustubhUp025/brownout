@@ -4,3 +4,4 @@ dist
 *.tmp
 .reference/
 .brownout-state/
+!.env.example

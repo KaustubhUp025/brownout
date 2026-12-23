@@ -8,6 +8,7 @@ import type { TargetResult } from "../src/report/facts.js";
 import { forAPerson } from "../src/report/forAPerson.js";
 import { renderMarkdown, safeUrl } from "../src/report/render.js";
 import { createReport, slackSummary } from "../src/report/report.js";
+import { leadLine } from "./fakes/leadLine.js";
 import { newWorld, startNight } from "./fakes/nightScenario.js";
 
 const NIGHT = "20261220T200000Z-abcd";
@@ -54,7 +55,7 @@ describe("report", () => {
     const { markdown, html } = await report([entry("night.started"), '{"ts": "2026-12']);
 
     const top = markdown.split("## Run facts")[0];
-    expect(top.split("\n")[0]).toContain("incomplete");
+    expect(leadLine(markdown)).toContain("incomplete");
     expect(top).toContain("invalid lines: 2");
     expect(top).toContain("no night.finished");
     expect(markdown).toContain("End: not recorded");
@@ -93,7 +94,7 @@ describe("report", () => {
   }
 
   const canaryOf = (verdict: string) => ({ jobs: [{ workflowName: "CI", name: "axe", verdict }] });
-  const firstLine = (markdown: string) => markdown.split("\n")[0];
+  const firstLine = leadLine;
 
   it("says on the first line that a regression has no forward fix", async () => {
     const { facts, markdown } = await reportOf({
@@ -156,6 +157,15 @@ describe("report", () => {
         expect(line).toBe("Needs your attention: the merge of the fix for o/r needs a look.");
       }
     });
+
+    it.each(["headMatches", "sonarPinned", "guardGreen", "forkMainUnchanged", "mergeIntoReady"])(
+      "notes a merge whose %s alone is false",
+      async (field) => {
+        const { line } = await lineFor({ armed: true }, merged({ [field]: false }));
+        expect(line).toContain("the merge of the fix for");
+        expect(line).toContain("needs a look");
+      }
+    );
 
     it("says an armed and open fix is not merged by GitHub yet", async () => {
       const { line, slack } = await lineFor({ armed: true }, { outcome: "waiting", autoMerge: true });

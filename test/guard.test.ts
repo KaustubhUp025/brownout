@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { decide } from "../src/guard/decide.js";
 import { GuardEvidence } from "../src/guard/types.js";
 import { BASE_FILES } from "./fakes/verifierScenario.js";
-import { PIN, TEST_FILE, addFile, file, passing, setLock, setPackageJson } from "./fakes/guardEvidence.js";
+import { PIN, TEST_FILE, addFile, file, passing, setBasePackageJson, setLock, setPackageJson } from "./fakes/guardEvidence.js";
 
 /** name, change, checks expected to block */
 const blocking: Array<[string, (e: GuardEvidence) => void, string[]]> = [
@@ -17,6 +17,20 @@ const blocking: Array<[string, (e: GuardEvidence) => void, string[]]> = [
   ["a prerelease", (e) => setPackageJson(e, (t) => t.replace("1.61.0", "1.61.0-beta.1")), ["package_json"]],
   ["a version that cannot be compared", (e) => setPackageJson(e, (t) => t.replace("^1.61.0", "latest")), ["package_json"]],
   ["a script change", (e) => setPackageJson(e, (t) => t.replace("playwright test", "true")), ["package_json"]],
+  [
+    "a removed dependency",
+    (e) =>
+      setBasePackageJson(e, (t) => t.replace('"devDependencies": {', '"devDependencies": {\n    "left-pad": "^1.3.0",')),
+    ["package_json"]
+  ],
+  [
+    "a removed dependency section",
+    (e) =>
+      setBasePackageJson(e, (t) =>
+        t.replace('"devDependencies": {', '"dependencies": {\n    "left-pad": "^1.3.0"\n  },\n  "devDependencies": {')
+      ),
+    ["package_json"]
+  ],
   [
     "a deleted test",
     (e) => addFile(e, file("test/a.test.js", TEST_FILE, null)),
@@ -215,7 +229,8 @@ describe("guard decision", () => {
 
   it.each([
     ["a major bump", (t: string) => t.replace("1.61.0", "2.0.0")],
-    ["a new dependency", (t: string) => t.replace('"devDependencies": {', '"devDependencies": {\n    "left-pad": "^1.3.0",')]
+    ["a new dependency", (t: string) => t.replace('"devDependencies": {', '"devDependencies": {\n    "left-pad": "^1.3.0",')],
+    ["a dependency moved from devDependencies to dependencies", (t: string) => t.replace('"devDependencies"', '"dependencies"')]
   ])("asks for review on %s", (_name, edit) => {
     const evidence = passing();
     setPackageJson(evidence, edit);

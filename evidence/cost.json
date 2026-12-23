@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-22T21:26:13.766Z",
+  "generatedAt": "2026-12-23T05:52:23.678Z",
   "generatedFrom": {
     "runsDir": "runs",
-    "commit": "55b4e5bc135aa104a112b90340a15d9280a003ce"
+    "commit": "c3331e0dbedf02c7a4ba3b42c7ca1fd7787b4691"
   },
   "records": [
     {
@@ -161,6 +161,40 @@
     },
     {
       "kind": "real",
+      "runId": "migrator:KaustubhUp025/motion-render:b941b52",
+      "command": "night",
+      "model": "claude-haiku-5-5",
+      "usd": 0.002155,
+      "assumedUsd": null,
+      "listPriceUsd": null,
+      "priceSource": null,
+      "capUsd": 4.97,
+      "at": "2026-12-22T10:40:04.235Z",
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 153,
+        "runId": "migrator:KaustubhUp025/motion-render:b941b52"
+      }
+    },
+    {
+      "kind": "real",
+      "runId": "migrator:KaustubhUp025/motion-render:b941b52",
+      "command": "night",
+      "model": "claude-haiku-5-5",
+      "usd": 0.004409,
+      "assumedUsd": null,
+      "listPriceUsd": null,
+      "priceSource": null,
+      "capUsd": 4.97,
+      "at": "2026-12-22T10:40:08.372Z",
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 159,
+        "runId": "migrator:KaustubhUp025/motion-render:b941b52"
+      }
+    },
+    {
+      "kind": "real",
       "runId": "migrator:KaustubhUp025/quote-selection:2779532",
       "command": "night",
       "model": "claude-haiku-5-5",
@@ -208,6 +242,40 @@
         "file": "runs/2026-12-22/night-20261222T142613Z-4597.jsonl",
         "line": 873,
         "runId": "diagnoser:KaustubhUp025/EX-Installer:d72aa13:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "runId": "migrator:KaustubhUp025/dba-master:4b95aab",
+      "command": "migrate",
+      "model": "claude-haiku-5-5",
+      "usd": 0.004389,
+      "assumedUsd": null,
+      "listPriceUsd": null,
+      "priceSource": null,
+      "capUsd": null,
+      "at": "2026-12-23T05:30:21.206Z",
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 86,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "runId": "migrator:KaustubhUp025/dba-master:4b95aab",
+      "command": "migrate",
+      "model": "claude-haiku-5-5",
+      "usd": 0.004434,
+      "assumedUsd": null,
+      "listPriceUsd": null,
+      "priceSource": null,
+      "capUsd": null,
+      "at": "2026-12-23T05:47:55.853Z",
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 32,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
       }
     }
   ]

@@ -22,6 +22,11 @@ export interface MergedProvenance {
   mergeIntoReady: boolean;
 }
 
+/** A merge is a clean success only when every proof holds. */
+export function mergeHolds(fix: MergedProvenance): boolean {
+  return fix.headMatches && fix.sonarPinned && fix.guardGreen && fix.forkMainUnchanged && fix.mergeIntoReady;
+}
+
 export type Provenance =
   | MergedProvenance
   | { outcome: "closed"; closedAt?: string }

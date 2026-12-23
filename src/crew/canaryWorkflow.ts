@@ -9,7 +9,7 @@ import {
   toolStep
 } from "@future-agi/omega-core";
 import { CanaryJobComparison, CanaryResult, JobExecutionResult, classifyVerdict } from "../canary/canary.js";
-import { assertRepoAllowed } from "../config.js";
+import { assertRepoAllowed, resolveBaseRef } from "../config.js";
 import { GitHubClient } from "../github/gh.js";
 import { CheckpointStore } from "../store/checkpointStore.js";
 import { Ledger } from "../store/ledger.js";
@@ -425,7 +425,7 @@ export async function runCanaryWorkflow({
   repo,
   to,
   from = "ubuntu-24.04",
-  baseRef = "main",
+  baseRef: givenBaseRef,
   pollIntervalMs = 30000,
   settleWindowMs = 90000,
   timeoutMs = 5400000,
@@ -436,8 +436,9 @@ export async function runCanaryWorkflow({
   onToolStart,
   lanes
 }: RunCanaryWorkflowOptions) {
-  assertRepoAllowed(repo);
+  assertRepoAllowed(repo, undefined, undefined, givenBaseRef);
 
+  const baseRef = await resolveBaseRef(repo, givenBaseRef, () => gh.getDefaultBranch(repo));
   const baseSha = await gh.resolveRef(repo, baseRef);
   const sha7 = baseSha.slice(0, 7);
 

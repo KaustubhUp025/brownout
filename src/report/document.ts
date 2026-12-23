@@ -1,9 +1,10 @@
 // Turns the facts into blocks of text and links. Escaping happens only in render.ts.
 import { GUARD_CONTEXT, SONAR_INTEGRATION_ID } from "../github/ready.js";
-import { MergedProvenance, Provenance, pinnedSonarCheck } from "../guard/provenance.js";
+import { MergedProvenance, Provenance, mergeHolds, pinnedSonarCheck } from "../guard/provenance.js";
 import { UNKNOWN_COST_USD } from "../night/cost.js";
 import type { RecheckSummary, ReportFacts, StageEntry, TargetResult } from "./facts.js";
 import { forAPerson } from "./forAPerson.js";
+import { morningLines } from "./morning.js";
 
 export interface Link {
   url: unknown;
@@ -45,7 +46,7 @@ export function verdictOf(result: TargetResult): string | undefined {
 function passNote(result: TargetResult): string | undefined {
   const { repo, fix } = result;
   if (fix?.outcome === "merged") {
-    return fix.headMatches && fix.forkMainUnchanged ? undefined : `the merge of the fix for ${repo} needs a look`;
+    return mergeHolds(fix) ? undefined : `the merge of the fix for ${repo} needs a look`;
   }
   if (fix?.outcome === "closed") return `the fix pull request for ${repo} was closed without a merge`;
   if (result.stages.guard?.data?.armed !== true) return VERDICT_NOTES.pass(repo);
@@ -282,8 +283,11 @@ export function buildDocument(facts: ReportFacts): Block[] {
   const nothingWrong =
     facts.problems.length > 0 ? "No problem entry was found, but the ledger is incomplete." : "Nothing was recorded.";
   const results = facts.results.flatMap(targetResult);
+  const attention = attentionLine(facts);
   return [
-    block("lead")(attentionLine(facts)),
+    heading("Good morning"),
+    ...morningLines(facts, attention).map((sentence) => text(sentence)),
+    block("lead")(attention),
     ...facts.problems.map((p) => block("warning")(`Incomplete record: ${p}`)),
     ...runFacts(facts),
     heading("Result per target"),

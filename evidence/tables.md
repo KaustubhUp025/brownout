@@ -9,9 +9,9 @@
 | repos.quarantined | not yet |
 | repos.needsHuman | [3](summary.json) |
 | repos.incomplete | [1](summary.json) |
-| fixes.opened | [2](summary.json) |
-| fixes.greenOnBothImages | [2](summary.json) |
-| fixes.gatePassed | [2](summary.json) |
+| fixes.opened | [4](summary.json) |
+| fixes.greenOnBothImages | [3](summary.json) |
+| fixes.gatePassed | [4](summary.json) |
 | fixes.guardPassed | [2](summary.json) |
 | fixes.armed | [2](summary.json) |
 | fixes.mergedIntoReady | [2](summary.json) |
@@ -20,8 +20,8 @@
 | killTest.kills | [1](summary.json) |
 | killTest.duplicatePrs | [0](summary.json) |
 | killTest.doubleSpendUsd | [0](summary.json) |
-| spend.totalUsd | [0.029776](summary.json) |
-| spend.capUsd | [4.96](summary.json) |
+| spend.totalUsd | [0.045163](summary.json) |
+| spend.capUsd | [9.93](summary.json) |
 | spend.unknownCostRuns | [5](summary.json) |
 | spend.calculatedUsd (calculated from tokens at list price) | not yet |
 
@@ -44,9 +44,9 @@
 | KaustubhUp025/kiwi-js | Build (22) | success | failure | [environment](../runs/2026-12-22/canary-KaustubhUp025-kiwi-js-b1ec601.json) |
 | KaustubhUp025/kiwi-js | Build (24) | success | failure | [environment](../runs/2026-12-22/canary-KaustubhUp025-kiwi-js-b1ec601.json) |
 | KaustubhUp025/kiwi-js | Build (26) | success | failure | [environment](../runs/2026-12-22/canary-KaustubhUp025-kiwi-js-b1ec601.json) |
-| KaustubhUp025/motion-render | node-suite | success | failure | [environment](../runs/2026-12-22/night-20261222T142613Z-4597/canary-KaustubhUp025-motion-render-b941b52.json) |
-| KaustubhUp025/motion-render | skills-ref | success | success | [healthy](../runs/2026-12-22/night-20261222T142613Z-4597/canary-KaustubhUp025-motion-render-b941b52.json) |
-| KaustubhUp025/motion-render | standalone-skill | success | failure | [environment](../runs/2026-12-22/night-20261222T142613Z-4597/canary-KaustubhUp025-motion-render-b941b52.json) |
+| KaustubhUp025/motion-render | node-suite | success | failure | [environment](../runs/2026-12-22/canary-KaustubhUp025-motion-render-b941b52.json) |
+| KaustubhUp025/motion-render | skills-ref | success | success | [healthy](../runs/2026-12-22/canary-KaustubhUp025-motion-render-b941b52.json) |
+| KaustubhUp025/motion-render | standalone-skill | success | failure | [environment](../runs/2026-12-22/canary-KaustubhUp025-motion-render-b941b52.json) |
 | KaustubhUp025/playwright | test | success | success | [healthy](../runs/2026-12-22/canary-KaustubhUp025-playwright-6aecabf-recheck-20261222T142613Z-4597_main_2.json) |
 | KaustubhUp025/quote-selection | build (24.x) | success | failure | [environment](../runs/2026-12-22/canary-KaustubhUp025-quote-selection-2779532.json) |
 | KaustubhUp025/quote-selection | build (26.x) | success | cancelled | [incomplete](../runs/2026-12-22/canary-KaustubhUp025-quote-selection-2779532.json) |
@@ -59,6 +59,7 @@
 | [KaustubhUp025/keep-a-changelog#8](../runs/2026-12-21/ledger.jsonl) | pass | 2026-12-22T06:58:14Z |
 | [KaustubhUp025/motion-render#3](../runs/2026-12-22/guard-KaustubhUp025-motion-render-d64433b.json) | block | not yet |
 | [KaustubhUp025/quote-selection#3](../runs/2026-12-22/guard-KaustubhUp025-quote-selection-1ea6944.json) | pass | 2026-12-22T15:05:40Z |
+| [KaustubhUp025/dba-master#3](../runs/2026-12-23/guard-KaustubhUp025-dba-master-93333ff.json) | review | not yet |
 
 ## Cost
 
@@ -73,6 +74,10 @@
 | migrator:KaustubhUp025/keep-a-changelog:08d0df5 | [0.002907](../runs/2026-12-20/ledger.jsonl) | not yet | not yet |
 | migrator:KaustubhUp025/keep-a-changelog:08d0df5 | [0.002871](../runs/2026-12-21/ledger.jsonl) | not yet | not yet |
 | migrator:KaustubhUp025/keep-a-changelog:08d0df5 | [0.005001](../runs/2026-12-21/ledger.jsonl) | not yet | not yet |
+| migrator:KaustubhUp025/motion-render:b941b52 | [0.002155](../runs/2026-12-22/night-20261222T103754Z-91f6.jsonl) | not yet | not yet |
+| migrator:KaustubhUp025/motion-render:b941b52 | [0.004409](../runs/2026-12-22/night-20261222T103754Z-91f6.jsonl) | not yet | not yet |
 | migrator:KaustubhUp025/quote-selection:2779532 | [0.002628](../runs/2026-12-22/night-20261222T142613Z-4597.jsonl) | not yet | not yet |
 | migrator:KaustubhUp025/quote-selection:2779532 | [0.005175](../runs/2026-12-22/night-20261222T142613Z-4597.jsonl) | not yet | not yet |
 | diagnoser:KaustubhUp025/EX-Installer:d72aa13:auto | not yet | [0.05](../runs/2026-12-22/night-20261222T142613Z-4597.jsonl) | not yet |
+| migrator:KaustubhUp025/dba-master:4b95aab | [0.004389](../runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl) | not yet | not yet |
+| migrator:KaustubhUp025/dba-master:4b95aab | [0.004434](../runs/2026-12-23/ledger.jsonl) | not yet | not yet |

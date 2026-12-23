@@ -12,7 +12,8 @@
     "build": "tsc",
     "test": "vitest run",
     "lint": "tsc --noEmit",
-    "judge:kill-test": "npm run build && node dist/cli.js replay"
+    "judge:kill-test": "npm run build && node dist/cli.js replay",
+    "judge:guard": "vitest run test/guard.test.ts --reporter=verbose"
   },
   "dependencies": {
     "@future-agi/omega-core": "1.5.0",
