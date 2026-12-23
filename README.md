@@ -110,7 +110,7 @@ This is a replay. The real kill is in the night ledger above.
 - **Only the root `package.json` and lockfile are read.** motion-render's second `package.json` is one of the two reasons its fix was blocked.
 - **Two forks start before their owners' own fixes:** dba-master and kiwi-js, so that there is a real regression to find.
 - **Jobs that fail on both images are not judged.**
-- **The Guard does not notice removed dependencies or emptied test bodies.**
+- **Only `package.json` and lockfile changes can pass the Guard.** It blocks a removed dependency and any edited test file; a changed snapshot asks for a person's review.
 - **The repair after a red SonarQube gate (`remediate`) is built and tested, but no real fix has needed it yet.**
 - **Cost totals cover only what was recorded.** Five runs reported no cost.
 - **The attack tests run in this repository's test suite.** They have not been run as live pull requests.
@@ -133,6 +133,10 @@ npm run build
 npm test
 ```
 
+Then run `node dist/cli.js doctor`. It lists what is missing and how to repair it, and changes nothing.
+
+`npm run judge:guard` runs the Merge Guard's attack table: 39 cases, no keys.
+
 ### Use it on your own repository
 
 1. **Fork the repository.** Brownout pushes branches and opens draft pull requests, and `ready-setup` refuses anything that is not a fork.
@@ -141,6 +145,8 @@ npm test
    ```json
    { "targets": [{ "repo": "you/your-fork", "baseRef": "main" }] }
    ```
+
+   `baseRef` is the branch to test. Without it, Brownout uses the default branch on GitHub. `node dist/cli.js doctor --repo you/your-fork` checks the entry.
 
 3. **Compare the two images.** No model key is needed:
 
@@ -154,10 +160,11 @@ For fixes, import the fork into SonarQube Cloud, give its GitHub App access to t
 
 ### Commands
 
-Build first, then run `node dist/cli.js <command>`. Run it without a command for all options.
+Build first, then run `node dist/cli.js <command>`. Run `node dist/cli.js help` for all options.
 
 | Command | What it does |
 |---|---|
+| `doctor [--repo <owner/name>]` | Checks Node, `gh`, your targets, Docker and the keys, and says which commands work now; read-only, and it never prints a key |
 | `scout --repo <owner/name>` | Ranks workflow jobs by how likely the new image is to break them |
 | `canary --repo <owner/name> --to ubuntu-26.04` | Runs the unchanged code on both images and compares the jobs |
 | `diagnose --canary <file>` | Names the cause of each regression, with log lines as evidence |
@@ -175,7 +182,9 @@ Build first, then run `node dist/cli.js <command>`. Run it without a command for
 
 GitHub merges a fix into `ready/<label>` only after both `brownout/guard` and SonarQube pass; Brownout can only arm, and `main` is merged by people.
 
-Targets are listed in `brownout.config.json`. Every command except `replay` needs a signed-in `gh`. In addition:
+`scout`, `canary`, `migrate`, `pin`, `ready-setup` and `verify` accept `--ref <branch>`, for a branch that is not in the config.
+
+Targets are listed in `brownout.config.json`. Every command that works on a repository needs a signed-in `gh`. In addition:
 
 - `migrate` needs Docker and `BROWNOUT_ANTHROPIC_KEY`.
 - `verify` needs `SONAR_TOKEN`.
