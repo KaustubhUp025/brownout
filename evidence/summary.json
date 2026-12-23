@@ -1,16 +1,16 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-22T21:26:13.766Z",
+  "generatedAt": "2026-12-23T05:52:23.678Z",
   "generatedFrom": {
     "runsDir": "runs",
-    "commit": "55b4e5bc135aa104a112b90340a15d9280a003ce"
+    "commit": "c3331e0dbedf02c7a4ba3b42c7ca1fd7787b4691"
   },
   "summary": {
     "kind": "real",
     "window": {
-      "start": "2026-12-22T14:26:13.667Z",
+      "start": "2026-12-22T10:37:54.832Z",
       "end": "2026-12-22T21:26:13.766Z",
-      "hours": 7
+      "hours": 10.8
     },
     "repos": {
       "total": 10,
@@ -22,9 +22,9 @@
       "incomplete": 1
     },
     "fixes": {
-      "opened": 2,
-      "greenOnBothImages": 2,
-      "gatePassed": 2,
+      "opened": 4,
+      "greenOnBothImages": 3,
+      "gatePassed": 4,
       "guardPassed": 2,
       "armed": 2,
       "mergedIntoReady": 2
@@ -39,8 +39,8 @@
       "doubleSpendUsd": 0
     },
     "spend": {
-      "totalUsd": 0.029776,
-      "capUsd": 4.96,
+      "totalUsd": 0.045163,
+      "capUsd": 9.93,
       "unknownCostRuns": 5,
       "calculatedUsd": null
     },
@@ -163,6 +163,11 @@
         "runId": null
       },
       {
+        "file": "runs/2026-12-22/canary-KaustubhUp025-motion-render-b941b52.json",
+        "line": null,
+        "runId": null
+      },
+      {
         "file": "runs/2026-12-22/canary-KaustubhUp025-playwright-6aecabf-recheck-20261222T142613Z-4597_main_2.json",
         "line": null,
         "runId": null
@@ -221,6 +226,16 @@
         "file": "runs/2026-12-22/ledger.jsonl",
         "line": 373,
         "runId": "guard:KaustubhUp025/keep-a-changelog:9b75440"
+      },
+      {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 153,
+        "runId": "migrator:KaustubhUp025/motion-render:b941b52"
+      },
+      {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 159,
+        "runId": "migrator:KaustubhUp025/motion-render:b941b52"
       },
       {
         "file": "runs/2026-12-22/night-20261222T142613Z-4597.jsonl",
@@ -308,9 +323,49 @@
         "runId": "guard:KaustubhUp025/quote-selection:1ea6944"
       },
       {
-        "file": "runs/2026-12-22/night-20261222T142613Z-4597/canary-KaustubhUp025-motion-render-b941b52.json",
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 86,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      },
+      {
+        "file": "runs/2026-12-23/guard-KaustubhUp025-dba-master-93333ff.json",
         "line": null,
         "runId": null
+      },
+      {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 32,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      },
+      {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 133,
+        "runId": "guard:KaustubhUp025/dba-master:93333ff"
+      },
+      {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 134,
+        "runId": "guard:KaustubhUp025/dba-master:93333ff"
+      },
+      {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 135,
+        "runId": "guard:KaustubhUp025/dba-master:93333ff"
+      },
+      {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 136,
+        "runId": "guard:KaustubhUp025/dba-master:93333ff"
+      },
+      {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 137,
+        "runId": "guard:KaustubhUp025/dba-master:93333ff"
+      },
+      {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 138,
+        "runId": "guard:KaustubhUp025/dba-master:93333ff"
       }
     ]
   }
