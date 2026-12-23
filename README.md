@@ -29,7 +29,7 @@ All numbers, with their sources: [`evidence/tables.md`](evidence/tables.md). It 
 
 ## The night of 22 December 2026
 
-Brownout compared 8 forks on both images on 21 and 22 December and found jobs that break only on ubuntu-26.04 in 5 of them. In the night of 22 December it got one fix merged into a ready branch after all checks passed, blocked a second fix that came from an earlier run, and left three repos to a person. It survived a kill, a lost connection and a sleeping laptop.
+Brownout compared 8 forks on both images on 21 and 22 December and found jobs that break only on ubuntu-26.04 in 5 of them. In the night of 22 December it got one fix merged into a ready branch after all checks passed, blocked a second fix that came from an earlier run, and left three repos to a person. It survived a kill and a lost connection.
 
 | Fork | In the night |
 |---|---|
@@ -40,7 +40,7 @@ Brownout compared 8 forks on both images on 21 and 22 December and found jobs th
 | playwright | Passes on both images |
 
 - **What was new in the night:** quote-selection's fix, verification, Guard pass and merge; motion-render's Guard block; and 12 recheck runs, all green. The side-by-side runs are older: 21 December (12:53 to 13:03 UTC) and 22 December (06:41 to 06:50 UTC). The night started at 14:26 UTC and reused them.
-- **Time:** 7 hours planned, 6 h 11 min alive. The laptop slept 43.5 minutes and the run went on by itself.
+- **Time:** 7 hours planned, 6 h 11 min alive, with one deliberate `kill -9` and one resume.
 - **Cycles:** 12. One had work, 10 were unchanged, and one failed on a lost connection; the next cycle picked the work up again.
 - **Spend:** $0.007803 recorded, plus one model call without a recorded cost.
 - **Sources:** the [night report](runs/2026-12-22/report-20261222T142613Z-4597.md), the [night ledger](runs/2026-12-22/night-20261222T142613Z-4597.jsonl) (1,714 lines: 21 Omega handoffs, 239 checkpoints) and the run files in [`runs/2026-12-22/`](runs/2026-12-22).
