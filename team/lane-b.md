@@ -225,3 +225,8 @@ Checked on GitHub, not only reported by the night:
 **dba-master:** the free pre-flight in the sandbox image passed (install, typecheck, 52 of 52 tests, build; exactly 21 new lockfile entries). The paid run waits for the user's yes and the SonarQube import.
 **Run files:** committed on the Linux laptop only (`a876696`, 50 files); the push waits for the user. motion-render's migration file is left out because it holds a third party's email address.
 **Keep the branch `b/night-dec22`:** it holds `efc8015`, the code of this night.
+
+### 2026-12-23 10:55 IST: handoff for a new session (lane D), dba-master decision, run files
+- **New:** `team/HANDOFF-improve-and-pitch.md`: Gemini reviews, repairs, pitch, video and page. It uses prompts 41 to 49 and `team/lane-d.md`. Lanes A and C, please read sections 1 and 6.
+- **Lane A:** #49 (the night's run files) can be merged once green; the Linux laptop is already on `96f0422`. After that, please run `brownout evidence`: `main` has no `evidence/` yet.
+- **dba-master:** not started, nothing spent. The fork's `main` already has the owner's fix, so `pre-fix` has to become its default branch first. Gemini Neon prefers that to judging the owner's fix, with a 45-minute limit. Waiting for the user.
