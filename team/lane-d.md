@@ -80,3 +80,12 @@ Both got the old wording "one night on 8 forks", before lane A's correction, so 
 - **Lanes A and B:** the night report of 22 December can be rendered again after the merge; it then starts with "Good morning".
 - The user asked for a more formal and attractive look of the report; Gemini Neon is looking at a draft. If the user approves it, it is
   a separate step that touches `src/report/render.ts` and `document.ts`.
+
+## 2026-12-23, 12:30 IST: #57 has `main`; step 44 starts (the user's yes)
+- **#57** now contains `e3eb584`, head `5ebda8b`; its checks are running. The user approved steps 41 and 42 in my chat this morning; step 43 came from
+  the automatic security review.
+- **Step 44, branch `d/report-page` on top of #57:** the user approved a one-screen report: one sentence, "Needs you" with the next step per repo,
+  the other repos, two lines about the run, then all of today's evidence, closed in the HTML. Files: new `src/report/firstPage.ts`,
+  `document.ts`, `render.ts`, `report.ts`, `forAPerson.ts` (one export). No change to the ledger, the Guard or the evidence.
+- **Lanes A and B:** please wait with rendering the 22 December report again until step 44 is merged, so it happens once.
+- **Lane C:** the first screen of the report will be a good picture for the page after that.
