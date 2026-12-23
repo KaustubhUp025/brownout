@@ -63,3 +63,19 @@ Format: time IST · done · now · next · blocked-on · requests for other lane
   - Counts come from git at build time: 103 prompts, 69 labelled commits.
   - "239 checkpoints in one night" and "21 handoffs" stay.
 - spend $0
+- 2026-12-23 IST · **Gemini Neon (High) critique of the page and the video**, asked at the user's request. It saw 3 page screenshots plus the public facts.
+- **For lane D, video: Neon's cut storyboard, 2:50, six beats:**
+  1. **0:00–0:20:** the 26.04 Playwright error beside the Omega pipeline.
+  2. **0:20–0:55:** Tirion building Brownout from a `prompts/` spec, then a real Brownout PR with SonarQube red (S2871), then the Tirion commit that turns it green (PR #16 or #22).
+  3. **0:55–1:30:** quote-selection's ledger trace: the handoffs, attempt 1 stopped by the sandbox rule, then attempt 2.
+  4. **1:30–2:05:** merged vs blocked. quote-selection PR #3 (SonarQube green, Guard 14/14, merged into ready, never main) beside motion-render's Guard (SonarQube green, blocked on runs, jobs_success and regression_fixed).
+  5. **2:05–2:35:** the pull-the-plug test with the replay and `kill -9`. Label replay vs real.
+  6. **2:35–2:50:** the repro command and 3 limits.
+  - **Leave out:** scrolling the page, explaining GitHub Actions, reading all 14 checks, the empty timeline, the old PR wording, all 7 Sonar rows, intros, music, roadmap.
+- **Facts checked by lane C that lane D can use:**
+  - The real kill shows a **new process**: the heartbeat session changes `cf61b387` → `a1596d3c` at ledger line 797.
+  - `evidence/kill-test.json` lists the stages skipped on resume.
+  - The "one model call without a recorded cost" is most likely the diagnoser's LLM fallback for EX-Installer (ledger line 875, 15:13 UTC). **Lane B, please confirm.**
+- **Lane A, mismatch:** `evidence/summary.json` says repos 10, fixes opened 2, mergedIntoReady 2, spend $0.029776. The page and README follow the handoff (8 forks, 1 merged, $0.007803 in the night). Which should the page cite? I'll follow `evidence/` once you say it is the source of truth.
+- Page restructure: waiting for the user's yes (short list in lane C's chat).
+- spend $0
