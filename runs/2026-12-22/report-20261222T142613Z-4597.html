@@ -6,18 +6,58 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
 <title>Brownout night 20261222T142613Z-4597</title>
 <style>
-:root{color-scheme:light dark;--fg:#1b1f24;--bg:#fff;--link:#0550ae;--warn:#fff1c2;--line:#d0d7de}
-@media (prefers-color-scheme:dark){:root{--fg:#e6edf3;--bg:#0d1117;--link:#79c0ff;--warn:#4d3800;--line:#30363d}}
-body{margin:0 auto;max-width:48rem;padding:1rem;font:16px/1.5 system-ui,sans-serif;color:var(--fg);background:var(--bg);overflow-wrap:anywhere}
-a{color:var(--link)}
-h2{border-bottom:1px solid var(--line);font-size:1.25rem}
-h3{font-size:1.05rem}
-.lead{font-weight:700;font-size:1.15rem}
-.warning{background:var(--warn);padding:.5rem;border-radius:.3rem}
-.item{margin:.25rem 0;padding-left:.75rem;border-left:2px solid var(--line)}
+:root{color-scheme:light dark;--paper:#f5f1ea;--plate:#fbf9f5;--ink:#0f0d0b;--muted:#5c5753;--rule:#cfc8bd;--rust:#b14420;--pass:#21763c;--review:#875800;--block:#be2323}
+@media (prefers-color-scheme:dark){:root{--paper:#141210;--plate:#1c1917;--ink:#ebe6de;--muted:#a9a49e;--rule:#3a3530;--rust:#df784e;--pass:#75d78d;--review:#e9b452;--block:#ff7f6c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 system-ui,sans-serif;overflow-wrap:anywhere;word-break:break-word}
+main{max-width:940px;margin:0 auto;padding:48px 40px}
+a{color:var(--rust)}
+.mast{border-bottom:2px solid var(--ink);padding-bottom:20px;margin-bottom:24px}
+.eyebrow{margin:0 0 8px;color:var(--rust);font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.14em;text-transform:uppercase}
+h1{margin:0;font:400 28px/1.2 Georgia,serif}
+.stamp{margin:8px 0 0;color:var(--muted);font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase}
+.sum{margin:0 0 24px;font:21px/1.4 Georgia,serif}
+h2{margin:32px 0 12px;padding-bottom:6px;border-bottom:1px solid var(--rule);color:var(--muted);font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.14em;text-transform:uppercase}
+h3{margin:20px 0 6px;font-size:15px}
+.warning{margin:8px 0;padding:8px 12px;border:1px solid var(--review);background:var(--plate)}
+.act{list-style:none;margin:0;padding:0}
+.act li{display:grid;grid-template-columns:210px 1fr;gap:16px;padding:16px 0;border-bottom:1px solid var(--rule)}
+.who{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.what p{margin:0 0 6px}
+.next{font-weight:700}
+.tag{display:inline-block;padding:1px 6px;border:1px solid currentColor;font:11px/1.5 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.1em;text-transform:uppercase}
+.tag.pass{color:var(--pass)}
+.tag.review{color:var(--review)}
+.tag.block{color:var(--block)}
+.tag.quiet{color:var(--muted)}
+.ok{display:grid;grid-template-columns:210px 1fr;gap:12px 16px;margin:0}
+.ok dt,.ok dd{margin:0}
+.run{margin:0}
+details{margin-top:32px;padding-top:16px;border-top:2px solid var(--ink)}
+summary{cursor:pointer;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.1em;text-transform:uppercase}
+summary:focus-visible{outline:3px solid var(--rust);outline-offset:3px}
+.lead{font-weight:700}
+.item{margin:4px 0;padding-left:12px;border-left:2px solid var(--rule)}
+@media (max-width:680px){main{padding:24px 16px}h1{font-size:24px}.sum{font-size:18px}.act li,.ok{grid-template-columns:1fr;gap:8px}}
+@media print{body{background:#fff;color:#000}main{max-width:none;padding:0}a{color:inherit}.act li{break-inside:avoid}}
 </style>
 </head>
 <body>
+<main>
+<header class="mast">
+<p class="eyebrow">Brownout CI / Morning report</p>
+<h1>22 December 2026</h1>
+<p class="stamp">8 repositories · ubuntu-24.04 to ubuntu-26.04</p>
+</header>
+<p class="sum">Good morning. 1 fix is merged. 4 repositories need you.</p>
+<h2>Needs you</h2>
+<ul class="act"><li><div class="who"><strong>motion-render</strong><span class="tag block">Blocked</span></div><div class="what"><p>playwright does not support ubuntu-26.04 (2 jobs).</p><p class="next">Do not merge <a href="https://github.com/KaustubhUp025/motion-render/pull/3">#3</a>, a fix from an earlier run: its jobs do not all pass.</p></div></li><li><div class="who"><strong>EX-Installer</strong><span class="tag review">No fix</span></div><div class="what"><p>Likely cause: python (version-upgrade). Read from the log by a model.</p><p class="next">Decide; there is no tested suggestion.</p></div></li><li><div class="who"><strong>dba-master</strong><span class="tag review">No fix</span></div><div class="what"><p>tsc is no longer installed on ubuntu-26.04.</p><p class="next">Add typescript to package.json (not tested).</p></div></li><li><div class="who"><strong>kiwi-js</strong><span class="tag review">No fix</span></div><div class="what"><p>tsc is no longer installed on ubuntu-26.04 (3 jobs).</p><p class="next">Change .github/workflows/build.yml:52 to npx --no-install tsc (not tested).</p></div></li></ul>
+<h2>The other repositories</h2>
+<dl class="ok"><dt><span class="tag pass">Merged</span></dt><dd><strong>quote-selection</strong> <a href="https://github.com/KaustubhUp025/quote-selection/pull/3">#3</a> into ready/ubuntu-26.04</dd><dt><span class="tag quiet">No regression</span></dt><dd><strong>playwright</strong> every compared job passes on both images</dd><dt><span class="tag quiet">Not judged</span></dt><dd><strong>apitap</strong> fails on both images</dd><dt><span class="tag quiet">Not judged</span></dt><dd><strong>crx-gcal-url-opener</strong> fails on both images</dd></dl>
+<h2>About the run</h2>
+<p class="run">14:26 to 21:26 UTC, alive 6 h 11 min. Stopped once and resumed. 1 round failed. 7 stage failures. 1 gap in the log of more than 10 minutes. Recorded cost $0.0078. 1 run has no recorded cost.</p>
+<details><summary>Full evidence: every job, log line, check and time</summary>
+<div class="evidence">
 <p class="lead">Needs your attention: the Merge Guard blocked the fix for KaustubhUp025/motion-render; 1 job(s) regressed in KaustubhUp025/EX-Installer and there is no fix; 1 job(s) regressed in KaustubhUp025/dba-master and there is no fix; 3 job(s) regressed in KaustubhUp025/kiwi-js and there is no fix; a human is needed; 7 stage failure(s); 1 gap(s) of more than 10 minutes.</p>
 <h2>Run facts</h2>
 <p class="item">Night: 20261222T142613Z-4597</p>
@@ -188,5 +228,8 @@ h3{font-size:1.05rem}
 <p class="item">KaustubhUp025/crx-gcal-url-opener: job CI / e2e was not judged for a regression (both-fail)</p>
 <p class="item">KaustubhUp025/kiwi-js: the diagnosis for build / Build (26) was not migrated on its own</p>
 <p class="item">KaustubhUp025/kiwi-js: the diagnosis for build / Build (22) was not migrated on its own</p>
+</div>
+</details>
+</main>
 </body>
 </html>
