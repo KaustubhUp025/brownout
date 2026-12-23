@@ -119,6 +119,28 @@ async function main() {
     process.exit(0);
   }
 
+  if (mode === "add-typescript" || mode === "add-typescript-edit-workflow") {
+    // The fix of the recipe `removed-npm-tool`: exactly one new devDependency, nothing else.
+    const pkgPath = path.join(repoDir, "package.json");
+    const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf8"));
+    pkg.devDependencies = { ...pkg.devDependencies, typescript: "7.0.2" };
+    fs.writeFileSync(pkgPath, JSON.stringify(pkg, null, 2), "utf8");
+    const changed = ["package.json"];
+    if (mode === "add-typescript-edit-workflow") {
+      const wfPath = path.join(repoDir, ".github/workflows/ci.yml");
+      fs.writeFileSync(wfPath, `${fs.readFileSync(wfPath, "utf8")}# edited by the agent\n`, "utf8");
+      changed.push(".github/workflows/ci.yml");
+    }
+    emit("started");
+    report({
+      exitClassification: "succeeded",
+      sessionId: "fake-tirion-session-999",
+      costMicros: 4200,
+      finalText: JSON.stringify({ brownout: "done", changed, summary: "Added typescript 7.0.2 to devDependencies" })
+    });
+    process.exit(0);
+  }
+
   if (mode === "forbidden-runs-on" || mode === "forbidden-run-step") {
     const wfPath = path.join(repoDir, ".github/workflows/ci.yml");
     if (fs.existsSync(wfPath)) {
