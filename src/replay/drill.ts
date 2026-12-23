@@ -22,7 +22,7 @@ import { readGuardEvidence } from "../guard/evidence.js";
 import { runGuard } from "../guard/run.js";
 import type { CheckStatus, GuardCheck } from "../guard/types.js";
 import { Ledger } from "../store/ledger.js";
-import { hideLocalPaths } from "../util/localPaths.js";
+import { hideLocalPaths, portablePath } from "../util/localPaths.js";
 import { sanitizeTerminalOutput } from "../util/sanitize.js";
 import { REPO_PATTERN, SHA_PATTERN, assertImageLabel, loadMigrationResult, readJsonFile } from "../verifier/inputs.js";
 import type { VerificationResult } from "../verifier/types.js";
@@ -318,10 +318,31 @@ interface Run {
   verified: string[];
 }
 
+const portableOrNull = (file: string | null) => (file === null ? null : portablePath(file));
+
+/** The state as it is saved: the files of the records are named so that they mean the same on any machine. */
+function portableState(state: DrillFile): DrillFile {
+  const { baseline } = state;
+  return {
+    ...state,
+    baseline: baseline && {
+      ...baseline,
+      migrationFile: portablePath(baseline.migrationFile),
+      verificationFile: portablePath(baseline.verificationFile)
+    },
+    records: state.records.map((record) => ({
+      ...record,
+      migrationFile: portableOrNull(record.migrationFile),
+      verificationFile: portableOrNull(record.verificationFile),
+      guardFile: portableOrNull(record.guardFile)
+    }))
+  };
+}
+
 function save(run: Run): void {
   run.state.updatedAt = new Date().toISOString();
   fs.mkdirSync(path.dirname(run.file), { recursive: true });
-  fs.writeFileSync(run.file, JSON.stringify(run.state, null, 2), "utf8");
+  fs.writeFileSync(run.file, JSON.stringify(portableState(run.state), null, 2), "utf8");
 }
 
 const note = (run: Run, event: string, data: Record<string, unknown> = {}) =>

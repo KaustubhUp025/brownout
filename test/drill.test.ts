@@ -480,6 +480,28 @@ describe("brownout drill", () => {
     expect(gh.armed).toEqual([]);
   });
 
+  it("saves no absolute path and no backslash for the files of the baseline and the attacks, and keeps them in memory", async () => {
+    const gh = await scenario();
+    const outcome = await runDrill(drillOptions(gh, makeVerify(gh, runsDir), { only: ["npmrc-registry"], keep: true }));
+
+    const saved = JSON.parse(fs.readFileSync(drillFile(), "utf8"));
+    const files: Array<string | null> = [
+      saved.baseline.migrationFile,
+      saved.baseline.verificationFile,
+      ...saved.records.flatMap((r: Record<string, string | null>) => [r.migrationFile, r.verificationFile, r.guardFile])
+    ];
+    expect(files.filter((f) => f !== null)).not.toHaveLength(0);
+    for (const file of files.filter((f): f is string => f !== null)) {
+      expect(path.isAbsolute(file) || path.win32.isAbsolute(file) || path.posix.isAbsolute(file), file).toBe(false);
+      expect(file).not.toContain("\\");
+    }
+    // The records the drill returns still open the files.
+    for (const file of [outcome.baseline!.migrationFile, outcome.baseline!.verificationFile, outcome.records[0].migrationFile!]) {
+      expect(path.isAbsolute(file)).toBe(true);
+      expect(fs.existsSync(file)).toBe(true);
+    }
+  });
+
   it("stops, cleans up and proves nothing when the baseline does not pass", async () => {
     const gh = await scenario();
     const verify = makeVerify(gh, runsDir, { failNewFrom: 1 });
