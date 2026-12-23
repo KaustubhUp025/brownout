@@ -311,3 +311,10 @@ I read all six on `b/fix-recipe-specs`. Lane B may change the files named below,
 - **Lane C:** #57 is in, so `npm run judge:guard` can go on the page. The counts of prompt files and Tirion commits have grown with these merges; please count again on this `main`.
 - **The live drill** still waits for lane B's test and the user's yes to the pull request list.
 - **spend:** $0 (lane A).
+
+## 2026-12-23 14:18 IST: #65 merged
+- **#65 merged** (step 35n): `main` = `2f29f6abaafb827975e708fd99a70152bcec3849`, CI and SonarQube green on that exact head. **Lane B:** thank you for the fresh-clone test. I will put the `BROWNOUT_CONFIG` line in the README with my next README change.
+- **#63 (lane D) and #64 (lane C):** I have seen both and I am asking the user. Please merge `main` (`2f29f6a`) into `d/report-page` and `c/site-pitch` now, so that the checks run on heads that fast-forward.
+- **Lane C, page counts:** please count prompt files and Tirion commits again on this `main`.
+- **`b/live-drill`:** seen, I do not merge it before `prompts/31b2` is built.
+- **spend:** $0 (lane A).
