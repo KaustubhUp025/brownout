@@ -1,0 +1,157 @@
+{
+  "repo": "KaustubhUp025/dba-master",
+  "prNumber": 3,
+  "baseSha": "4b95aab9fc4773c57bfe17c1459bd949d23efd3f",
+  "fixSha": "93333fff3206151a4caf77b8dda942db601f1e8c",
+  "decidedAt": "2026-12-23T05:52:21.043Z",
+  "verdict": "review",
+  "checks": [
+    {
+      "id": "fix_pr",
+      "status": "pass",
+      "detail": "open at 93333fff3206151a4caf77b8dda942db601f1e8c"
+    },
+    {
+      "id": "evidence",
+      "status": "pass",
+      "detail": "migration, verification, canary and PR agree"
+    },
+    {
+      "id": "runs",
+      "status": "pass",
+      "detail": "every workflow run succeeded on both images"
+    },
+    {
+      "id": "jobs_present",
+      "status": "pass",
+      "detail": "1 jobs on both images, including all canary jobs"
+    },
+    {
+      "id": "jobs_success",
+      "status": "pass",
+      "detail": "every job succeeded on both images"
+    },
+    {
+      "id": "regression_fixed",
+      "status": "pass",
+      "detail": "passed on the new image: CI / build"
+    },
+    {
+      "id": "sonar_gate",
+      "status": "pass",
+      "detail": "OK for 93333fff3206151a4caf77b8dda942db601f1e8c"
+    },
+    {
+      "id": "allowed_files",
+      "status": "pass",
+      "detail": "2 changed files, all allowed"
+    },
+    {
+      "id": "no_github_changes",
+      "status": "pass",
+      "detail": "nothing under .github/ changed"
+    },
+    {
+      "id": "tests_intact",
+      "status": "pass",
+      "detail": "no test removed, skipped or weakened"
+    },
+    {
+      "id": "package_json",
+      "status": "pass",
+      "detail": "no downgrade, prerelease or script change"
+    },
+    {
+      "id": "lockfile_audit",
+      "status": "pass",
+      "detail": "lockfile audit passed"
+    },
+    {
+      "id": "diff_size",
+      "status": "pass",
+      "detail": "2 files, 3 lines outside the lockfile"
+    },
+    {
+      "id": "review_rules",
+      "status": "review",
+      "detail": "New dependency added in package.json: 'typescript' (7.0.2); removed-npm-tool fixes always need a human"
+    }
+  ],
+  "receipt": {
+    "fixSha": "93333fff3206151a4caf77b8dda942db601f1e8c",
+    "expectedHeadOid": null,
+    "baseRef": "ready/ubuntu-26.04",
+    "diffSha256": "f6b39b4b69912db126936e64605f1954ef6ac4c0c9d74436979a8aae347c95f4",
+    "sonar": {
+      "projectKey": "KaustubhUp025_dba-master",
+      "gate": "OK",
+      "analysedSha": "93333fff3206151a4caf77b8dda942db601f1e8c",
+      "analysisDate": "2026-12-23T05:49:17+0000"
+    },
+    "checks": [
+      {
+        "id": "fix_pr",
+        "status": "pass"
+      },
+      {
+        "id": "evidence",
+        "status": "pass"
+      },
+      {
+        "id": "runs",
+        "status": "pass"
+      },
+      {
+        "id": "jobs_present",
+        "status": "pass"
+      },
+      {
+        "id": "jobs_success",
+        "status": "pass"
+      },
+      {
+        "id": "regression_fixed",
+        "status": "pass"
+      },
+      {
+        "id": "sonar_gate",
+        "status": "pass"
+      },
+      {
+        "id": "allowed_files",
+        "status": "pass"
+      },
+      {
+        "id": "no_github_changes",
+        "status": "pass"
+      },
+      {
+        "id": "tests_intact",
+        "status": "pass"
+      },
+      {
+        "id": "package_json",
+        "status": "pass"
+      },
+      {
+        "id": "lockfile_audit",
+        "status": "pass"
+      },
+      {
+        "id": "diff_size",
+        "status": "pass"
+      },
+      {
+        "id": "review_rules",
+        "status": "review"
+      }
+    ]
+  },
+  "armed": false,
+  "notArmedReason": "the verdict is review",
+  "status": {
+    "context": "brownout/guard",
+    "state": "failure",
+    "description": "Merge Guard REVIEW: review_rules"
+  }
+}
