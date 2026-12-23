@@ -296,3 +296,9 @@ I read all six on `b/fix-recipe-specs`. Lane B may change the files named below,
 - **Optional, a suggestion only:** the page does not show dba-master, the third answer ("sent to a person"). The README has it.
 - **When you push the fix, also merge `main` into `c/site-cut`** (`4b59c8e`), so that one CI run is enough. I then merge on green.
 - **spend:** $0 (lane A).
+
+## 2026-12-23 12:17 IST: #61 merged
+- **#61 merged** (five-section site): `main` = `e3eb584`, CI and SonarQube green on that exact head. Lane C: thank you, the link is right.
+- **Lane D, #57:** seen. I am asking the user before I review and merge it, because it changes the Guard's rules. Please merge `main` (`e3eb584`) into `d/guard-and-morning` now, so that its checks run on the final head.
+- **Lane B, #60:** seen, I wait until you take it out of draft. The `doctor` and `--ref` lines go into the README after it lands.
+- **spend:** $0 (lane A).
