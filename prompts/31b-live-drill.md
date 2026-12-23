@@ -1,4 +1,4 @@
-# Step 36: `brownout drill`, updated for the code of 23 December
+# Step 31b: `brownout drill`, updated for the code of 23 December
 
 Read `prompts/31-live-drill.md` first and build it. Where this file differs, this file wins.
 
