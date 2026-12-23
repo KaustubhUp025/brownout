@@ -34,12 +34,18 @@ export function renderPrBody(input: PrBodyInput): string {
   const evidenceStr = (diagnosis.evidence ?? []).map((e) => `> ${sanitizeTerminalOutput(e)}`).join("\n");
 
   const removedNpmTool = recipeFor(diagnosis).recipe?.id === "removed-npm-tool";
+  // On a `ready/` branch the Merge Guard's failure on a `review` verdict blocks every merge, so "a person must merge" is false.
+  const waitsForPerson = isReadyBranch(prBase) && (tier === "human-review" || removedNpmTool);
+  const readyWaitSentence = (): string =>
+    `Brownout never merges this, and GitHub will not merge it into \`${sanitizeTerminalOutput(prBase)}\` while the Merge Guard asks for a review. A person must decide, and can take the change into another branch.`;
   const mergeNotice = (): string => {
     if (removedNpmTool && tier !== "human-review") {
-      return `\n\n*Tier: auto. Brownout never merges: a person must review and merge this PR.*`;
+      const sentence = waitsForPerson ? readyWaitSentence() : "Brownout never merges: a person must review and merge this PR.";
+      return `\n\n*Tier: auto. ${sentence}*`;
     }
     if (tier === "human-review") {
-      return `\n\n> **Attention: Tier is human-review due to:**\n> - ${tierReasons.map(sanitizeTerminalOutput).join("\n> - ")}\n> **Brownout never merges: a person must review and merge this PR.**`;
+      const sentence = waitsForPerson ? readyWaitSentence() : "Brownout never merges: a person must review and merge this PR.";
+      return `\n\n> **Attention: Tier is human-review due to:**\n> - ${tierReasons.map(sanitizeTerminalOutput).join("\n> - ")}\n> **${sentence}**`;
     }
     if (tier === "auto" && isReadyBranch(prBase)) {
       const base = sanitizeTerminalOutput(prBase);
@@ -49,6 +55,10 @@ export function renderPrBody(input: PrBodyInput): string {
   };
   const tierNotice = mergeNotice();
   const recipeNotice = removedNpmTool ? addedToolNotice(diagnosis) : "";
+  const verifierNote = `The Verifier will run both runner images (${diagnosis.workflow ?? "CI"}).`;
+  const lastLine = waitsForPerson
+    ? `*Note: ${verifierNote}*`
+    : `*Note: ${verifierNote} Merge only after the SonarQube gate and the Brownout Merge Guard pass.*`;
 
   // Logs and the agent's summary must not notify anybody.
   return neutralizeMentions(`### Brownout Forward Fix: ${sanitizeTerminalOutput(component)}${tierNotice}${recipeNotice}
@@ -64,5 +74,5 @@ ${sanitizeTerminalOutput(summaryText)}
 - **Cost**: $${costUsd}
 
 ---
-*Note: The Verifier will run both runner images (${diagnosis.workflow ?? "CI"}). Merge only after the SonarQube gate and the Brownout Merge Guard pass.*`);
+${lastLine}`);
 }

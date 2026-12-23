@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-22T21:26:13.766Z",
+  "generatedAt": "2026-12-23T05:52:23.678Z",
   "generatedFrom": {
     "runsDir": "runs",
-    "commit": "55b4e5bc135aa104a112b90340a15d9280a003ce"
+    "commit": "c3331e0dbedf02c7a4ba3b42c7ca1fd7787b4691"
   },
   "records": [
     {
@@ -27080,6 +27080,2595 @@
     },
     {
       "kind": "real",
+      "at": "2026-12-22T10:37:54.832Z",
+      "workflow": null,
+      "stage": "ubuntu-26.04",
+      "event": "started",
+      "checkpointId": null,
+      "repo": null,
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 1,
+        "runId": "night:20261222T103754Z-91f6"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:37:55.401Z",
+      "workflow": "scout-workflow",
+      "stage": "scout",
+      "event": "stage.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": "b941b52f21a562f2ed70bf65fdce50f7b721f74c",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 4,
+        "runId": "night:20261222T103754Z-91f6"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:37:55.410Z",
+      "workflow": "scout-workflow",
+      "stage": null,
+      "event": "started",
+      "checkpointId": null,
+      "repo": null,
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 6,
+        "runId": "scout-night-20261222T103754Z-9_ep90mc"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:37:55.410Z",
+      "workflow": "scout-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": null,
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 7,
+        "runId": "scout-night-20261222T103754Z-9_ep90mc"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:37:55.411Z",
+      "workflow": "scout-workflow",
+      "stage": "input",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": null,
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 8,
+        "runId": "scout-night-20261222T103754Z-9_ep90mc"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:37:55.413Z",
+      "workflow": "scout-workflow",
+      "stage": "input",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": null,
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 9,
+        "runId": "scout-night-20261222T103754Z-9_ep90mc"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:37:55.413Z",
+      "workflow": "scout-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_2a1435a6-fe76-4bde-8b56-87cf3c9f8e7a",
+      "repo": null,
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 10,
+        "runId": "scout-night-20261222T103754Z-9_ep90mc"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:37:55.414Z",
+      "workflow": "scout-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": null,
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 11,
+        "runId": "scout-night-20261222T103754Z-9_ep90mc"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:37:55.414Z",
+      "workflow": "scout-workflow",
+      "stage": "fetch_workflows",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": null,
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 12,
+        "runId": "scout-night-20261222T103754Z-9_ep90mc"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:37:56.929Z",
+      "workflow": "scout-workflow",
+      "stage": "fetch_workflows",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": null,
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 15,
+        "runId": "scout-night-20261222T103754Z-9_ep90mc"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:37:56.930Z",
+      "workflow": "scout-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_81a244d1-9ccf-4eff-972e-9ecf2a8d9220",
+      "repo": null,
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 16,
+        "runId": "scout-night-20261222T103754Z-9_ep90mc"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:37:56.930Z",
+      "workflow": "scout-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": null,
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 17,
+        "runId": "scout-night-20261222T103754Z-9_ep90mc"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:37:56.931Z",
+      "workflow": "scout-workflow",
+      "stage": "load_manifest",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": null,
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 18,
+        "runId": "scout-night-20261222T103754Z-9_ep90mc"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:37:56.932Z",
+      "workflow": "scout-workflow",
+      "stage": "load_manifest",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": null,
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 21,
+        "runId": "scout-night-20261222T103754Z-9_ep90mc"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:37:56.932Z",
+      "workflow": "scout-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_f3ae42a9-efa9-4cd0-ae17-7394a24bf699",
+      "repo": null,
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 22,
+        "runId": "scout-night-20261222T103754Z-9_ep90mc"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:37:56.933Z",
+      "workflow": "scout-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": null,
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 23,
+        "runId": "scout-night-20261222T103754Z-9_ep90mc"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:37:56.933Z",
+      "workflow": "scout-workflow",
+      "stage": "score_jobs",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": null,
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 24,
+        "runId": "scout-night-20261222T103754Z-9_ep90mc"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:37:56.943Z",
+      "workflow": "scout-workflow",
+      "stage": "score_jobs",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": null,
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 27,
+        "runId": "scout-night-20261222T103754Z-9_ep90mc"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:37:56.944Z",
+      "workflow": "scout-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_49bf4968-3c9e-4d2e-994a-32fdf4821344",
+      "repo": null,
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 28,
+        "runId": "scout-night-20261222T103754Z-9_ep90mc"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:37:56.944Z",
+      "workflow": "scout-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": null,
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 29,
+        "runId": "scout-night-20261222T103754Z-9_ep90mc"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:37:56.944Z",
+      "workflow": "scout-workflow",
+      "stage": "output",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": null,
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 30,
+        "runId": "scout-night-20261222T103754Z-9_ep90mc"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:37:56.945Z",
+      "workflow": "scout-workflow",
+      "stage": "output",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": null,
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 31,
+        "runId": "scout-night-20261222T103754Z-9_ep90mc"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:37:56.945Z",
+      "workflow": "scout-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_cbfe2b9a-713d-4db4-8c5a-c02109637401",
+      "repo": null,
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 32,
+        "runId": "scout-night-20261222T103754Z-9_ep90mc"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:37:56.946Z",
+      "workflow": "scout-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_2fa81143-e0db-48fb-b370-a1926919b2fe",
+      "repo": null,
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 33,
+        "runId": "scout-night-20261222T103754Z-9_ep90mc"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:37:56.946Z",
+      "workflow": "scout-workflow",
+      "stage": null,
+      "event": "finished",
+      "checkpointId": null,
+      "repo": null,
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 34,
+        "runId": "scout-night-20261222T103754Z-9_ep90mc"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:37:56.948Z",
+      "workflow": "scout-workflow",
+      "stage": "scout",
+      "event": "stage.completed",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": "b941b52f21a562f2ed70bf65fdce50f7b721f74c",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 36,
+        "runId": "night:20261222T103754Z-91f6"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:37:56.948Z",
+      "workflow": "canary-workflow",
+      "stage": "canary",
+      "event": "handoff",
+      "checkpointId": "workflow_checkpoint_2fa81143-e0db-48fb-b370-a1926919b2fe",
+      "repo": "KaustubhUp025/motion-render",
+      "sha": "b941b52f21a562f2ed70bf65fdce50f7b721f74c",
+      "handoff": {
+        "from": "scout",
+        "to": "canary",
+        "payloadKeys": [
+          "baseSha",
+          "jobs",
+          "repo"
+        ]
+      },
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 37,
+        "runId": "night:20261222T103754Z-91f6"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:37:56.948Z",
+      "workflow": "canary-workflow",
+      "stage": "canary",
+      "event": "stage.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": "b941b52f21a562f2ed70bf65fdce50f7b721f74c",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 38,
+        "runId": "night:20261222T103754Z-91f6"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:37:56.952Z",
+      "workflow": "canary-workflow",
+      "stage": null,
+      "event": "started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 40,
+        "runId": "canary:v2:KaustubhUp025/motion-render:b941b52:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:37:56.952Z",
+      "workflow": "canary-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 41,
+        "runId": "canary:v2:KaustubhUp025/motion-render:b941b52:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:37:56.952Z",
+      "workflow": "canary-workflow",
+      "stage": "canary_await_runs",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 42,
+        "runId": "canary:v2:KaustubhUp025/motion-render:b941b52:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:39:34.115Z",
+      "workflow": "canary-workflow",
+      "stage": "canary_await_runs",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 46,
+        "runId": "canary:v2:KaustubhUp025/motion-render:b941b52:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:39:34.116Z",
+      "workflow": "canary-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_726a0806-c711-4450-b7ba-5bad1010bcf0",
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 47,
+        "runId": "canary:v2:KaustubhUp025/motion-render:b941b52:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:39:34.116Z",
+      "workflow": "canary-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 48,
+        "runId": "canary:v2:KaustubhUp025/motion-render:b941b52:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:39:34.117Z",
+      "workflow": "canary-workflow",
+      "stage": "canary_collect_results",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 49,
+        "runId": "canary:v2:KaustubhUp025/motion-render:b941b52:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:39:43.043Z",
+      "workflow": "canary-workflow",
+      "stage": "canary_collect_results",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 52,
+        "runId": "canary:v2:KaustubhUp025/motion-render:b941b52:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:39:43.043Z",
+      "workflow": "canary-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_af18960a-460a-40d7-97cc-9cddfcbf0a25",
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 53,
+        "runId": "canary:v2:KaustubhUp025/motion-render:b941b52:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:39:43.044Z",
+      "workflow": "canary-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 54,
+        "runId": "canary:v2:KaustubhUp025/motion-render:b941b52:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:39:43.044Z",
+      "workflow": "canary-workflow",
+      "stage": "canary_verdict",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 55,
+        "runId": "canary:v2:KaustubhUp025/motion-render:b941b52:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:39:43.045Z",
+      "workflow": "canary-workflow",
+      "stage": "canary_verdict",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 58,
+        "runId": "canary:v2:KaustubhUp025/motion-render:b941b52:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:39:43.046Z",
+      "workflow": "canary-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_f6fab5f2-8de1-49b7-bbb7-a82f6deddbf6",
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 59,
+        "runId": "canary:v2:KaustubhUp025/motion-render:b941b52:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:39:43.046Z",
+      "workflow": "canary-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 60,
+        "runId": "canary:v2:KaustubhUp025/motion-render:b941b52:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:39:43.046Z",
+      "workflow": "canary-workflow",
+      "stage": "output",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 61,
+        "runId": "canary:v2:KaustubhUp025/motion-render:b941b52:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:39:43.047Z",
+      "workflow": "canary-workflow",
+      "stage": "output",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 62,
+        "runId": "canary:v2:KaustubhUp025/motion-render:b941b52:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:39:43.048Z",
+      "workflow": "canary-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_68e9a7c3-28d5-41b1-a9cc-86f78d937cd6",
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 63,
+        "runId": "canary:v2:KaustubhUp025/motion-render:b941b52:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:39:43.049Z",
+      "workflow": "canary-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_02afa505-bc9c-426b-998b-373a14c99dd0",
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 64,
+        "runId": "canary:v2:KaustubhUp025/motion-render:b941b52:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:39:43.049Z",
+      "workflow": "canary-workflow",
+      "stage": null,
+      "event": "finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 65,
+        "runId": "canary:v2:KaustubhUp025/motion-render:b941b52:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:39:43.050Z",
+      "workflow": "canary-workflow",
+      "stage": "canary",
+      "event": "stage.completed",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": "b941b52f21a562f2ed70bf65fdce50f7b721f74c",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 67,
+        "runId": "night:20261222T103754Z-91f6"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:39:43.050Z",
+      "workflow": "diagnoser-workflow",
+      "stage": "diagnose",
+      "event": "handoff",
+      "checkpointId": "workflow_checkpoint_02afa505-bc9c-426b-998b-373a14c99dd0",
+      "repo": "KaustubhUp025/motion-render",
+      "sha": "b941b52f21a562f2ed70bf65fdce50f7b721f74c",
+      "handoff": {
+        "from": "canary",
+        "to": "diagnose",
+        "payloadKeys": [
+          "baseSha",
+          "canaryPrUrl",
+          "canaryRunUrl",
+          "controlPrUrl",
+          "controlRunUrl",
+          "from",
+          "jobs",
+          "repo",
+          "sha7",
+          "timestamp",
+          "to"
+        ]
+      },
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 68,
+        "runId": "night:20261222T103754Z-91f6"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:39:43.050Z",
+      "workflow": "diagnoser-workflow",
+      "stage": "diagnose",
+      "event": "stage.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": "b941b52f21a562f2ed70bf65fdce50f7b721f74c",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 69,
+        "runId": "night:20261222T103754Z-91f6"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:39:43.052Z",
+      "workflow": "diagnoser-workflow",
+      "stage": null,
+      "event": "started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 71,
+        "runId": "diagnoser:KaustubhUp025/motion-render:b941b52:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:39:43.053Z",
+      "workflow": "diagnoser-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 72,
+        "runId": "diagnoser:KaustubhUp025/motion-render:b941b52:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:39:43.053Z",
+      "workflow": "diagnoser-workflow",
+      "stage": "input",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 73,
+        "runId": "diagnoser:KaustubhUp025/motion-render:b941b52:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:39:43.053Z",
+      "workflow": "diagnoser-workflow",
+      "stage": "input",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 74,
+        "runId": "diagnoser:KaustubhUp025/motion-render:b941b52:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:39:43.054Z",
+      "workflow": "diagnoser-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_b948eb19-3f01-4280-b3c3-8e669fbde479",
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 75,
+        "runId": "diagnoser:KaustubhUp025/motion-render:b941b52:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:39:43.054Z",
+      "workflow": "diagnoser-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 76,
+        "runId": "diagnoser:KaustubhUp025/motion-render:b941b52:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:39:43.054Z",
+      "workflow": "diagnoser-workflow",
+      "stage": "load_canary_result",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 77,
+        "runId": "diagnoser:KaustubhUp025/motion-render:b941b52:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:39:43.055Z",
+      "workflow": "diagnoser-workflow",
+      "stage": "load_canary_result",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 80,
+        "runId": "diagnoser:KaustubhUp025/motion-render:b941b52:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:39:43.055Z",
+      "workflow": "diagnoser-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_8ca6cfa3-8cd4-4d9b-8de5-e044707fb37a",
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 81,
+        "runId": "diagnoser:KaustubhUp025/motion-render:b941b52:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:39:43.056Z",
+      "workflow": "diagnoser-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 82,
+        "runId": "diagnoser:KaustubhUp025/motion-render:b941b52:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:39:43.056Z",
+      "workflow": "diagnoser-workflow",
+      "stage": "match_signatures",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 83,
+        "runId": "diagnoser:KaustubhUp025/motion-render:b941b52:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:39:43.057Z",
+      "workflow": "diagnoser-workflow",
+      "stage": "match_signatures",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 86,
+        "runId": "diagnoser:KaustubhUp025/motion-render:b941b52:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:39:43.058Z",
+      "workflow": "diagnoser-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_2e0e4628-0be8-40e1-8ebe-390901b0fc5f",
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 87,
+        "runId": "diagnoser:KaustubhUp025/motion-render:b941b52:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:39:43.058Z",
+      "workflow": "diagnoser-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 88,
+        "runId": "diagnoser:KaustubhUp025/motion-render:b941b52:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:39:43.058Z",
+      "workflow": "diagnoser-workflow",
+      "stage": "match_manifest",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 89,
+        "runId": "diagnoser:KaustubhUp025/motion-render:b941b52:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:39:43.060Z",
+      "workflow": "diagnoser-workflow",
+      "stage": "match_manifest",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 92,
+        "runId": "diagnoser:KaustubhUp025/motion-render:b941b52:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:39:43.060Z",
+      "workflow": "diagnoser-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_37102dc2-a066-4298-9194-46295f101993",
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 93,
+        "runId": "diagnoser:KaustubhUp025/motion-render:b941b52:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:39:43.061Z",
+      "workflow": "diagnoser-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 94,
+        "runId": "diagnoser:KaustubhUp025/motion-render:b941b52:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:39:43.061Z",
+      "workflow": "diagnoser-workflow",
+      "stage": "llm_fallback",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 95,
+        "runId": "diagnoser:KaustubhUp025/motion-render:b941b52:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:39:43.062Z",
+      "workflow": "diagnoser-workflow",
+      "stage": "llm_fallback",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 98,
+        "runId": "diagnoser:KaustubhUp025/motion-render:b941b52:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:39:43.062Z",
+      "workflow": "diagnoser-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_a3252991-f4b7-4034-914d-87e56086a5fb",
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 99,
+        "runId": "diagnoser:KaustubhUp025/motion-render:b941b52:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:39:43.062Z",
+      "workflow": "diagnoser-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 100,
+        "runId": "diagnoser:KaustubhUp025/motion-render:b941b52:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:39:43.063Z",
+      "workflow": "diagnoser-workflow",
+      "stage": "find_fix_surface",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 101,
+        "runId": "diagnoser:KaustubhUp025/motion-render:b941b52:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:39:53.855Z",
+      "workflow": "diagnoser-workflow",
+      "stage": "find_fix_surface",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 104,
+        "runId": "diagnoser:KaustubhUp025/motion-render:b941b52:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:39:53.856Z",
+      "workflow": "diagnoser-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_b8df0c0a-d352-4cf2-80b0-9945b8316222",
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 105,
+        "runId": "diagnoser:KaustubhUp025/motion-render:b941b52:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:39:53.857Z",
+      "workflow": "diagnoser-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 106,
+        "runId": "diagnoser:KaustubhUp025/motion-render:b941b52:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:39:53.857Z",
+      "workflow": "diagnoser-workflow",
+      "stage": "write_diagnosis",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 107,
+        "runId": "diagnoser:KaustubhUp025/motion-render:b941b52:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:39:53.860Z",
+      "workflow": "diagnoser-workflow",
+      "stage": "write_diagnosis",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 110,
+        "runId": "diagnoser:KaustubhUp025/motion-render:b941b52:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:39:53.861Z",
+      "workflow": "diagnoser-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_98eb1cbd-4584-4fba-99bc-829870fb6401",
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 111,
+        "runId": "diagnoser:KaustubhUp025/motion-render:b941b52:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:39:53.861Z",
+      "workflow": "diagnoser-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 112,
+        "runId": "diagnoser:KaustubhUp025/motion-render:b941b52:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:39:53.861Z",
+      "workflow": "diagnoser-workflow",
+      "stage": "output",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 113,
+        "runId": "diagnoser:KaustubhUp025/motion-render:b941b52:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:39:53.862Z",
+      "workflow": "diagnoser-workflow",
+      "stage": "output",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 114,
+        "runId": "diagnoser:KaustubhUp025/motion-render:b941b52:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:39:53.862Z",
+      "workflow": "diagnoser-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_9e3beb25-7523-4e5b-ba3c-d065e18050b3",
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 115,
+        "runId": "diagnoser:KaustubhUp025/motion-render:b941b52:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:39:53.863Z",
+      "workflow": "diagnoser-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_361058f8-4c16-43e9-a408-809cfdb40800",
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 116,
+        "runId": "diagnoser:KaustubhUp025/motion-render:b941b52:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:39:53.864Z",
+      "workflow": "diagnoser-workflow",
+      "stage": null,
+      "event": "finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 117,
+        "runId": "diagnoser:KaustubhUp025/motion-render:b941b52:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:39:53.864Z",
+      "workflow": "diagnoser-workflow",
+      "stage": "diagnose",
+      "event": "stage.completed",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": "b941b52f21a562f2ed70bf65fdce50f7b721f74c",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 119,
+        "runId": "night:20261222T103754Z-91f6"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:39:53.865Z",
+      "workflow": "migrator-workflow",
+      "stage": "migrate",
+      "event": "handoff",
+      "checkpointId": "workflow_checkpoint_361058f8-4c16-43e9-a408-809cfdb40800",
+      "repo": "KaustubhUp025/motion-render",
+      "sha": "b941b52f21a562f2ed70bf65fdce50f7b721f74c",
+      "handoff": {
+        "from": "diagnose",
+        "to": "migrate",
+        "payloadKeys": [
+          "baseSha",
+          "canaryResultPath",
+          "diagnoses",
+          "from",
+          "repo",
+          "sha7",
+          "to"
+        ]
+      },
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 120,
+        "runId": "night:20261222T103754Z-91f6"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:39:53.865Z",
+      "workflow": "migrator-workflow",
+      "stage": "migrate",
+      "event": "stage.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": "b941b52f21a562f2ed70bf65fdce50f7b721f74c",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 121,
+        "runId": "night:20261222T103754Z-91f6"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:40:02.621Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 123,
+        "runId": "migrator:KaustubhUp025/motion-render:b941b52"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:40:02.621Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 124,
+        "runId": "migrator:KaustubhUp025/motion-render:b941b52"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:40:02.621Z",
+      "workflow": "migrator-workflow",
+      "stage": "input",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 125,
+        "runId": "migrator:KaustubhUp025/motion-render:b941b52"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:40:02.621Z",
+      "workflow": "migrator-workflow",
+      "stage": "input",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 126,
+        "runId": "migrator:KaustubhUp025/motion-render:b941b52"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:40:02.622Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_f52e56c2-9473-45d8-8dee-cfb48a9d9391",
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 127,
+        "runId": "migrator:KaustubhUp025/motion-render:b941b52"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:40:02.622Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 128,
+        "runId": "migrator:KaustubhUp025/motion-render:b941b52"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:40:02.622Z",
+      "workflow": "migrator-workflow",
+      "stage": "load_diagnosis",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 129,
+        "runId": "migrator:KaustubhUp025/motion-render:b941b52"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:40:02.624Z",
+      "workflow": "migrator-workflow",
+      "stage": "load_diagnosis",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 132,
+        "runId": "migrator:KaustubhUp025/motion-render:b941b52"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:40:02.624Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_56607ae9-bd6b-460c-ad1a-6887db57439f",
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 133,
+        "runId": "migrator:KaustubhUp025/motion-render:b941b52"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:40:02.625Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 134,
+        "runId": "migrator:KaustubhUp025/motion-render:b941b52"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:40:02.625Z",
+      "workflow": "migrator-workflow",
+      "stage": "prepare_workspace",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 135,
+        "runId": "migrator:KaustubhUp025/motion-render:b941b52"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:40:04.198Z",
+      "workflow": "migrator-workflow",
+      "stage": "prepare_workspace",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 141,
+        "runId": "migrator:KaustubhUp025/motion-render:b941b52"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:40:04.198Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_f495c4c4-9942-4a17-bb49-7a600a79d702",
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 142,
+        "runId": "migrator:KaustubhUp025/motion-render:b941b52"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:40:04.198Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 143,
+        "runId": "migrator:KaustubhUp025/motion-render:b941b52"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:40:04.198Z",
+      "workflow": "migrator-workflow",
+      "stage": "render_task",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 144,
+        "runId": "migrator:KaustubhUp025/motion-render:b941b52"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:40:04.199Z",
+      "workflow": "migrator-workflow",
+      "stage": "render_task",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 147,
+        "runId": "migrator:KaustubhUp025/motion-render:b941b52"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:40:04.200Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_3804a4b9-7179-4e47-80bb-6fe48c1de7e4",
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 148,
+        "runId": "migrator:KaustubhUp025/motion-render:b941b52"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:40:04.200Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 149,
+        "runId": "migrator:KaustubhUp025/motion-render:b941b52"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:40:04.200Z",
+      "workflow": "migrator-workflow",
+      "stage": "run_tirion",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 150,
+        "runId": "migrator:KaustubhUp025/motion-render:b941b52"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:41:55.992Z",
+      "workflow": "migrator-workflow",
+      "stage": "run_tirion",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 164,
+        "runId": "migrator:KaustubhUp025/motion-render:b941b52"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:41:55.996Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_2734c4e7-3b82-44cc-8197-27dab7b13cbc",
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 165,
+        "runId": "migrator:KaustubhUp025/motion-render:b941b52"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:41:56.001Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 166,
+        "runId": "migrator:KaustubhUp025/motion-render:b941b52"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:41:56.001Z",
+      "workflow": "migrator-workflow",
+      "stage": "boundary_check",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 167,
+        "runId": "migrator:KaustubhUp025/motion-render:b941b52"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:42:32.039Z",
+      "workflow": "migrator-workflow",
+      "stage": "boundary_check",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 170,
+        "runId": "migrator:KaustubhUp025/motion-render:b941b52"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:42:32.048Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_06df1bfc-5c8e-4e3d-abbb-3b1d88c121c1",
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 171,
+        "runId": "migrator:KaustubhUp025/motion-render:b941b52"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:42:32.060Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 172,
+        "runId": "migrator:KaustubhUp025/motion-render:b941b52"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:42:32.060Z",
+      "workflow": "migrator-workflow",
+      "stage": "save_patch",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 173,
+        "runId": "migrator:KaustubhUp025/motion-render:b941b52"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:42:32.111Z",
+      "workflow": "migrator-workflow",
+      "stage": "save_patch",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 177,
+        "runId": "migrator:KaustubhUp025/motion-render:b941b52"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:42:32.120Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_37b6794b-69f6-4299-8bc8-70f629cf586a",
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 178,
+        "runId": "migrator:KaustubhUp025/motion-render:b941b52"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:42:32.133Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 179,
+        "runId": "migrator:KaustubhUp025/motion-render:b941b52"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:42:32.134Z",
+      "workflow": "migrator-workflow",
+      "stage": "push_branch",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 180,
+        "runId": "migrator:KaustubhUp025/motion-render:b941b52"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:42:35.347Z",
+      "workflow": "migrator-workflow",
+      "stage": "push_branch",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 183,
+        "runId": "migrator:KaustubhUp025/motion-render:b941b52"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:42:35.357Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_d2ae8068-e092-4e74-b72e-f56658f873ca",
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 184,
+        "runId": "migrator:KaustubhUp025/motion-render:b941b52"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:42:35.370Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 185,
+        "runId": "migrator:KaustubhUp025/motion-render:b941b52"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:42:35.370Z",
+      "workflow": "migrator-workflow",
+      "stage": "open_pr",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 186,
+        "runId": "migrator:KaustubhUp025/motion-render:b941b52"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:42:38.954Z",
+      "workflow": "migrator-workflow",
+      "stage": "open_pr",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 189,
+        "runId": "migrator:KaustubhUp025/motion-render:b941b52"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:42:38.966Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_05677b26-45bc-4610-af8a-8d9aa0d6f69e",
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 190,
+        "runId": "migrator:KaustubhUp025/motion-render:b941b52"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:42:38.978Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 191,
+        "runId": "migrator:KaustubhUp025/motion-render:b941b52"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:42:38.979Z",
+      "workflow": "migrator-workflow",
+      "stage": "write_result",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 192,
+        "runId": "migrator:KaustubhUp025/motion-render:b941b52"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:42:39.003Z",
+      "workflow": "migrator-workflow",
+      "stage": "write_result",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 195,
+        "runId": "migrator:KaustubhUp025/motion-render:b941b52"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:42:39.013Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_d85e1d91-4ac1-4935-9fe2-59de19ddaeef",
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 196,
+        "runId": "migrator:KaustubhUp025/motion-render:b941b52"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:42:39.025Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 197,
+        "runId": "migrator:KaustubhUp025/motion-render:b941b52"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:42:39.026Z",
+      "workflow": "migrator-workflow",
+      "stage": "output",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 198,
+        "runId": "migrator:KaustubhUp025/motion-render:b941b52"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:42:39.039Z",
+      "workflow": "migrator-workflow",
+      "stage": "output",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 199,
+        "runId": "migrator:KaustubhUp025/motion-render:b941b52"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:42:39.055Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_a609f6ef-3768-4823-b3b8-bea4679833f3",
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 200,
+        "runId": "migrator:KaustubhUp025/motion-render:b941b52"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:42:39.081Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_81e9a46f-871c-4287-a2ae-cf8a6b94f5e1",
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 201,
+        "runId": "migrator:KaustubhUp025/motion-render:b941b52"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:42:39.093Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 202,
+        "runId": "migrator:KaustubhUp025/motion-render:b941b52"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:42:39.103Z",
+      "workflow": "migrator-workflow",
+      "stage": "migrate",
+      "event": "stage.completed",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": "b941b52f21a562f2ed70bf65fdce50f7b721f74c",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 204,
+        "runId": "night:20261222T103754Z-91f6"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:42:39.825Z",
+      "workflow": "verifier-workflow",
+      "stage": "verify",
+      "event": "handoff",
+      "checkpointId": "workflow_checkpoint_81e9a46f-871c-4287-a2ae-cf8a6b94f5e1",
+      "repo": "KaustubhUp025/motion-render",
+      "sha": "d64433baaf914309781986d9407ec0115f5abfa5",
+      "handoff": {
+        "from": "migrate",
+        "to": "verify",
+        "payloadKeys": [
+          "baseSha",
+          "branchName",
+          "changedFiles",
+          "component",
+          "diagnosisPath",
+          "migratedAt",
+          "outcome",
+          "prNumber",
+          "proposedDiff",
+          "prUrl",
+          "repo",
+          "sha7",
+          "summary",
+          "tier",
+          "tierReasons",
+          "tirionCostUsdMicros",
+          "tirionSessionId",
+          "tirionSummary",
+          "to",
+          "violations"
+        ]
+      },
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 205,
+        "runId": "night:20261222T103754Z-91f6"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:42:39.826Z",
+      "workflow": "verifier-workflow",
+      "stage": "verify",
+      "event": "stage.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": "b941b52f21a562f2ed70bf65fdce50f7b721f74c",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 206,
+        "runId": "night:20261222T103754Z-91f6"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:42:41.251Z",
+      "workflow": "verifier-workflow",
+      "stage": null,
+      "event": "started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": "d64433baaf914309781986d9407ec0115f5abfa5",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 208,
+        "runId": "verify:v1:KaustubhUp025/motion-render:d64433baaf914309781986d9407ec0115f5abfa5:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:42:41.251Z",
+      "workflow": "verifier-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": "d64433baaf914309781986d9407ec0115f5abfa5",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 209,
+        "runId": "verify:v1:KaustubhUp025/motion-render:d64433baaf914309781986d9407ec0115f5abfa5:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:42:41.252Z",
+      "workflow": "verifier-workflow",
+      "stage": "input",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": "d64433baaf914309781986d9407ec0115f5abfa5",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 210,
+        "runId": "verify:v1:KaustubhUp025/motion-render:d64433baaf914309781986d9407ec0115f5abfa5:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:42:41.252Z",
+      "workflow": "verifier-workflow",
+      "stage": "input",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": "d64433baaf914309781986d9407ec0115f5abfa5",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 211,
+        "runId": "verify:v1:KaustubhUp025/motion-render:d64433baaf914309781986d9407ec0115f5abfa5:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:42:41.252Z",
+      "workflow": "verifier-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_6f9d26bb-ae81-4c25-b8e7-6e8c4e42e1a0",
+      "repo": "KaustubhUp025/motion-render",
+      "sha": "d64433baaf914309781986d9407ec0115f5abfa5",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 212,
+        "runId": "verify:v1:KaustubhUp025/motion-render:d64433baaf914309781986d9407ec0115f5abfa5:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:42:41.252Z",
+      "workflow": "verifier-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": "d64433baaf914309781986d9407ec0115f5abfa5",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 213,
+        "runId": "verify:v1:KaustubhUp025/motion-render:d64433baaf914309781986d9407ec0115f5abfa5:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:42:41.252Z",
+      "workflow": "verifier-workflow",
+      "stage": "verify_read_fix_pr",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": "d64433baaf914309781986d9407ec0115f5abfa5",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 214,
+        "runId": "verify:v1:KaustubhUp025/motion-render:d64433baaf914309781986d9407ec0115f5abfa5:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:42:43.541Z",
+      "workflow": "verifier-workflow",
+      "stage": "verify_read_fix_pr",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": "d64433baaf914309781986d9407ec0115f5abfa5",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 217,
+        "runId": "verify:v1:KaustubhUp025/motion-render:d64433baaf914309781986d9407ec0115f5abfa5:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:42:43.541Z",
+      "workflow": "verifier-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_ac4115e4-1ae2-4b26-9cfe-ee1ff2b88607",
+      "repo": "KaustubhUp025/motion-render",
+      "sha": "d64433baaf914309781986d9407ec0115f5abfa5",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 218,
+        "runId": "verify:v1:KaustubhUp025/motion-render:d64433baaf914309781986d9407ec0115f5abfa5:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:42:43.541Z",
+      "workflow": "verifier-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": "d64433baaf914309781986d9407ec0115f5abfa5",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 219,
+        "runId": "verify:v1:KaustubhUp025/motion-render:d64433baaf914309781986d9407ec0115f5abfa5:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:42:43.542Z",
+      "workflow": "verifier-workflow",
+      "stage": "verify_prepare_branches",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": "d64433baaf914309781986d9407ec0115f5abfa5",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 220,
+        "runId": "verify:v1:KaustubhUp025/motion-render:d64433baaf914309781986d9407ec0115f5abfa5:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:42:54.972Z",
+      "workflow": "verifier-workflow",
+      "stage": "verify_prepare_branches",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": "d64433baaf914309781986d9407ec0115f5abfa5",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 224,
+        "runId": "verify:v1:KaustubhUp025/motion-render:d64433baaf914309781986d9407ec0115f5abfa5:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:42:54.973Z",
+      "workflow": "verifier-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_2d0fb457-0b0f-4f17-9ca2-9d453d34e250",
+      "repo": "KaustubhUp025/motion-render",
+      "sha": "d64433baaf914309781986d9407ec0115f5abfa5",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 225,
+        "runId": "verify:v1:KaustubhUp025/motion-render:d64433baaf914309781986d9407ec0115f5abfa5:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:42:54.973Z",
+      "workflow": "verifier-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": "d64433baaf914309781986d9407ec0115f5abfa5",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 226,
+        "runId": "verify:v1:KaustubhUp025/motion-render:d64433baaf914309781986d9407ec0115f5abfa5:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:42:54.974Z",
+      "workflow": "verifier-workflow",
+      "stage": "verify_open_prs",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": "d64433baaf914309781986d9407ec0115f5abfa5",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 227,
+        "runId": "verify:v1:KaustubhUp025/motion-render:d64433baaf914309781986d9407ec0115f5abfa5:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:42:59.746Z",
+      "workflow": "verifier-workflow",
+      "stage": "verify_open_prs",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": "d64433baaf914309781986d9407ec0115f5abfa5",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 231,
+        "runId": "verify:v1:KaustubhUp025/motion-render:d64433baaf914309781986d9407ec0115f5abfa5:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:42:59.746Z",
+      "workflow": "verifier-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_aa7139e4-cdb1-4f4c-bc75-3b860171936f",
+      "repo": "KaustubhUp025/motion-render",
+      "sha": "d64433baaf914309781986d9407ec0115f5abfa5",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 232,
+        "runId": "verify:v1:KaustubhUp025/motion-render:d64433baaf914309781986d9407ec0115f5abfa5:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:42:59.747Z",
+      "workflow": "verifier-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": "d64433baaf914309781986d9407ec0115f5abfa5",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 233,
+        "runId": "verify:v1:KaustubhUp025/motion-render:d64433baaf914309781986d9407ec0115f5abfa5:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:42:59.747Z",
+      "workflow": "verifier-workflow",
+      "stage": "verify_await_runs",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/motion-render",
+      "sha": "d64433baaf914309781986d9407ec0115f5abfa5",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 234,
+        "runId": "verify:v1:KaustubhUp025/motion-render:d64433baaf914309781986d9407ec0115f5abfa5:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-22T10:43:17.872Z",
+      "workflow": null,
+      "stage": null,
+      "event": "interrupted",
+      "checkpointId": null,
+      "repo": null,
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T103754Z-91f6.jsonl",
+        "line": 236,
+        "runId": "night:20261222T103754Z-91f6"
+      }
+    },
+    {
+      "kind": "real",
       "at": "2026-12-22T14:26:13.667Z",
       "workflow": null,
       "stage": "ubuntu-26.04",
@@ -44060,6 +46649,2790 @@
         "file": "runs/2026-12-22/night-20261222T142613Z-4597.jsonl",
         "line": 1714,
         "runId": "night:20261222T142613Z-4597"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:22:00.890Z",
+      "workflow": "diagnoser-workflow",
+      "stage": null,
+      "event": "started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 2,
+        "runId": "diagnoser:KaustubhUp025/dba-master:4b95aab:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:22:00.890Z",
+      "workflow": "diagnoser-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 3,
+        "runId": "diagnoser:KaustubhUp025/dba-master:4b95aab:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:22:00.891Z",
+      "workflow": "diagnoser-workflow",
+      "stage": "input",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 4,
+        "runId": "diagnoser:KaustubhUp025/dba-master:4b95aab:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:22:00.893Z",
+      "workflow": "diagnoser-workflow",
+      "stage": "input",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 5,
+        "runId": "diagnoser:KaustubhUp025/dba-master:4b95aab:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:22:00.894Z",
+      "workflow": "diagnoser-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_a08e3fb5-6f84-4813-beac-8adf3c0e9b7c",
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 6,
+        "runId": "diagnoser:KaustubhUp025/dba-master:4b95aab:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:22:00.895Z",
+      "workflow": "diagnoser-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 7,
+        "runId": "diagnoser:KaustubhUp025/dba-master:4b95aab:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:22:00.895Z",
+      "workflow": "diagnoser-workflow",
+      "stage": "load_canary_result",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 8,
+        "runId": "diagnoser:KaustubhUp025/dba-master:4b95aab:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:22:00.898Z",
+      "workflow": "diagnoser-workflow",
+      "stage": "load_canary_result",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 11,
+        "runId": "diagnoser:KaustubhUp025/dba-master:4b95aab:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:22:00.898Z",
+      "workflow": "diagnoser-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_d91df77c-1ff6-40f3-b19e-ef367ffdc1e2",
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 12,
+        "runId": "diagnoser:KaustubhUp025/dba-master:4b95aab:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:22:00.898Z",
+      "workflow": "diagnoser-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 13,
+        "runId": "diagnoser:KaustubhUp025/dba-master:4b95aab:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:22:00.898Z",
+      "workflow": "diagnoser-workflow",
+      "stage": "match_signatures",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 14,
+        "runId": "diagnoser:KaustubhUp025/dba-master:4b95aab:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:22:00.900Z",
+      "workflow": "diagnoser-workflow",
+      "stage": "match_signatures",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 17,
+        "runId": "diagnoser:KaustubhUp025/dba-master:4b95aab:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:22:00.900Z",
+      "workflow": "diagnoser-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_17ab3a49-38d8-4809-a238-6c4242c96cc1",
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 18,
+        "runId": "diagnoser:KaustubhUp025/dba-master:4b95aab:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:22:00.901Z",
+      "workflow": "diagnoser-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 19,
+        "runId": "diagnoser:KaustubhUp025/dba-master:4b95aab:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:22:00.901Z",
+      "workflow": "diagnoser-workflow",
+      "stage": "match_manifest",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 20,
+        "runId": "diagnoser:KaustubhUp025/dba-master:4b95aab:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:22:00.902Z",
+      "workflow": "diagnoser-workflow",
+      "stage": "match_manifest",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 23,
+        "runId": "diagnoser:KaustubhUp025/dba-master:4b95aab:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:22:00.902Z",
+      "workflow": "diagnoser-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_e8fceedd-45e5-4ae1-9f2d-ea580cd301de",
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 24,
+        "runId": "diagnoser:KaustubhUp025/dba-master:4b95aab:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:22:00.902Z",
+      "workflow": "diagnoser-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 25,
+        "runId": "diagnoser:KaustubhUp025/dba-master:4b95aab:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:22:00.902Z",
+      "workflow": "diagnoser-workflow",
+      "stage": "llm_fallback",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 26,
+        "runId": "diagnoser:KaustubhUp025/dba-master:4b95aab:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:22:00.903Z",
+      "workflow": "diagnoser-workflow",
+      "stage": "llm_fallback",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 29,
+        "runId": "diagnoser:KaustubhUp025/dba-master:4b95aab:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:22:00.903Z",
+      "workflow": "diagnoser-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_c5749028-1258-4e5e-9497-403e35a4edcb",
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 30,
+        "runId": "diagnoser:KaustubhUp025/dba-master:4b95aab:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:22:00.904Z",
+      "workflow": "diagnoser-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 31,
+        "runId": "diagnoser:KaustubhUp025/dba-master:4b95aab:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:22:00.904Z",
+      "workflow": "diagnoser-workflow",
+      "stage": "find_fix_surface",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 32,
+        "runId": "diagnoser:KaustubhUp025/dba-master:4b95aab:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:22:09.278Z",
+      "workflow": "diagnoser-workflow",
+      "stage": "find_fix_surface",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 35,
+        "runId": "diagnoser:KaustubhUp025/dba-master:4b95aab:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:22:09.278Z",
+      "workflow": "diagnoser-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_9e38680f-18d8-42fe-b002-ac6a41387b01",
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 36,
+        "runId": "diagnoser:KaustubhUp025/dba-master:4b95aab:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:22:09.279Z",
+      "workflow": "diagnoser-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 37,
+        "runId": "diagnoser:KaustubhUp025/dba-master:4b95aab:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:22:09.279Z",
+      "workflow": "diagnoser-workflow",
+      "stage": "write_diagnosis",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 38,
+        "runId": "diagnoser:KaustubhUp025/dba-master:4b95aab:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:22:09.281Z",
+      "workflow": "diagnoser-workflow",
+      "stage": "write_diagnosis",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 41,
+        "runId": "diagnoser:KaustubhUp025/dba-master:4b95aab:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:22:09.281Z",
+      "workflow": "diagnoser-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_c1608399-6d7b-4015-9c17-bd0c44b223ee",
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 42,
+        "runId": "diagnoser:KaustubhUp025/dba-master:4b95aab:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:22:09.282Z",
+      "workflow": "diagnoser-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 43,
+        "runId": "diagnoser:KaustubhUp025/dba-master:4b95aab:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:22:09.282Z",
+      "workflow": "diagnoser-workflow",
+      "stage": "output",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 44,
+        "runId": "diagnoser:KaustubhUp025/dba-master:4b95aab:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:22:09.282Z",
+      "workflow": "diagnoser-workflow",
+      "stage": "output",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 45,
+        "runId": "diagnoser:KaustubhUp025/dba-master:4b95aab:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:22:09.283Z",
+      "workflow": "diagnoser-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_8df61315-e367-42c9-8918-5d9303083016",
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 46,
+        "runId": "diagnoser:KaustubhUp025/dba-master:4b95aab:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:22:09.284Z",
+      "workflow": "diagnoser-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_d453947c-a8db-4fcf-961a-f08bd309863b",
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 47,
+        "runId": "diagnoser:KaustubhUp025/dba-master:4b95aab:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:22:09.284Z",
+      "workflow": "diagnoser-workflow",
+      "stage": null,
+      "event": "finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 48,
+        "runId": "diagnoser:KaustubhUp025/dba-master:4b95aab:auto"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:30:18.946Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 56,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:30:18.946Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 57,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:30:18.947Z",
+      "workflow": "migrator-workflow",
+      "stage": "input",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 58,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:30:18.949Z",
+      "workflow": "migrator-workflow",
+      "stage": "input",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 59,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:30:18.950Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_b101271e-a398-4f28-a39a-bccff17a460a",
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 60,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:30:18.951Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 61,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:30:18.951Z",
+      "workflow": "migrator-workflow",
+      "stage": "load_diagnosis",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 62,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:30:18.954Z",
+      "workflow": "migrator-workflow",
+      "stage": "load_diagnosis",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 65,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:30:18.954Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_5abb2f0a-7838-452d-b458-5fb4b2b89601",
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 66,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:30:18.954Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 67,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:30:18.955Z",
+      "workflow": "migrator-workflow",
+      "stage": "prepare_workspace",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 68,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:30:21.176Z",
+      "workflow": "migrator-workflow",
+      "stage": "prepare_workspace",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 74,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:30:21.176Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_76f92a76-c532-453f-8de6-c9636a1fb58e",
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 75,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:30:21.177Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 76,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:30:21.177Z",
+      "workflow": "migrator-workflow",
+      "stage": "render_task",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 77,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:30:21.178Z",
+      "workflow": "migrator-workflow",
+      "stage": "render_task",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 80,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:30:21.178Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_ca9beed5-b387-4fe6-8bc4-60f35363ebc5",
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 81,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:30:21.179Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 82,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:30:21.179Z",
+      "workflow": "migrator-workflow",
+      "stage": "run_tirion",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 83,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:31:28.660Z",
+      "workflow": "migrator-workflow",
+      "stage": "run_tirion",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 91,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:31:28.665Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_13a8c6cf-56e8-4389-acc6-6a6409242856",
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 92,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:31:28.670Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 93,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:31:28.671Z",
+      "workflow": "migrator-workflow",
+      "stage": "boundary_check",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 94,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:31:36.511Z",
+      "workflow": "migrator-workflow",
+      "stage": "boundary_check",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 97,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:31:36.523Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_e425481e-e967-4ca6-94ae-437c9999f6a0",
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 98,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:31:36.534Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 99,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:31:36.535Z",
+      "workflow": "migrator-workflow",
+      "stage": "save_patch",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 100,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:31:36.551Z",
+      "workflow": "migrator-workflow",
+      "stage": "save_patch",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 103,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:31:36.560Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_4f0f9c75-cc4b-4e04-a639-421024da4662",
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 104,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:31:36.571Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 105,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:31:36.571Z",
+      "workflow": "migrator-workflow",
+      "stage": "push_branch",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 106,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:31:36.589Z",
+      "workflow": "migrator-workflow",
+      "stage": "push_branch",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 109,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:31:36.600Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_49e04516-bb1c-4d19-8fc3-5b148b5f9e5a",
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 110,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:31:36.610Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 111,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:31:36.611Z",
+      "workflow": "migrator-workflow",
+      "stage": "open_pr",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 112,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:31:36.631Z",
+      "workflow": "migrator-workflow",
+      "stage": "open_pr",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 115,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:31:36.640Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_4a7289c8-8c81-436b-a57a-5a864e7096db",
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 116,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:31:36.652Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 117,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:31:36.653Z",
+      "workflow": "migrator-workflow",
+      "stage": "write_result",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 118,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:31:36.675Z",
+      "workflow": "migrator-workflow",
+      "stage": "write_result",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 121,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:31:36.685Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_945a0c21-df72-4243-9562-511f0cf6079e",
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 122,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:31:36.699Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 123,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:31:36.699Z",
+      "workflow": "migrator-workflow",
+      "stage": "output",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 124,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:31:36.713Z",
+      "workflow": "migrator-workflow",
+      "stage": "output",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 125,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:31:36.722Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_7576ff72-3ff6-45f1-9b10-f2c8b97853fb",
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 126,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:31:36.745Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_f32ba197-eba2-45bf-9e0b-7c1353225755",
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 127,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:31:36.760Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/dba-master-attempt-1-refused/ledger.jsonl",
+        "line": 128,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:47:53.882Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 2,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:47:53.882Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 3,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:47:53.883Z",
+      "workflow": "migrator-workflow",
+      "stage": "input",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 4,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:47:53.885Z",
+      "workflow": "migrator-workflow",
+      "stage": "input",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 5,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:47:53.886Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_7a806182-1af8-44a9-afa1-03a73344e759",
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 6,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:47:53.886Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 7,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:47:53.887Z",
+      "workflow": "migrator-workflow",
+      "stage": "load_diagnosis",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 8,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:47:53.889Z",
+      "workflow": "migrator-workflow",
+      "stage": "load_diagnosis",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 11,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:47:53.890Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_5283cc22-bbe4-4ef5-a9cf-45b5e096a588",
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 12,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:47:53.890Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 13,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:47:53.890Z",
+      "workflow": "migrator-workflow",
+      "stage": "prepare_workspace",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 14,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:47:55.824Z",
+      "workflow": "migrator-workflow",
+      "stage": "prepare_workspace",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 20,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:47:55.825Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_2518824a-3475-4397-8127-92841a2d5e74",
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 21,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:47:55.825Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 22,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:47:55.825Z",
+      "workflow": "migrator-workflow",
+      "stage": "render_task",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 23,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:47:55.826Z",
+      "workflow": "migrator-workflow",
+      "stage": "render_task",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 26,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:47:55.827Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_528aa0e9-e38e-4dd8-92c8-2eccb660c568",
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 27,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:47:55.827Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 28,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:47:55.827Z",
+      "workflow": "migrator-workflow",
+      "stage": "run_tirion",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 29,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:48:57.220Z",
+      "workflow": "migrator-workflow",
+      "stage": "run_tirion",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 36,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:48:57.223Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_4974bb0e-274c-44f0-ab57-7f4b5f9b61d7",
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 37,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:48:57.228Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 38,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:48:57.229Z",
+      "workflow": "migrator-workflow",
+      "stage": "boundary_check",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 39,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:49:04.578Z",
+      "workflow": "migrator-workflow",
+      "stage": "boundary_check",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 42,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:49:04.585Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_4a584361-b1d3-41a2-8552-c3a6fce9fa28",
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 43,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:49:04.593Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 44,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:49:04.593Z",
+      "workflow": "migrator-workflow",
+      "stage": "save_patch",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 45,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:49:04.644Z",
+      "workflow": "migrator-workflow",
+      "stage": "save_patch",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 49,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:49:04.653Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_55024e1b-8fa1-44fb-bad0-a0052b18926d",
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 50,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:49:04.662Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 51,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:49:04.662Z",
+      "workflow": "migrator-workflow",
+      "stage": "push_branch",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 52,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:49:09.320Z",
+      "workflow": "migrator-workflow",
+      "stage": "push_branch",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 55,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:49:09.327Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_6c251708-abe5-4397-999d-0f25b0a0d7f0",
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 56,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:49:09.337Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 57,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:49:09.337Z",
+      "workflow": "migrator-workflow",
+      "stage": "open_pr",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 58,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:49:12.391Z",
+      "workflow": "migrator-workflow",
+      "stage": "open_pr",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 61,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:49:12.400Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_053e22c3-a825-4bb8-9fbe-8f1051a64374",
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 62,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:49:12.408Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 63,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:49:12.408Z",
+      "workflow": "migrator-workflow",
+      "stage": "write_result",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 64,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:49:12.424Z",
+      "workflow": "migrator-workflow",
+      "stage": "write_result",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 67,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:49:12.434Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_b35d5550-53b6-4238-970e-22e00c869f16",
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 68,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:49:12.442Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 69,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:49:12.442Z",
+      "workflow": "migrator-workflow",
+      "stage": "output",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 70,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:49:12.450Z",
+      "workflow": "migrator-workflow",
+      "stage": "output",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 71,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:49:12.457Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_9425501b-00bd-4555-a53e-1ecccab6d82a",
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 72,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:49:12.476Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_b3c08362-4ed6-4f43-b9f9-2eb16eb48c75",
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 73,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:49:12.486Z",
+      "workflow": "migrator-workflow",
+      "stage": null,
+      "event": "finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 74,
+        "runId": "migrator:KaustubhUp025/dba-master:4b95aab"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:49:26.327Z",
+      "workflow": "verifier-workflow",
+      "stage": null,
+      "event": "started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": "93333fff3206151a4caf77b8dda942db601f1e8c",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 77,
+        "runId": "verify:v1:KaustubhUp025/dba-master:93333fff3206151a4caf77b8dda942db601f1e8c:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:49:26.327Z",
+      "workflow": "verifier-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": "93333fff3206151a4caf77b8dda942db601f1e8c",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 78,
+        "runId": "verify:v1:KaustubhUp025/dba-master:93333fff3206151a4caf77b8dda942db601f1e8c:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:49:26.328Z",
+      "workflow": "verifier-workflow",
+      "stage": "input",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": "93333fff3206151a4caf77b8dda942db601f1e8c",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 79,
+        "runId": "verify:v1:KaustubhUp025/dba-master:93333fff3206151a4caf77b8dda942db601f1e8c:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:49:26.330Z",
+      "workflow": "verifier-workflow",
+      "stage": "input",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": "93333fff3206151a4caf77b8dda942db601f1e8c",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 80,
+        "runId": "verify:v1:KaustubhUp025/dba-master:93333fff3206151a4caf77b8dda942db601f1e8c:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:49:26.331Z",
+      "workflow": "verifier-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_36a4a2a2-4f7c-4f49-9d2e-6e5f271f4f7d",
+      "repo": "KaustubhUp025/dba-master",
+      "sha": "93333fff3206151a4caf77b8dda942db601f1e8c",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 81,
+        "runId": "verify:v1:KaustubhUp025/dba-master:93333fff3206151a4caf77b8dda942db601f1e8c:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:49:26.332Z",
+      "workflow": "verifier-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": "93333fff3206151a4caf77b8dda942db601f1e8c",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 82,
+        "runId": "verify:v1:KaustubhUp025/dba-master:93333fff3206151a4caf77b8dda942db601f1e8c:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:49:26.333Z",
+      "workflow": "verifier-workflow",
+      "stage": "verify_read_fix_pr",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": "93333fff3206151a4caf77b8dda942db601f1e8c",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 83,
+        "runId": "verify:v1:KaustubhUp025/dba-master:93333fff3206151a4caf77b8dda942db601f1e8c:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:49:28.829Z",
+      "workflow": "verifier-workflow",
+      "stage": "verify_read_fix_pr",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": "93333fff3206151a4caf77b8dda942db601f1e8c",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 86,
+        "runId": "verify:v1:KaustubhUp025/dba-master:93333fff3206151a4caf77b8dda942db601f1e8c:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:49:28.830Z",
+      "workflow": "verifier-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_ac320519-c8e8-4667-8d5f-201119232162",
+      "repo": "KaustubhUp025/dba-master",
+      "sha": "93333fff3206151a4caf77b8dda942db601f1e8c",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 87,
+        "runId": "verify:v1:KaustubhUp025/dba-master:93333fff3206151a4caf77b8dda942db601f1e8c:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:49:28.830Z",
+      "workflow": "verifier-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": "93333fff3206151a4caf77b8dda942db601f1e8c",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 88,
+        "runId": "verify:v1:KaustubhUp025/dba-master:93333fff3206151a4caf77b8dda942db601f1e8c:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:49:28.831Z",
+      "workflow": "verifier-workflow",
+      "stage": "verify_prepare_branches",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": "93333fff3206151a4caf77b8dda942db601f1e8c",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 89,
+        "runId": "verify:v1:KaustubhUp025/dba-master:93333fff3206151a4caf77b8dda942db601f1e8c:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:49:44.652Z",
+      "workflow": "verifier-workflow",
+      "stage": "verify_prepare_branches",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": "93333fff3206151a4caf77b8dda942db601f1e8c",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 93,
+        "runId": "verify:v1:KaustubhUp025/dba-master:93333fff3206151a4caf77b8dda942db601f1e8c:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:49:44.652Z",
+      "workflow": "verifier-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_790530e9-e822-4cb0-bc0d-5693ced35e59",
+      "repo": "KaustubhUp025/dba-master",
+      "sha": "93333fff3206151a4caf77b8dda942db601f1e8c",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 94,
+        "runId": "verify:v1:KaustubhUp025/dba-master:93333fff3206151a4caf77b8dda942db601f1e8c:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:49:44.653Z",
+      "workflow": "verifier-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": "93333fff3206151a4caf77b8dda942db601f1e8c",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 95,
+        "runId": "verify:v1:KaustubhUp025/dba-master:93333fff3206151a4caf77b8dda942db601f1e8c:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:49:44.654Z",
+      "workflow": "verifier-workflow",
+      "stage": "verify_open_prs",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": "93333fff3206151a4caf77b8dda942db601f1e8c",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 96,
+        "runId": "verify:v1:KaustubhUp025/dba-master:93333fff3206151a4caf77b8dda942db601f1e8c:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:49:49.806Z",
+      "workflow": "verifier-workflow",
+      "stage": "verify_open_prs",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": "93333fff3206151a4caf77b8dda942db601f1e8c",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 100,
+        "runId": "verify:v1:KaustubhUp025/dba-master:93333fff3206151a4caf77b8dda942db601f1e8c:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:49:49.807Z",
+      "workflow": "verifier-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_9f2fd73f-f48a-4529-9bd4-eaba4fcbe3d4",
+      "repo": "KaustubhUp025/dba-master",
+      "sha": "93333fff3206151a4caf77b8dda942db601f1e8c",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 101,
+        "runId": "verify:v1:KaustubhUp025/dba-master:93333fff3206151a4caf77b8dda942db601f1e8c:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:49:49.807Z",
+      "workflow": "verifier-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": "93333fff3206151a4caf77b8dda942db601f1e8c",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 102,
+        "runId": "verify:v1:KaustubhUp025/dba-master:93333fff3206151a4caf77b8dda942db601f1e8c:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:49:49.808Z",
+      "workflow": "verifier-workflow",
+      "stage": "verify_await_runs",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": "93333fff3206151a4caf77b8dda942db601f1e8c",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 103,
+        "runId": "verify:v1:KaustubhUp025/dba-master:93333fff3206151a4caf77b8dda942db601f1e8c:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:52:02.165Z",
+      "workflow": "verifier-workflow",
+      "stage": "verify_await_runs",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": "93333fff3206151a4caf77b8dda942db601f1e8c",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 106,
+        "runId": "verify:v1:KaustubhUp025/dba-master:93333fff3206151a4caf77b8dda942db601f1e8c:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:52:02.166Z",
+      "workflow": "verifier-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_ea7f74df-7d00-4fcb-b40d-b7cf27b67cb9",
+      "repo": "KaustubhUp025/dba-master",
+      "sha": "93333fff3206151a4caf77b8dda942db601f1e8c",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 107,
+        "runId": "verify:v1:KaustubhUp025/dba-master:93333fff3206151a4caf77b8dda942db601f1e8c:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:52:02.167Z",
+      "workflow": "verifier-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": "93333fff3206151a4caf77b8dda942db601f1e8c",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 108,
+        "runId": "verify:v1:KaustubhUp025/dba-master:93333fff3206151a4caf77b8dda942db601f1e8c:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:52:02.167Z",
+      "workflow": "verifier-workflow",
+      "stage": "verify_collect_jobs",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": "93333fff3206151a4caf77b8dda942db601f1e8c",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 109,
+        "runId": "verify:v1:KaustubhUp025/dba-master:93333fff3206151a4caf77b8dda942db601f1e8c:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:52:04.210Z",
+      "workflow": "verifier-workflow",
+      "stage": "verify_collect_jobs",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": "93333fff3206151a4caf77b8dda942db601f1e8c",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 112,
+        "runId": "verify:v1:KaustubhUp025/dba-master:93333fff3206151a4caf77b8dda942db601f1e8c:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:52:04.211Z",
+      "workflow": "verifier-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_edbdd58d-0a0c-4cbe-b297-887d4955e448",
+      "repo": "KaustubhUp025/dba-master",
+      "sha": "93333fff3206151a4caf77b8dda942db601f1e8c",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 113,
+        "runId": "verify:v1:KaustubhUp025/dba-master:93333fff3206151a4caf77b8dda942db601f1e8c:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:52:04.213Z",
+      "workflow": "verifier-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": "93333fff3206151a4caf77b8dda942db601f1e8c",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 114,
+        "runId": "verify:v1:KaustubhUp025/dba-master:93333fff3206151a4caf77b8dda942db601f1e8c:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:52:04.213Z",
+      "workflow": "verifier-workflow",
+      "stage": "verify_read_gate",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": "93333fff3206151a4caf77b8dda942db601f1e8c",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 115,
+        "runId": "verify:v1:KaustubhUp025/dba-master:93333fff3206151a4caf77b8dda942db601f1e8c:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:52:05.559Z",
+      "workflow": "verifier-workflow",
+      "stage": "verify_read_gate",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": "93333fff3206151a4caf77b8dda942db601f1e8c",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 118,
+        "runId": "verify:v1:KaustubhUp025/dba-master:93333fff3206151a4caf77b8dda942db601f1e8c:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:52:05.559Z",
+      "workflow": "verifier-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_ba67f4f0-5614-48ef-a9ef-5f70850b3907",
+      "repo": "KaustubhUp025/dba-master",
+      "sha": "93333fff3206151a4caf77b8dda942db601f1e8c",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 119,
+        "runId": "verify:v1:KaustubhUp025/dba-master:93333fff3206151a4caf77b8dda942db601f1e8c:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:52:05.560Z",
+      "workflow": "verifier-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": "93333fff3206151a4caf77b8dda942db601f1e8c",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 120,
+        "runId": "verify:v1:KaustubhUp025/dba-master:93333fff3206151a4caf77b8dda942db601f1e8c:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:52:05.560Z",
+      "workflow": "verifier-workflow",
+      "stage": "verify_write_result",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": "93333fff3206151a4caf77b8dda942db601f1e8c",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 121,
+        "runId": "verify:v1:KaustubhUp025/dba-master:93333fff3206151a4caf77b8dda942db601f1e8c:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:52:06.340Z",
+      "workflow": "verifier-workflow",
+      "stage": "verify_write_result",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": "93333fff3206151a4caf77b8dda942db601f1e8c",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 124,
+        "runId": "verify:v1:KaustubhUp025/dba-master:93333fff3206151a4caf77b8dda942db601f1e8c:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:52:06.340Z",
+      "workflow": "verifier-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_01a22e94-96f2-4041-8432-af530f050e73",
+      "repo": "KaustubhUp025/dba-master",
+      "sha": "93333fff3206151a4caf77b8dda942db601f1e8c",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 125,
+        "runId": "verify:v1:KaustubhUp025/dba-master:93333fff3206151a4caf77b8dda942db601f1e8c:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:52:06.342Z",
+      "workflow": "verifier-workflow",
+      "stage": null,
+      "event": "superstep.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": "93333fff3206151a4caf77b8dda942db601f1e8c",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 126,
+        "runId": "verify:v1:KaustubhUp025/dba-master:93333fff3206151a4caf77b8dda942db601f1e8c:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:52:06.342Z",
+      "workflow": "verifier-workflow",
+      "stage": "output",
+      "event": "step.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": "93333fff3206151a4caf77b8dda942db601f1e8c",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 127,
+        "runId": "verify:v1:KaustubhUp025/dba-master:93333fff3206151a4caf77b8dda942db601f1e8c:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:52:06.342Z",
+      "workflow": "verifier-workflow",
+      "stage": "output",
+      "event": "step.finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": "93333fff3206151a4caf77b8dda942db601f1e8c",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 128,
+        "runId": "verify:v1:KaustubhUp025/dba-master:93333fff3206151a4caf77b8dda942db601f1e8c:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:52:06.343Z",
+      "workflow": "verifier-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_56b372e2-ec6d-4373-adaf-05b21314862e",
+      "repo": "KaustubhUp025/dba-master",
+      "sha": "93333fff3206151a4caf77b8dda942db601f1e8c",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 129,
+        "runId": "verify:v1:KaustubhUp025/dba-master:93333fff3206151a4caf77b8dda942db601f1e8c:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:52:06.344Z",
+      "workflow": "verifier-workflow",
+      "stage": null,
+      "event": "checkpointed",
+      "checkpointId": "workflow_checkpoint_180c1e0d-9c1a-4419-b723-f27db6a3179a",
+      "repo": "KaustubhUp025/dba-master",
+      "sha": "93333fff3206151a4caf77b8dda942db601f1e8c",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 130,
+        "runId": "verify:v1:KaustubhUp025/dba-master:93333fff3206151a4caf77b8dda942db601f1e8c:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:52:06.344Z",
+      "workflow": "verifier-workflow",
+      "stage": null,
+      "event": "finished",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": "93333fff3206151a4caf77b8dda942db601f1e8c",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 131,
+        "runId": "verify:v1:KaustubhUp025/dba-master:93333fff3206151a4caf77b8dda942db601f1e8c:ubuntu-24.04->ubuntu-26.04"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:52:07.317Z",
+      "workflow": null,
+      "stage": "guard",
+      "event": "guard.started",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 133,
+        "runId": "guard:KaustubhUp025/dba-master:93333ff"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:52:09.181Z",
+      "workflow": null,
+      "stage": "guard",
+      "event": "guard.status.posted",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": "93333fff3206151a4caf77b8dda942db601f1e8c",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 134,
+        "runId": "guard:KaustubhUp025/dba-master:93333ff"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:52:21.044Z",
+      "workflow": null,
+      "stage": "guard",
+      "event": "guard.armed.not_armed",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 135,
+        "runId": "guard:KaustubhUp025/dba-master:93333ff"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:52:21.045Z",
+      "workflow": null,
+      "stage": "guard",
+      "event": "guard.receipt.recorded",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": "93333fff3206151a4caf77b8dda942db601f1e8c",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 136,
+        "runId": "guard:KaustubhUp025/dba-master:93333ff"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:52:22.447Z",
+      "workflow": null,
+      "stage": "guard",
+      "event": "guard.status.posted",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": "93333fff3206151a4caf77b8dda942db601f1e8c",
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 137,
+        "runId": "guard:KaustubhUp025/dba-master:93333ff"
+      }
+    },
+    {
+      "kind": "real",
+      "at": "2026-12-23T05:52:23.678Z",
+      "workflow": null,
+      "stage": "guard",
+      "event": "guard.decided",
+      "checkpointId": null,
+      "repo": "KaustubhUp025/dba-master",
+      "sha": null,
+      "handoff": null,
+      "source": {
+        "file": "runs/2026-12-23/ledger.jsonl",
+        "line": 138,
+        "runId": "guard:KaustubhUp025/dba-master:93333ff"
       }
     }
   ]
