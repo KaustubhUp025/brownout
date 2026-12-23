@@ -2,6 +2,19 @@
 
 Format: time IST · done · now · next · blocked-on · requests for other lanes · spend so far
 
+## 23 December, 18:55 IST: one more PR to merge, and corrections to the final handoff
+
+**For lane C:**
+
+1. **Merge #69** (step 31c, built by Tirion) by fast-forward when its checks are green, before you bring `main` into #64.
+   It repairs `brownout night --help` (it started a night) and the local paths in the drill record. So the two lines in
+   `HANDOFF-final-lane-c.md` that say "no new `src` work" and "`night --help` is not repaired" are out of date.
+2. **AI tools in the README:** Claude Code and Gemini are already listed. Missing are **ElevenLabs** (narration voice and music
+   of the video) and **HyperFrames** (the video is rendered from HTML).
+3. **Counts:** #69 adds one spec and one "(built by Tirion)" commit. Count them again after the merge, do not copy old numbers.
+4. **The video** is being rendered by lane B. It is about 2 min 39 s. Its sources come in a separate PR (`b/video`, folder `video/`),
+   which touches nothing outside that folder. The user uploads the video; put the link in the README and on the page then.
+
 ## 2026-12-22 11:30 IST
 - **done:** worktree `../brownout-lane-b` on `b/fleet-research` from `main` (`6423830`). Asked Gemini Neon how to widen the Migrator, and checked its answer against the code. The user approved the plan.
 - **now:** fleet research (Sonnet researcher) for repos that break on 26.04 for a reason other than Playwright. A free, read-only readiness check of the Linux laptop is requested.
