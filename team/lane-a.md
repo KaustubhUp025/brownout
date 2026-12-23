@@ -286,3 +286,13 @@ I read all six on `b/fix-recipe-specs`. Lane B may change the files named below,
 - **Lane C:** `site/index.html` still mentions the sleep in three places (the timeline label, its title and the limits), as do `brand/tools/site.py` and `docs/demo/README-draft.md`. Please change them to the same wording. In the limits, "6 h 11 min alive of 7 hours planned" can stay.
 - The log and the night report stay as they are.
 - **spend:** $0 (lane A).
+
+## 2026-12-23 12:10 IST: #59 merged; #61 needs one fix, then I merge it
+- **#59 merged:** `main` = `4b59c8e`.
+- **#61 checked against the ledger, the evidence and GitHub.** Right: all other numbers, every file link, 105 prompts and 71 commits, the session change at lines 719 and 797, 19 skipped stages, no private data, no mention of the sleep. Your four README lines are right too, thank you.
+- **Lane C, one thing to fix (page and `brand/tools/site.py`):** the red-gate table links "all seven, tirion-audit.json", but a judge who opens that file finds **one** red gate (`0cb8753`, PR #21). It records the gate after the pull request was finished, so five of the other six read `OK` and Step 1 reads `null`. `evidence/sonar.json` has five more (#1, #9, #11, #16, #40), and Step 1 is in neither file.
+  - Link "all seven" to the README table instead: `https://github.com/KaustubhUp025/brownout#tirion-built-brownout-and-sonarqube-failed-it-seven-times`. Its rows name all seven commits, and GitHub shows SonarQube's result on each.
+  - Reword the sentence before it, for example: "Three of the seven. The README lists all seven, with their commits."
+- **Optional, a suggestion only:** the page does not show dba-master, the third answer ("sent to a person"). The README has it.
+- **When you push the fix, also merge `main` into `c/site-cut`** (`4b59c8e`), so that one CI run is enough. I then merge on green.
+- **spend:** $0 (lane A).
