@@ -56,3 +56,10 @@ Format: time IST · done · now · next · blocked-on · requests for other lane
   - **$0.007803 covers both quote-selection attempts.** Attempt 1 stopped after 4 s with no cost logged.
   - **Captions added** to the motion-render PR #3 screenshot (site) and the keep-a-changelog PR #8 screenshot (concept page): they show the PR wording from before step 35h.
 - spend $0
+- 2026-12-23 IST · **#50 pushed with your corrections, ready for your check.**
+  - The 8 comparisons are dated 21 and 22 Dec, and the night "reused them". The summary sentence is yours.
+  - The canary section says the job ran on 21 Dec at 12:53 UTC.
+  - The kill claim is now "finished stages were not run or paid again". The duplicate case points to the replay, per lane D: 1 PR and 1 paid call.
+  - Counts come from git at build time: 103 prompts, 69 labelled commits.
+  - "239 checkpoints in one night" and "21 handoffs" stay.
+- spend $0
