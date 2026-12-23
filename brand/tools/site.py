@@ -122,7 +122,7 @@ body = f'''</style>
   <div class="container">
     <div class="hero__text">
       <h1><code class="h1code">ubuntu-latest</code> is now 26.04. Your CI can break.</h1>
-      <p class="lead">GitHub moved the default runner image to 26.04 and <a href="https://github.com/actions/runner-images/issues/14747">removed tools</a> on the way. Code that passed on 24.04 can now fail without a single change.</p>
+      <p class="lead">GitHub moved the default runner image to 26.04 and <a href="https://github.com/actions/runner-images/issues/14226">removed tools</a> on the way. Code that passed on 24.04 can now fail without a single change.</p>
       <ol class="size" aria-label="How big the problem is">
         <li><span class="size__n num">124 M</span><span class="size__t">GitHub Actions jobs run every day. <a href="https://blog.github.com/news-insights/octoverse/octoverse-commits-pushes-reach-new-highs-in-2026-as-developers-build-with-agents/">Octoverse 2026</a></span></li>
         <li><span class="size__n num">31 days</span><span class="size__t">to move every workflow on <code>ubuntu-latest</code> to 26.04, 19 Oct to 19 Nov 2026. <a href="https://blog.github.com/changelog/2026-09-17-ubuntu-26-generally-available-and-latest-migration/">GitHub changelog</a></span></li>
