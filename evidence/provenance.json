@@ -1,0 +1,313 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-22T21:26:13.766Z",
+  "generatedFrom": {
+    "runsDir": "runs",
+    "commit": "55b4e5bc135aa104a112b90340a15d9280a003ce"
+  },
+  "records": [
+    {
+      "kind": "real",
+      "repo": "KaustubhUp025/keep-a-changelog",
+      "pr": 5,
+      "prUrl": "https://github.com/KaustubhUp025/keep-a-changelog/pull/5",
+      "mergeCommit": null,
+      "mergedAt": null,
+      "base": null,
+      "checksAtMerge": [],
+      "forkMainUnchanged": null,
+      "fixSha": "110002017d03bdbea5da834d12e81f5d165588cd",
+      "expectedHeadOid": null,
+      "guardStates": [],
+      "verdict": "block",
+      "notArmedReason": null,
+      "armedAt": null,
+      "disarmedAt": null,
+      "sonar": null,
+      "diffSha256": null,
+      "sources": [
+        {
+          "file": "runs/2026-12-21/guard-KaustubhUp025-keep-a-changelog-1100020.json",
+          "line": null,
+          "runId": null
+        },
+        {
+          "file": "runs/2026-12-21/ledger.jsonl",
+          "line": 62,
+          "runId": "guard:KaustubhUp025/keep-a-changelog:1100020"
+        },
+        {
+          "file": "runs/2026-12-21/ledger.jsonl",
+          "line": 63,
+          "runId": "guard:KaustubhUp025/keep-a-changelog:1100020"
+        }
+      ]
+    },
+    {
+      "kind": "real",
+      "repo": "KaustubhUp025/keep-a-changelog",
+      "pr": 8,
+      "prUrl": "https://github.com/KaustubhUp025/keep-a-changelog/pull/8",
+      "mergeCommit": "d911ca55d818e3560813bc6ccbdf1d28a47e155b",
+      "mergedAt": "2026-12-22T06:58:14Z",
+      "base": "ready/ubuntu-26.04",
+      "checksAtMerge": [
+        {
+          "name": "SonarCloud Code Analysis",
+          "conclusion": "success",
+          "appId": 12526
+        },
+        {
+          "name": "brownout/guard",
+          "conclusion": "success",
+          "appId": null
+        }
+      ],
+      "forkMainUnchanged": true,
+      "fixSha": "9b75440ac128bb36bd6c83ad38bfb9e6bdb1ff91",
+      "expectedHeadOid": "9b75440ac128bb36bd6c83ad38bfb9e6bdb1ff91",
+      "guardStates": [
+        {
+          "state": "success",
+          "at": "2026-12-21T18:53:31.245Z"
+        },
+        {
+          "state": "pending",
+          "at": "2026-12-22T06:57:45.673Z"
+        },
+        {
+          "state": "success",
+          "at": "2026-12-22T06:58:11.933Z"
+        }
+      ],
+      "verdict": "pass",
+      "notArmedReason": null,
+      "armedAt": "2026-12-22T06:58:10.461Z",
+      "disarmedAt": null,
+      "sonar": {
+        "analysisId": null,
+        "gate": "OK",
+        "url": "https://sonarcloud.io/dashboard?id=KaustubhUp025_keep-a-changelog&pullRequest=8"
+      },
+      "diffSha256": "02026392abc83564ccfb1ff214ff11ee65b31b127eaaa1004696971ecaaebe6f",
+      "sources": [
+        {
+          "file": "runs/2026-12-21/ledger.jsonl",
+          "line": 714,
+          "runId": "guard:KaustubhUp025/keep-a-changelog:9b75440"
+        },
+        {
+          "file": "runs/2026-12-21/ledger.jsonl",
+          "line": 715,
+          "runId": "guard:KaustubhUp025/keep-a-changelog:9b75440"
+        },
+        {
+          "file": "runs/2026-12-21/ledger.jsonl",
+          "line": 716,
+          "runId": "guard:KaustubhUp025/keep-a-changelog:9b75440"
+        },
+        {
+          "file": "runs/2026-12-21/ledger.jsonl",
+          "line": 717,
+          "runId": "guard:KaustubhUp025/keep-a-changelog:9b75440"
+        },
+        {
+          "file": "runs/2026-12-22/guard-KaustubhUp025-keep-a-changelog-9b75440.json",
+          "line": null,
+          "runId": null
+        },
+        {
+          "file": "runs/2026-12-22/ledger.jsonl",
+          "line": 367,
+          "runId": "guard:KaustubhUp025/keep-a-changelog:9b75440"
+        },
+        {
+          "file": "runs/2026-12-22/ledger.jsonl",
+          "line": 368,
+          "runId": "guard:KaustubhUp025/keep-a-changelog:9b75440"
+        },
+        {
+          "file": "runs/2026-12-22/ledger.jsonl",
+          "line": 369,
+          "runId": "guard:KaustubhUp025/keep-a-changelog:9b75440"
+        },
+        {
+          "file": "runs/2026-12-22/ledger.jsonl",
+          "line": 370,
+          "runId": "guard:KaustubhUp025/keep-a-changelog:9b75440"
+        },
+        {
+          "file": "runs/2026-12-22/ledger.jsonl",
+          "line": 371,
+          "runId": "guard:KaustubhUp025/keep-a-changelog:9b75440"
+        },
+        {
+          "file": "runs/2026-12-22/ledger.jsonl",
+          "line": 372,
+          "runId": "guard:KaustubhUp025/keep-a-changelog:9b75440"
+        },
+        {
+          "file": "runs/2026-12-22/ledger.jsonl",
+          "line": 373,
+          "runId": "guard:KaustubhUp025/keep-a-changelog:9b75440"
+        }
+      ]
+    },
+    {
+      "kind": "real",
+      "repo": "KaustubhUp025/motion-render",
+      "pr": 3,
+      "prUrl": "https://github.com/KaustubhUp025/motion-render/pull/3",
+      "mergeCommit": null,
+      "mergedAt": null,
+      "base": "ready/ubuntu-26.04",
+      "checksAtMerge": [],
+      "forkMainUnchanged": null,
+      "fixSha": "d64433baaf914309781986d9407ec0115f5abfa5",
+      "expectedHeadOid": null,
+      "guardStates": [
+        {
+          "state": "pending",
+          "at": "2026-12-22T14:28:20.270Z"
+        },
+        {
+          "state": "failure",
+          "at": "2026-12-22T14:28:29.139Z"
+        }
+      ],
+      "verdict": "block",
+      "notArmedReason": "the verdict is block",
+      "armedAt": null,
+      "disarmedAt": null,
+      "sonar": {
+        "analysisId": null,
+        "gate": "OK",
+        "url": "https://sonarcloud.io/dashboard?id=KaustubhUp025_motion-render&pullRequest=3"
+      },
+      "diffSha256": "9a1eb3d0e36013648fdc356099ce156357a188436f103c208efae03aa431eb6d",
+      "sources": [
+        {
+          "file": "runs/2026-12-22/guard-KaustubhUp025-motion-render-d64433b.json",
+          "line": null,
+          "runId": null
+        },
+        {
+          "file": "runs/2026-12-22/night-20261222T142613Z-4597.jsonl",
+          "line": 139,
+          "runId": "guard:KaustubhUp025/motion-render:d64433b"
+        },
+        {
+          "file": "runs/2026-12-22/night-20261222T142613Z-4597.jsonl",
+          "line": 140,
+          "runId": "guard:KaustubhUp025/motion-render:d64433b"
+        },
+        {
+          "file": "runs/2026-12-22/night-20261222T142613Z-4597.jsonl",
+          "line": 141,
+          "runId": "guard:KaustubhUp025/motion-render:d64433b"
+        },
+        {
+          "file": "runs/2026-12-22/night-20261222T142613Z-4597.jsonl",
+          "line": 142,
+          "runId": "guard:KaustubhUp025/motion-render:d64433b"
+        },
+        {
+          "file": "runs/2026-12-22/night-20261222T142613Z-4597.jsonl",
+          "line": 143,
+          "runId": "guard:KaustubhUp025/motion-render:d64433b"
+        },
+        {
+          "file": "runs/2026-12-22/night-20261222T142613Z-4597.jsonl",
+          "line": 144,
+          "runId": "guard:KaustubhUp025/motion-render:d64433b"
+        }
+      ]
+    },
+    {
+      "kind": "real",
+      "repo": "KaustubhUp025/quote-selection",
+      "pr": 3,
+      "prUrl": "https://github.com/KaustubhUp025/quote-selection/pull/3",
+      "mergeCommit": "d495775b50308f814cac65925eb18639023d7c3b",
+      "mergedAt": "2026-12-22T15:05:40Z",
+      "base": "ready/ubuntu-26.04",
+      "checksAtMerge": [
+        {
+          "name": "SonarCloud Code Analysis",
+          "conclusion": "success",
+          "appId": 12526
+        },
+        {
+          "name": "brownout/guard",
+          "conclusion": "success",
+          "appId": null
+        }
+      ],
+      "forkMainUnchanged": true,
+      "fixSha": "1ea6944b812b892bf2c821de713a0fff1f9af533",
+      "expectedHeadOid": "1ea6944b812b892bf2c821de713a0fff1f9af533",
+      "guardStates": [
+        {
+          "state": "pending",
+          "at": "2026-12-22T15:05:16.508Z"
+        },
+        {
+          "state": "success",
+          "at": "2026-12-22T15:05:32.770Z"
+        }
+      ],
+      "verdict": "pass",
+      "notArmedReason": null,
+      "armedAt": "2026-12-22T15:05:31.889Z",
+      "disarmedAt": null,
+      "sonar": {
+        "analysisId": null,
+        "gate": "OK",
+        "url": "https://sonarcloud.io/dashboard?id=KaustubhUp025_quote-selection&pullRequest=3"
+      },
+      "diffSha256": "8c56ed0cd223498ade3d5af52b0e9844c27f0bb317fc504c5cf8e4ff637b1a3b",
+      "sources": [
+        {
+          "file": "runs/2026-12-22/guard-KaustubhUp025-quote-selection-1ea6944.json",
+          "line": null,
+          "runId": null
+        },
+        {
+          "file": "runs/2026-12-22/night-20261222T142613Z-4597.jsonl",
+          "line": 463,
+          "runId": "guard:KaustubhUp025/quote-selection:1ea6944"
+        },
+        {
+          "file": "runs/2026-12-22/night-20261222T142613Z-4597.jsonl",
+          "line": 464,
+          "runId": "guard:KaustubhUp025/quote-selection:1ea6944"
+        },
+        {
+          "file": "runs/2026-12-22/night-20261222T142613Z-4597.jsonl",
+          "line": 465,
+          "runId": "guard:KaustubhUp025/quote-selection:1ea6944"
+        },
+        {
+          "file": "runs/2026-12-22/night-20261222T142613Z-4597.jsonl",
+          "line": 466,
+          "runId": "guard:KaustubhUp025/quote-selection:1ea6944"
+        },
+        {
+          "file": "runs/2026-12-22/night-20261222T142613Z-4597.jsonl",
+          "line": 467,
+          "runId": "guard:KaustubhUp025/quote-selection:1ea6944"
+        },
+        {
+          "file": "runs/2026-12-22/night-20261222T142613Z-4597.jsonl",
+          "line": 468,
+          "runId": "guard:KaustubhUp025/quote-selection:1ea6944"
+        },
+        {
+          "file": "runs/2026-12-22/night-20261222T142613Z-4597.jsonl",
+          "line": 1200,
+          "runId": "guard:KaustubhUp025/quote-selection:1ea6944"
+        }
+      ]
+    }
+  ]
+}

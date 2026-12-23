@@ -1,0 +1,451 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-22T21:26:13.766Z",
+  "generatedFrom": {
+    "runsDir": "runs",
+    "commit": "55b4e5bc135aa104a112b90340a15d9280a003ce"
+  },
+  "records": [
+    {
+      "kind": "real",
+      "repo": "KaustubhUp025/EX-Installer",
+      "job": "build",
+      "baseSha": "d72aa130884a26082ac707b754a52fade733eeb0",
+      "from": "ubuntu-24.04",
+      "to": "ubuntu-26.04",
+      "fromResult": "success",
+      "toResult": "failure",
+      "cause": "node (default-changed): 2026-12-22T06:50:16.5438602Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v3. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-action",
+      "regressionClass": "environment",
+      "runUrls": {
+        "from": "https://github.com/KaustubhUp025/EX-Installer/actions/runs/50992656577",
+        "to": "https://github.com/KaustubhUp025/EX-Installer/actions/runs/50992655215"
+      },
+      "source": {
+        "file": "runs/2026-12-22/canary-KaustubhUp025-EX-Installer-d72aa13.json",
+        "line": null,
+        "runId": null
+      }
+    },
+    {
+      "kind": "real",
+      "repo": "KaustubhUp025/Lightning",
+      "job": "test",
+      "baseSha": "ae4c0e25141e4986f0bd5ee34e5c25dea86aee70",
+      "from": "ubuntu-24.04",
+      "to": "ubuntu-26.04",
+      "fromResult": "cancelled",
+      "toResult": "failure",
+      "cause": null,
+      "regressionClass": "incomplete",
+      "runUrls": {
+        "from": "https://github.com/KaustubhUp025/Lightning/actions/runs/50804940361",
+        "to": "https://github.com/KaustubhUp025/Lightning/actions/runs/50804939849"
+      },
+      "source": {
+        "file": "runs/2026-12-21/canary-KaustubhUp025-Lightning-ae4c0e2.json",
+        "line": null,
+        "runId": null
+      }
+    },
+    {
+      "kind": "real",
+      "repo": "KaustubhUp025/Lightning",
+      "job": "test-and-build (20.x)",
+      "baseSha": "ae4c0e25141e4986f0bd5ee34e5c25dea86aee70",
+      "from": "ubuntu-24.04",
+      "to": "ubuntu-26.04",
+      "fromResult": "success",
+      "toResult": "success",
+      "cause": null,
+      "regressionClass": "healthy",
+      "runUrls": {
+        "from": "https://github.com/KaustubhUp025/Lightning/actions/runs/50804940596",
+        "to": "https://github.com/KaustubhUp025/Lightning/actions/runs/50804939904"
+      },
+      "source": {
+        "file": "runs/2026-12-21/canary-KaustubhUp025-Lightning-ae4c0e2.json",
+        "line": null,
+        "runId": null
+      }
+    },
+    {
+      "kind": "real",
+      "repo": "KaustubhUp025/Lightning",
+      "job": "test-and-build (22.x)",
+      "baseSha": "ae4c0e25141e4986f0bd5ee34e5c25dea86aee70",
+      "from": "ubuntu-24.04",
+      "to": "ubuntu-26.04",
+      "fromResult": "success",
+      "toResult": "success",
+      "cause": null,
+      "regressionClass": "healthy",
+      "runUrls": {
+        "from": "https://github.com/KaustubhUp025/Lightning/actions/runs/50804940596",
+        "to": "https://github.com/KaustubhUp025/Lightning/actions/runs/50804939904"
+      },
+      "source": {
+        "file": "runs/2026-12-21/canary-KaustubhUp025-Lightning-ae4c0e2.json",
+        "line": null,
+        "runId": null
+      }
+    },
+    {
+      "kind": "real",
+      "repo": "KaustubhUp025/apitap",
+      "job": "test",
+      "baseSha": "8a76a873c7363dd35185d4ae72d4523497e0f453",
+      "from": "ubuntu-24.04",
+      "to": "ubuntu-26.04",
+      "fromResult": "failure",
+      "toResult": "failure",
+      "cause": null,
+      "regressionClass": "code",
+      "runUrls": {
+        "from": "https://github.com/KaustubhUp025/apitap/actions/runs/50805577165",
+        "to": "https://github.com/KaustubhUp025/apitap/actions/runs/50805574416"
+      },
+      "source": {
+        "file": "runs/2026-12-22/canary-KaustubhUp025-apitap-8a76a87.json",
+        "line": null,
+        "runId": null
+      }
+    },
+    {
+      "kind": "real",
+      "repo": "KaustubhUp025/crx-gcal-url-opener",
+      "job": "build",
+      "baseSha": "40127ad30497f65a9de2a3cbbc986914a5f91bc1",
+      "from": "ubuntu-24.04",
+      "to": "ubuntu-26.04",
+      "fromResult": "success",
+      "toResult": "success",
+      "cause": null,
+      "regressionClass": "healthy",
+      "runUrls": {
+        "from": "https://github.com/KaustubhUp025/crx-gcal-url-opener/actions/runs/50805901496",
+        "to": "https://github.com/KaustubhUp025/crx-gcal-url-opener/actions/runs/50805901084"
+      },
+      "source": {
+        "file": "runs/2026-12-22/canary-KaustubhUp025-crx-gcal-url-opener-40127ad.json",
+        "line": null,
+        "runId": null
+      }
+    },
+    {
+      "kind": "real",
+      "repo": "KaustubhUp025/crx-gcal-url-opener",
+      "job": "e2e",
+      "baseSha": "40127ad30497f65a9de2a3cbbc986914a5f91bc1",
+      "from": "ubuntu-24.04",
+      "to": "ubuntu-26.04",
+      "fromResult": "failure",
+      "toResult": "failure",
+      "cause": null,
+      "regressionClass": "code",
+      "runUrls": {
+        "from": "https://github.com/KaustubhUp025/crx-gcal-url-opener/actions/runs/50805901496",
+        "to": "https://github.com/KaustubhUp025/crx-gcal-url-opener/actions/runs/50805901084"
+      },
+      "source": {
+        "file": "runs/2026-12-22/canary-KaustubhUp025-crx-gcal-url-opener-40127ad.json",
+        "line": null,
+        "runId": null
+      }
+    },
+    {
+      "kind": "real",
+      "repo": "KaustubhUp025/crx-gcal-url-opener",
+      "job": "test",
+      "baseSha": "40127ad30497f65a9de2a3cbbc986914a5f91bc1",
+      "from": "ubuntu-24.04",
+      "to": "ubuntu-26.04",
+      "fromResult": "success",
+      "toResult": "success",
+      "cause": null,
+      "regressionClass": "healthy",
+      "runUrls": {
+        "from": "https://github.com/KaustubhUp025/crx-gcal-url-opener/actions/runs/50805901496",
+        "to": "https://github.com/KaustubhUp025/crx-gcal-url-opener/actions/runs/50805901084"
+      },
+      "source": {
+        "file": "runs/2026-12-22/canary-KaustubhUp025-crx-gcal-url-opener-40127ad.json",
+        "line": null,
+        "runId": null
+      }
+    },
+    {
+      "kind": "real",
+      "repo": "KaustubhUp025/dba-master",
+      "job": "build",
+      "baseSha": "4b95aab9fc4773c57bfe17c1459bd949d23efd3f",
+      "from": "ubuntu-24.04",
+      "to": "ubuntu-26.04",
+      "fromResult": "success",
+      "toResult": "failure",
+      "cause": "node (default-changed): 2026-12-22T06:41:54.8534073Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-n",
+      "regressionClass": "environment",
+      "runUrls": {
+        "from": "https://github.com/KaustubhUp025/dba-master/actions/runs/50992659897",
+        "to": "https://github.com/KaustubhUp025/dba-master/actions/runs/50992659694"
+      },
+      "source": {
+        "file": "runs/2026-12-22/canary-KaustubhUp025-dba-master-4b95aab.json",
+        "line": null,
+        "runId": null
+      }
+    },
+    {
+      "kind": "real",
+      "repo": "KaustubhUp025/keep-a-changelog",
+      "job": "axe",
+      "baseSha": "08d0df5a7e93b71d902def8be0f0d40025b56289",
+      "from": "ubuntu-24.04",
+      "to": "ubuntu-26.04",
+      "fromResult": "success",
+      "toResult": "failure",
+      "cause": "playwright (os-support): ERROR: Playwright does not support chromium on ubuntu26.04-x64",
+      "regressionClass": "environment",
+      "runUrls": {
+        "from": "https://github.com/KaustubhUp025/keep-a-changelog/actions/runs/50267330276",
+        "to": "https://github.com/KaustubhUp025/keep-a-changelog/actions/runs/50267321227"
+      },
+      "source": {
+        "file": "runs/2026-12-19/canary-KaustubhUp025-keep-a-changelog-08d0df5.json",
+        "line": null,
+        "runId": null
+      }
+    },
+    {
+      "kind": "real",
+      "repo": "KaustubhUp025/keep-a-changelog",
+      "job": "stylelint",
+      "baseSha": "08d0df5a7e93b71d902def8be0f0d40025b56289",
+      "from": "ubuntu-24.04",
+      "to": "ubuntu-26.04",
+      "fromResult": "success",
+      "toResult": "success",
+      "cause": null,
+      "regressionClass": "healthy",
+      "runUrls": {
+        "from": "https://github.com/KaustubhUp025/keep-a-changelog/actions/runs/50267330346",
+        "to": "https://github.com/KaustubhUp025/keep-a-changelog/actions/runs/50267320903"
+      },
+      "source": {
+        "file": "runs/2026-12-19/canary-KaustubhUp025-keep-a-changelog-08d0df5.json",
+        "line": null,
+        "runId": null
+      }
+    },
+    {
+      "kind": "real",
+      "repo": "KaustubhUp025/keep-a-changelog",
+      "job": "test (3.3)",
+      "baseSha": "08d0df5a7e93b71d902def8be0f0d40025b56289",
+      "from": "ubuntu-24.04",
+      "to": "ubuntu-26.04",
+      "fromResult": "success",
+      "toResult": "success",
+      "cause": null,
+      "regressionClass": "healthy",
+      "runUrls": {
+        "from": "https://github.com/KaustubhUp025/keep-a-changelog/actions/runs/50267330276",
+        "to": "https://github.com/KaustubhUp025/keep-a-changelog/actions/runs/50267321227"
+      },
+      "source": {
+        "file": "runs/2026-12-19/canary-KaustubhUp025-keep-a-changelog-08d0df5.json",
+        "line": null,
+        "runId": null
+      }
+    },
+    {
+      "kind": "real",
+      "repo": "KaustubhUp025/kiwi-js",
+      "job": "Build (22)",
+      "baseSha": "b1ec601f8a2b50b57d0b64845f577247c192ab24",
+      "from": "ubuntu-24.04",
+      "to": "ubuntu-26.04",
+      "fromResult": "success",
+      "toResult": "failure",
+      "cause": "unknown (unknown)",
+      "regressionClass": "environment",
+      "runUrls": {
+        "from": "https://github.com/KaustubhUp025/kiwi-js/actions/runs/50992667029",
+        "to": "https://github.com/KaustubhUp025/kiwi-js/actions/runs/50992665544"
+      },
+      "source": {
+        "file": "runs/2026-12-22/canary-KaustubhUp025-kiwi-js-b1ec601.json",
+        "line": null,
+        "runId": null
+      }
+    },
+    {
+      "kind": "real",
+      "repo": "KaustubhUp025/kiwi-js",
+      "job": "Build (24)",
+      "baseSha": "b1ec601f8a2b50b57d0b64845f577247c192ab24",
+      "from": "ubuntu-24.04",
+      "to": "ubuntu-26.04",
+      "fromResult": "success",
+      "toResult": "failure",
+      "cause": "unknown (unknown)",
+      "regressionClass": "environment",
+      "runUrls": {
+        "from": "https://github.com/KaustubhUp025/kiwi-js/actions/runs/50992667029",
+        "to": "https://github.com/KaustubhUp025/kiwi-js/actions/runs/50992665544"
+      },
+      "source": {
+        "file": "runs/2026-12-22/canary-KaustubhUp025-kiwi-js-b1ec601.json",
+        "line": null,
+        "runId": null
+      }
+    },
+    {
+      "kind": "real",
+      "repo": "KaustubhUp025/kiwi-js",
+      "job": "Build (26)",
+      "baseSha": "b1ec601f8a2b50b57d0b64845f577247c192ab24",
+      "from": "ubuntu-24.04",
+      "to": "ubuntu-26.04",
+      "fromResult": "success",
+      "toResult": "failure",
+      "cause": "unknown (unknown)",
+      "regressionClass": "environment",
+      "runUrls": {
+        "from": "https://github.com/KaustubhUp025/kiwi-js/actions/runs/50992667029",
+        "to": "https://github.com/KaustubhUp025/kiwi-js/actions/runs/50992665544"
+      },
+      "source": {
+        "file": "runs/2026-12-22/canary-KaustubhUp025-kiwi-js-b1ec601.json",
+        "line": null,
+        "runId": null
+      }
+    },
+    {
+      "kind": "real",
+      "repo": "KaustubhUp025/motion-render",
+      "job": "node-suite",
+      "baseSha": "b941b52f21a562f2ed70bf65fdce50f7b721f74c",
+      "from": "ubuntu-24.04",
+      "to": "ubuntu-26.04",
+      "fromResult": "success",
+      "toResult": "failure",
+      "cause": "playwright (os-support): 2026-12-21T12:54:37.3630223Z Cannot install dependencies for ubuntu26.04-x64 with Playwright 1.56.1!",
+      "regressionClass": "environment",
+      "runUrls": {
+        "from": "https://github.com/KaustubhUp025/motion-render/actions/runs/50804923801",
+        "to": "https://github.com/KaustubhUp025/motion-render/actions/runs/50804923573"
+      },
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T142613Z-4597/canary-KaustubhUp025-motion-render-b941b52.json",
+        "line": null,
+        "runId": null
+      }
+    },
+    {
+      "kind": "real",
+      "repo": "KaustubhUp025/motion-render",
+      "job": "skills-ref",
+      "baseSha": "b941b52f21a562f2ed70bf65fdce50f7b721f74c",
+      "from": "ubuntu-24.04",
+      "to": "ubuntu-26.04",
+      "fromResult": "success",
+      "toResult": "success",
+      "cause": null,
+      "regressionClass": "healthy",
+      "runUrls": {
+        "from": "https://github.com/KaustubhUp025/motion-render/actions/runs/50804923801",
+        "to": "https://github.com/KaustubhUp025/motion-render/actions/runs/50804923573"
+      },
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T142613Z-4597/canary-KaustubhUp025-motion-render-b941b52.json",
+        "line": null,
+        "runId": null
+      }
+    },
+    {
+      "kind": "real",
+      "repo": "KaustubhUp025/motion-render",
+      "job": "standalone-skill",
+      "baseSha": "b941b52f21a562f2ed70bf65fdce50f7b721f74c",
+      "from": "ubuntu-24.04",
+      "to": "ubuntu-26.04",
+      "fromResult": "success",
+      "toResult": "failure",
+      "cause": "playwright (os-support): 2026-12-21T12:53:39.5344389Z Cannot install dependencies for ubuntu26.04-x64 with Playwright 1.56.1!",
+      "regressionClass": "environment",
+      "runUrls": {
+        "from": "https://github.com/KaustubhUp025/motion-render/actions/runs/50804923801",
+        "to": "https://github.com/KaustubhUp025/motion-render/actions/runs/50804923573"
+      },
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T142613Z-4597/canary-KaustubhUp025-motion-render-b941b52.json",
+        "line": null,
+        "runId": null
+      }
+    },
+    {
+      "kind": "real",
+      "repo": "KaustubhUp025/playwright",
+      "job": "test",
+      "baseSha": "6aecabf5570cce063963326691b29b8ac7a2f121",
+      "from": "ubuntu-24.04",
+      "to": "ubuntu-26.04",
+      "fromResult": "success",
+      "toResult": "success",
+      "cause": null,
+      "regressionClass": "healthy",
+      "runUrls": {
+        "from": "https://github.com/KaustubhUp025/playwright/actions/runs/51165580408",
+        "to": "https://github.com/KaustubhUp025/playwright/actions/runs/51165574531"
+      },
+      "source": {
+        "file": "runs/2026-12-22/canary-KaustubhUp025-playwright-6aecabf-recheck-20261222T142613Z-4597_main_2.json",
+        "line": null,
+        "runId": null
+      }
+    },
+    {
+      "kind": "real",
+      "repo": "KaustubhUp025/quote-selection",
+      "job": "build (24.x)",
+      "baseSha": "27795321cc2e38129d4fbbed64fed2324fcf866c",
+      "from": "ubuntu-24.04",
+      "to": "ubuntu-26.04",
+      "fromResult": "success",
+      "toResult": "failure",
+      "cause": "playwright (os-support): 2026-12-21T12:54:20.5422231Z Error: ERROR: Playwright does not support chromium on ubuntu26.04-x64",
+      "regressionClass": "environment",
+      "runUrls": {
+        "from": "https://github.com/KaustubhUp025/quote-selection/actions/runs/50804935092",
+        "to": "https://github.com/KaustubhUp025/quote-selection/actions/runs/50804934638"
+      },
+      "source": {
+        "file": "runs/2026-12-22/canary-KaustubhUp025-quote-selection-2779532.json",
+        "line": null,
+        "runId": null
+      }
+    },
+    {
+      "kind": "real",
+      "repo": "KaustubhUp025/quote-selection",
+      "job": "build (26.x)",
+      "baseSha": "27795321cc2e38129d4fbbed64fed2324fcf866c",
+      "from": "ubuntu-24.04",
+      "to": "ubuntu-26.04",
+      "fromResult": "success",
+      "toResult": "cancelled",
+      "cause": null,
+      "regressionClass": "incomplete",
+      "runUrls": {
+        "from": "https://github.com/KaustubhUp025/quote-selection/actions/runs/50804935092",
+        "to": "https://github.com/KaustubhUp025/quote-selection/actions/runs/50804934638"
+      },
+      "source": {
+        "file": "runs/2026-12-22/canary-KaustubhUp025-quote-selection-2779532.json",
+        "line": null,
+        "runId": null
+      }
+    }
+  ]
+}

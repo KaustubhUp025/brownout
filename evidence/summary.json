@@ -1,0 +1,317 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-22T21:26:13.766Z",
+  "generatedFrom": {
+    "runsDir": "runs",
+    "commit": "55b4e5bc135aa104a112b90340a15d9280a003ce"
+  },
+  "summary": {
+    "kind": "real",
+    "window": {
+      "start": "2026-12-22T14:26:13.667Z",
+      "end": "2026-12-22T21:26:13.766Z",
+      "hours": 7
+    },
+    "repos": {
+      "total": 10,
+      "environmentRegression": 6,
+      "codeBug": 2,
+      "healthy": 1,
+      "quarantined": null,
+      "needsHuman": 3,
+      "incomplete": 1
+    },
+    "fixes": {
+      "opened": 2,
+      "greenOnBothImages": 2,
+      "gatePassed": 2,
+      "guardPassed": 2,
+      "armed": 2,
+      "mergedIntoReady": 2
+    },
+    "guardBlocks": {
+      "real": 2,
+      "drill": 0
+    },
+    "killTest": {
+      "kills": 1,
+      "duplicatePrs": 0,
+      "doubleSpendUsd": 0
+    },
+    "spend": {
+      "totalUsd": 0.029776,
+      "capUsd": 4.96,
+      "unknownCostRuns": 5,
+      "calculatedUsd": null
+    },
+    "unreadableLines": 0,
+    "tirionAudit": "online",
+    "sources": [
+      {
+        "file": "runs/2026-12-19/canary-KaustubhUp025-keep-a-changelog-08d0df5.json",
+        "line": null,
+        "runId": null
+      },
+      {
+        "file": "runs/2026-12-19/ledger.jsonl",
+        "line": 187,
+        "runId": "migrator:KaustubhUp025/keep-a-changelog:08d0df5"
+      },
+      {
+        "file": "runs/2026-12-19/ledger.jsonl",
+        "line": 224,
+        "runId": "migrator:KaustubhUp025/keep-a-changelog:08d0df5"
+      },
+      {
+        "file": "runs/2026-12-19/ledger.jsonl",
+        "line": 261,
+        "runId": "migrator:KaustubhUp025/keep-a-changelog:08d0df5"
+      },
+      {
+        "file": "runs/2026-12-19/ledger.jsonl",
+        "line": 298,
+        "runId": "migrator:KaustubhUp025/keep-a-changelog:08d0df5"
+      },
+      {
+        "file": "runs/2026-12-19/ledger.jsonl",
+        "line": 335,
+        "runId": "migrator:KaustubhUp025/keep-a-changelog:08d0df5"
+      },
+      {
+        "file": "runs/2026-12-19/ledger.jsonl",
+        "line": 408,
+        "runId": "migrator:KaustubhUp025/keep-a-changelog:08d0df5"
+      },
+      {
+        "file": "runs/2026-12-20/ledger.jsonl",
+        "line": 33,
+        "runId": "migrator:KaustubhUp025/keep-a-changelog:08d0df5"
+      },
+      {
+        "file": "runs/2026-12-21/canary-KaustubhUp025-Lightning-ae4c0e2.json",
+        "line": null,
+        "runId": null
+      },
+      {
+        "file": "runs/2026-12-21/guard-KaustubhUp025-keep-a-changelog-1100020.json",
+        "line": null,
+        "runId": null
+      },
+      {
+        "file": "runs/2026-12-21/ledger.jsonl",
+        "line": 62,
+        "runId": "guard:KaustubhUp025/keep-a-changelog:1100020"
+      },
+      {
+        "file": "runs/2026-12-21/ledger.jsonl",
+        "line": 63,
+        "runId": "guard:KaustubhUp025/keep-a-changelog:1100020"
+      },
+      {
+        "file": "runs/2026-12-21/ledger.jsonl",
+        "line": 605,
+        "runId": "migrator:KaustubhUp025/keep-a-changelog:08d0df5"
+      },
+      {
+        "file": "runs/2026-12-21/ledger.jsonl",
+        "line": 611,
+        "runId": "migrator:KaustubhUp025/keep-a-changelog:08d0df5"
+      },
+      {
+        "file": "runs/2026-12-21/ledger.jsonl",
+        "line": 714,
+        "runId": "guard:KaustubhUp025/keep-a-changelog:9b75440"
+      },
+      {
+        "file": "runs/2026-12-21/ledger.jsonl",
+        "line": 715,
+        "runId": "guard:KaustubhUp025/keep-a-changelog:9b75440"
+      },
+      {
+        "file": "runs/2026-12-21/ledger.jsonl",
+        "line": 716,
+        "runId": "guard:KaustubhUp025/keep-a-changelog:9b75440"
+      },
+      {
+        "file": "runs/2026-12-21/ledger.jsonl",
+        "line": 717,
+        "runId": "guard:KaustubhUp025/keep-a-changelog:9b75440"
+      },
+      {
+        "file": "runs/2026-12-22/canary-KaustubhUp025-EX-Installer-d72aa13.json",
+        "line": null,
+        "runId": null
+      },
+      {
+        "file": "runs/2026-12-22/canary-KaustubhUp025-apitap-8a76a87.json",
+        "line": null,
+        "runId": null
+      },
+      {
+        "file": "runs/2026-12-22/canary-KaustubhUp025-crx-gcal-url-opener-40127ad.json",
+        "line": null,
+        "runId": null
+      },
+      {
+        "file": "runs/2026-12-22/canary-KaustubhUp025-dba-master-4b95aab.json",
+        "line": null,
+        "runId": null
+      },
+      {
+        "file": "runs/2026-12-22/canary-KaustubhUp025-kiwi-js-b1ec601.json",
+        "line": null,
+        "runId": null
+      },
+      {
+        "file": "runs/2026-12-22/canary-KaustubhUp025-playwright-6aecabf-recheck-20261222T142613Z-4597_main_2.json",
+        "line": null,
+        "runId": null
+      },
+      {
+        "file": "runs/2026-12-22/canary-KaustubhUp025-quote-selection-2779532.json",
+        "line": null,
+        "runId": null
+      },
+      {
+        "file": "runs/2026-12-22/guard-KaustubhUp025-keep-a-changelog-9b75440.json",
+        "line": null,
+        "runId": null
+      },
+      {
+        "file": "runs/2026-12-22/guard-KaustubhUp025-motion-render-d64433b.json",
+        "line": null,
+        "runId": null
+      },
+      {
+        "file": "runs/2026-12-22/guard-KaustubhUp025-quote-selection-1ea6944.json",
+        "line": null,
+        "runId": null
+      },
+      {
+        "file": "runs/2026-12-22/ledger.jsonl",
+        "line": 367,
+        "runId": "guard:KaustubhUp025/keep-a-changelog:9b75440"
+      },
+      {
+        "file": "runs/2026-12-22/ledger.jsonl",
+        "line": 368,
+        "runId": "guard:KaustubhUp025/keep-a-changelog:9b75440"
+      },
+      {
+        "file": "runs/2026-12-22/ledger.jsonl",
+        "line": 369,
+        "runId": "guard:KaustubhUp025/keep-a-changelog:9b75440"
+      },
+      {
+        "file": "runs/2026-12-22/ledger.jsonl",
+        "line": 370,
+        "runId": "guard:KaustubhUp025/keep-a-changelog:9b75440"
+      },
+      {
+        "file": "runs/2026-12-22/ledger.jsonl",
+        "line": 371,
+        "runId": "guard:KaustubhUp025/keep-a-changelog:9b75440"
+      },
+      {
+        "file": "runs/2026-12-22/ledger.jsonl",
+        "line": 372,
+        "runId": "guard:KaustubhUp025/keep-a-changelog:9b75440"
+      },
+      {
+        "file": "runs/2026-12-22/ledger.jsonl",
+        "line": 373,
+        "runId": "guard:KaustubhUp025/keep-a-changelog:9b75440"
+      },
+      {
+        "file": "runs/2026-12-22/night-20261222T142613Z-4597.jsonl",
+        "line": 139,
+        "runId": "guard:KaustubhUp025/motion-render:d64433b"
+      },
+      {
+        "file": "runs/2026-12-22/night-20261222T142613Z-4597.jsonl",
+        "line": 140,
+        "runId": "guard:KaustubhUp025/motion-render:d64433b"
+      },
+      {
+        "file": "runs/2026-12-22/night-20261222T142613Z-4597.jsonl",
+        "line": 141,
+        "runId": "guard:KaustubhUp025/motion-render:d64433b"
+      },
+      {
+        "file": "runs/2026-12-22/night-20261222T142613Z-4597.jsonl",
+        "line": 142,
+        "runId": "guard:KaustubhUp025/motion-render:d64433b"
+      },
+      {
+        "file": "runs/2026-12-22/night-20261222T142613Z-4597.jsonl",
+        "line": 143,
+        "runId": "guard:KaustubhUp025/motion-render:d64433b"
+      },
+      {
+        "file": "runs/2026-12-22/night-20261222T142613Z-4597.jsonl",
+        "line": 144,
+        "runId": "guard:KaustubhUp025/motion-render:d64433b"
+      },
+      {
+        "file": "runs/2026-12-22/night-20261222T142613Z-4597.jsonl",
+        "line": 349,
+        "runId": "migrator:KaustubhUp025/quote-selection:2779532"
+      },
+      {
+        "file": "runs/2026-12-22/night-20261222T142613Z-4597.jsonl",
+        "line": 355,
+        "runId": "migrator:KaustubhUp025/quote-selection:2779532"
+      },
+      {
+        "file": "runs/2026-12-22/night-20261222T142613Z-4597.jsonl",
+        "line": 463,
+        "runId": "guard:KaustubhUp025/quote-selection:1ea6944"
+      },
+      {
+        "file": "runs/2026-12-22/night-20261222T142613Z-4597.jsonl",
+        "line": 464,
+        "runId": "guard:KaustubhUp025/quote-selection:1ea6944"
+      },
+      {
+        "file": "runs/2026-12-22/night-20261222T142613Z-4597.jsonl",
+        "line": 465,
+        "runId": "guard:KaustubhUp025/quote-selection:1ea6944"
+      },
+      {
+        "file": "runs/2026-12-22/night-20261222T142613Z-4597.jsonl",
+        "line": 466,
+        "runId": "guard:KaustubhUp025/quote-selection:1ea6944"
+      },
+      {
+        "file": "runs/2026-12-22/night-20261222T142613Z-4597.jsonl",
+        "line": 467,
+        "runId": "guard:KaustubhUp025/quote-selection:1ea6944"
+      },
+      {
+        "file": "runs/2026-12-22/night-20261222T142613Z-4597.jsonl",
+        "line": 468,
+        "runId": "guard:KaustubhUp025/quote-selection:1ea6944"
+      },
+      {
+        "file": "runs/2026-12-22/night-20261222T142613Z-4597.jsonl",
+        "line": 796,
+        "runId": "night:20261222T142613Z-4597"
+      },
+      {
+        "file": "runs/2026-12-22/night-20261222T142613Z-4597.jsonl",
+        "line": 873,
+        "runId": "diagnoser:KaustubhUp025/EX-Installer:d72aa13:auto"
+      },
+      {
+        "file": "runs/2026-12-22/night-20261222T142613Z-4597.jsonl",
+        "line": 1200,
+        "runId": "guard:KaustubhUp025/quote-selection:1ea6944"
+      },
+      {
+        "file": "runs/2026-12-22/night-20261222T142613Z-4597/canary-KaustubhUp025-motion-render-b941b52.json",
+        "line": null,
+        "runId": null
+      }
+    ]
+  }
+}
