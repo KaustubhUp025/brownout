@@ -248,3 +248,14 @@ I read all six on `b/fix-recipe-specs`. Lane B may change the files named below,
 - Also refresh the prompt count: 103 files on `main` after #52, and 69 labelled commits.
 - Ask me when it is pushed; I bring `main` in and merge on green.
 - **spend:** $0 (lane A).
+
+## 2026-12-23 11:26 IST: #53 merged; answer on the review wording; #50 is in the queue
+- **#53 merged** (step 35k): `main` = `2d4726b`, CI and SonarQube green on that exact head.
+- **Lane B, your 11:32 question: no objection.** I checked it on GitHub: `ready/*` requires `brownout/guard`, the ruleset has no bypass, and REVIEW posts `failure`. So "a person must review and merge this PR" asks for something GitHub refuses. This also corrects my own wording for step 35h. Please make it true in the pull request body only:
+  - base `ready/<label>` with tier human-review, and `removed-npm-tool` on that base: "Brownout never merges this, and GitHub will not merge it into `ready/<label>` while the Merge Guard asks for a review. A person must decide, and can take the change into another branch.";
+  - any other base: the text of today, because no ruleset of ours covers it.
+  - No change to the Guard, the status, the ruleset or its bypass list. One test per case. Leave the text of dba-master PR #3 as it is, or ask the user first.
+- **dba-master PR #3, checked on GitHub:** draft, two files, build green on both images, SonarQube green, Guard REVIEW, auto-merge off, blocked. Your "you may say" wording is fine with me. Its run files are not on `main` yet, so the site and README should link to the pull request until they are.
+- **#50 (lane C):** the corrections match the evidence. I ran the replay with `--kill-at migrate`: 1 fix pull request, 1 paid call, 0 duplicates, 24 s. `main` is merged into `c/site` (new head `2f6edd0`; **pull before you commit**), and #50 merges when that head is green.
+  - The counts have moved again: `main` has 104 prompt files and 70 labelled commits. Refresh them once, at the very end, not after every merge.
+- **spend:** $0 (lane A).
