@@ -1,6 +1,6 @@
 // `brownout ready-setup`: prepares a fork so GitHub, not Brownout, decides when a fix merges.
 // It creates `ready/<label>`, allows auto-merge and keeps one ruleset on `ready/*` that needs the Guard and SonarQube.
-import { assertRepoAllowed } from "../config.js";
+import { assertRepoAllowed, resolveBaseRef } from "../config.js";
 import type { GitHubClient, RepoInfo, Ruleset, RulesetBody } from "../github/gh.js";
 import { GUARD_CONTEXT, READY_PREFIX, READY_RULESET, SONAR_CONTEXT, SONAR_INTEGRATION_ID, readyBranchName } from "../github/ready.js";
 import { Ledger } from "../store/ledger.js";
@@ -14,6 +14,8 @@ export interface ReadySetupOptions {
   to: string;
   /** Replaces the default required status checks. */
   require?: string[];
+  /** The branch `ready/<label>` is created from (`--ref`). */
+  ref?: string;
   gh: GitHubClient;
   runsDir?: string;
 }
@@ -103,12 +105,13 @@ function signature(ruleset: Partial<RulesetBody>): string {
   });
 }
 
-async function ensureBranch(gh: GitHubClient, ledger: Ledger, repo: string, info: RepoInfo, branch: string): Promise<string[]> {
+async function ensureBranch(gh: GitHubClient, ledger: Ledger, repo: string, info: RepoInfo, branch: string, ref?: string): Promise<string[]> {
   if (await gh.getRef(repo, branch)) return [];
-  const sha = await gh.resolveRef(repo, info.defaultBranch);
+  const base = await resolveBaseRef(repo, ref, async () => info.defaultBranch);
+  const sha = await gh.resolveRef(repo, base);
   await gh.createRef(repo, branch, sha);
   ledger.append("ready_setup", "branch.created", { repo, branch, sha });
-  return [`created ${branch} at ${info.defaultBranch} (${sha.slice(0, 7)})`];
+  return [`created ${branch} at ${base} (${sha.slice(0, 7)})`];
 }
 
 async function ensureAutoMerge(gh: GitHubClient, ledger: Ledger, repo: string, info: RepoInfo): Promise<string[]> {
@@ -156,7 +159,7 @@ export async function runReadySetup(options: ReadySetupOptions): Promise<ReadySe
 
   const info = await readInfo(gh, repo, ledger);
   const changes = [
-    ...(await ensureBranch(gh, ledger, repo, info, branch)),
+    ...(await ensureBranch(gh, ledger, repo, info, branch, options.ref)),
     ...(await ensureAutoMerge(gh, ledger, repo, info)),
     ...(await ensureRuleset(gh, ledger, repo, contexts))
   ];

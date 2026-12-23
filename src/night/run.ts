@@ -58,6 +58,10 @@ export interface NightOptions extends NightSettings, LockOptions {
   signal?: AbortSignal;
   /** Names what the paid stages are missing. Asked before a night with a budget starts or resumes. */
   preflight?: () => Promise<string[]>;
+  /** Throws when gh is not signed in. Asked before every start or resume, whatever the budget. */
+  checkSignedIn?: () => Promise<void>;
+  /** Receives the few lines a night tells the person who started it. */
+  say?: (line: string) => void;
 }
 
 export interface NightResult {
@@ -316,6 +320,7 @@ class Night {
     else if (outcomes.includes("work")) outcome = "work";
     this.state.failedInRow = outcome === "failed" ? this.state.failedInRow + 1 : 0;
     this.journal.append("cycle.finished", { cycle: this.state.cycle, outcome });
+    this.options.say?.(`Cycle ${this.state.cycle}: ${outcome}`);
     this.state.openCycle = undefined;
     this.save();
   }
@@ -336,6 +341,7 @@ class Night {
     this.checkInterrupted();
     const reason = safeText(err instanceof Error ? err.message : err);
     this.journal.append("stage.failed", { repo, stage, cycle: this.state.cycle, reason });
+    this.options.say?.(`Failed: ${repo} ${stage}: ${reason.replace(/\s+/g, " ").slice(0, 200)}`);
     return "failed";
   }
 
@@ -586,7 +592,7 @@ function openNight(options: NightOptions, now: number): NightState | undefined {
   return open && !options.forceNew ? saved : undefined;
 }
 
-function startJournal(options: NightOptions, clock: NightClock): { state: NightState; journal: NightJournal } {
+function startJournal(options: NightOptions, clock: NightClock): { state: NightState; journal: NightJournal; resumed: boolean } {
   const saved = openNight(options, clock.now());
   const state = saved ?? newState(options, clock.now());
   const file = nightLedgerPath(options.runsDir, state.startedAt, state.id);
@@ -601,7 +607,7 @@ function startJournal(options: NightOptions, clock: NightClock): { state: NightS
     const targets = options.targets.map((t) => t.repo);
     journal.append("night.started", { id: state.id, deadline, from, to, maxUsd, intervalMinutes, targets });
   }
-  return { state, journal };
+  return { state, journal, resumed: Boolean(saved) };
 }
 
 /** Resolves when the signal aborts. */
@@ -616,6 +622,8 @@ function aborted(signal: AbortSignal | undefined): Promise<"interrupted"> {
 async function checkPrerequisites(options: NightOptions, now: number): Promise<void> {
   // A resumed night keeps the budget it was started with.
   const maxUsd = openNight(options, now)?.maxUsd ?? options.maxUsd;
+  // Every stage reads GitHub, so this is asked with a budget of 0 too.
+  await options.checkSignedIn?.();
   if (!options.preflight || maxUsd <= 0) return;
   const missing = await options.preflight();
   if (missing.length > 0) {
@@ -628,7 +636,11 @@ export async function runNight(options: NightOptions): Promise<NightResult> {
   await checkPrerequisites(options, clock.now());
   const release = acquireLock(path.join(options.store.getDir(), "night.lock"), options);
   try {
-    const { state, journal } = startJournal(options, clock);
+    const { state, journal, resumed } = startJournal(options, clock);
+    options.say?.(
+      `Night ${state.id} ${resumed ? "resumed" : "started"}: ends ${state.deadline}, ${options.targets.length} targets, ` +
+        `budget $${state.maxUsd.toFixed(2)}, ledger ${displayPath(journal.file)}`
+    );
     const night = new Night(options, state, journal, clock);
     const work = night.run().then(
       () => "finished" as const,

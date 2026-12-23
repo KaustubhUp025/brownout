@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { loadConfig } from "../config.js";
 import type { GitHubClient } from "../github/gh.js";
+import { requireSignedIn } from "../github/signIn.js";
 import { createReport } from "../report/report.js";
 import { removeContainersBeforeExit } from "../sandbox/containers.js";
 import type { CheckpointStore } from "../store/checkpointStore.js";
@@ -72,6 +73,8 @@ export async function runNightCommand(
       runsDir,
       stages: workflowStages({ gh, store }),
       preflight: deps.preflight ?? (() => missingPrerequisites()),
+      checkSignedIn: () => requireSignedIn(gh),
+      say: (line) => console.log(hideLocalPaths(line)),
       forceNew: "new" in options,
       signal: controller.signal
     });

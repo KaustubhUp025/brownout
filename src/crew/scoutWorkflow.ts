@@ -11,6 +11,7 @@ import {
   tool,
   toolStep
 } from "@future-agi/omega-core";
+import { resolveBaseRef } from "../config.js";
 import { GitHubClient, WorkflowFile } from "../github/gh.js";
 import { parseWorkflows } from "../scout/parseWorkflows.js";
 import { ImageShiftManifest, ScoredJob, scoreJobRisk, sortScoredJobs } from "../scout/scoreRisk.js";
@@ -140,9 +141,17 @@ function extractScoredJobs(output: unknown): ScoredJob[] {
   return [];
 }
 
+/** Throws the reason of a workflow that did not succeed, so that a failure is never an empty result. */
+function assertScoutSucceeded(result: { status: string; statusReason?: string; steps?: ReadonlyArray<{ status: string; nodeId: string; error?: string }> }): void {
+  if (result.status === "succeeded") return;
+  const failed = result.steps?.find((s) => s.status === "failed");
+  const reason = failed ? `step ${failed.nodeId}: ${failed.error ?? "unknown error"}` : (result.statusReason ?? "unknown failure");
+  throw new Error(`workflow ${result.status}: ${reason}`);
+}
+
 export async function runScoutWorkflow({
   repo,
-  ref = "main",
+  ref: givenRef,
   manifestPath = "data/image-shifts/ubuntu-24.04_to_ubuntu-26.04.json",
   gh,
   store,
@@ -150,6 +159,7 @@ export async function runScoutWorkflow({
   runsDir = "runs",
   onToolStart
 }: RunScoutWorkflowOptions) {
+  const ref = await resolveBaseRef(repo, givenRef, () => gh.getDefaultBranch(repo));
   const actualRunId = runId ?? `scout-${Date.now()}`;
   const ledger = new Ledger({ runId: actualRunId, runsDir });
   ledger.append("workflow", "started", { repo, ref, manifestPath });
@@ -163,6 +173,7 @@ export async function runScoutWorkflow({
   });
 
   ledger.append("workflow", "completed", { status: result.status });
+  assertScoutSucceeded(result);
   const scoredJobs = extractScoredJobs(result.output);
 
   return {
@@ -227,6 +238,7 @@ export async function resumeScoutWorkflow({
   );
 
   ledger.append("workflow", "completed", { status: result.status });
+  assertScoutSucceeded(result);
   const scoredJobs = extractScoredJobs(result.output);
 
   return {
