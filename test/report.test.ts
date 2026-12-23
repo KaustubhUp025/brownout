@@ -2,6 +2,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import type { Provenance } from "../src/guard/provenance.js";
+import { attentionLine } from "../src/report/document.js";
 import type { TargetResult } from "../src/report/facts.js";
 import { forAPerson } from "../src/report/forAPerson.js";
 import { safeUrl } from "../src/report/render.js";
@@ -119,6 +121,117 @@ describe("report", () => {
     const { markdown } = await reportOf({ canary: canaryOf("pass") });
 
     expect(firstLine(markdown)).toBe("Nothing needs your attention.");
+  });
+
+  describe("the note of a Guard pass", () => {
+    const merged = (extra: object = {}): Provenance => ({
+      outcome: "merged",
+      base: "ready/ubuntu-26.04",
+      headAtMerge: "b".repeat(40),
+      headMatches: true,
+      checksAtMerge: [],
+      statusesAtMerge: [],
+      sonarPinned: true,
+      guardGreen: true,
+      forkMainUnchanged: true,
+      mergeIntoReady: true,
+      ...extra
+    });
+
+    async function lineFor(guard: object, fix?: Provenance) {
+      const { facts, markdown } = await reportOf({ guard: { verdict: "pass", checks: [], ...guard } });
+      facts.results[0].fix = fix;
+      return { line: attentionLine(facts), slack: slackSummary(facts), markdown };
+    }
+
+    it("has no note for a merged fix", async () => {
+      const { line, slack } = await lineFor({ armed: true }, merged());
+      expect(line).toBe("Nothing needs your attention.");
+      expect(slack).toContain("Nothing needs your attention.");
+    });
+
+    it("still notes a merge whose head does not match or whose fork main moved", async () => {
+      for (const extra of [{ headMatches: false }, { forkMainUnchanged: false }]) {
+        const { line } = await lineFor({ armed: true }, merged(extra));
+        expect(line).toBe("Needs your attention: the merge of the fix for o/r needs a look.");
+      }
+    });
+
+    it("says an armed and open fix is not merged by GitHub yet", async () => {
+      const { line, slack } = await lineFor({ armed: true }, { outcome: "waiting", autoMerge: true });
+      const note = "the fix pull request for o/r is armed and GitHub has not merged it yet";
+      expect(line).toBe(`Needs your attention: ${note}.`);
+      expect(slack).toContain(note);
+    });
+
+    it("says when the merge state of an armed fix was not read", async () => {
+      const note = "Needs your attention: the fix pull request for o/r is armed; its merge state was not read from GitHub.";
+      expect((await lineFor({ armed: true }, { outcome: "unknown", reason: "offline" })).line).toBe(note);
+      expect((await lineFor({ armed: true })).line).toBe(note);
+    });
+
+    it("keeps the text of today for a fix that is not armed", async () => {
+      const note = "Needs your attention: the fix pull request for o/r is waiting for your review.";
+      expect((await lineFor({ armed: false, notArmedReason: "x" }, { outcome: "waiting", autoMerge: false })).line).toBe(note);
+      expect((await lineFor({})).line).toBe(note);
+    });
+  });
+
+  describe("jobs that were not judged", () => {
+    const run = (url: string, failedStep?: string) => ({ workflowName: "CI", name: "axe", conclusion: "failure", url, failedStep });
+    const bothFail = (control?: string, canary?: string) => ({
+      workflowName: "CI",
+      name: "axe",
+      verdict: "both-fail",
+      control: run("https://github.com/o/r/actions/runs/1", control),
+      canary: run("https://github.com/o/r/actions/runs/2", canary)
+    });
+    const regressedJob = { workflowName: "CI", name: "build", verdict: "environment-regression" };
+    const canaryRun = (jobs: object[]) => reportOf({ canary: { from: "ubuntu-24.04", to: "ubuntu-26.04", jobs } });
+    const differ = "The failed steps differ, so a problem of the new image may be hidden here.";
+
+    it("names both failed steps and warns when they differ", async () => {
+      const { markdown } = await canaryRun([bothFail("Run tsc", "Run lint")]);
+      expect(markdown).toContain("Regressed jobs: none among the judged jobs.");
+      expect(markdown).not.toContain("Regressed jobs: none.");
+      expect(markdown).toContain("Not judged: CI / axe: both-fail:");
+      expect(markdown).toContain("runs/1");
+      expect(markdown).toContain("runs/2");
+      expect(markdown).toContain("Failed steps: ubuntu-24.04: Run tsc; ubuntu-26.04: Run lint");
+      expect(markdown).toContain(differ);
+    });
+
+    it("does not warn when the failed step is the same", async () => {
+      const { markdown } = await canaryRun([bothFail("Run tsc", "Run tsc")]);
+      expect(markdown).toContain("Failed steps: ubuntu-24.04: Run tsc; ubuntu-26.04: Run tsc");
+      expect(markdown).not.toContain(differ);
+    });
+
+    it("says not recorded for a missing step and does not warn", async () => {
+      const { markdown } = await canaryRun([bothFail(undefined, "Run lint"), bothFail()]);
+      expect(markdown).toContain("Failed steps: ubuntu-24.04: not recorded; ubuntu-26.04: Run lint");
+      expect(markdown).toContain("Failed steps: ubuntu-24.04: not recorded; ubuntu-26.04: not recorded");
+      expect(markdown).not.toContain(differ);
+    });
+
+    it("lists an incomplete job after a regressed one without failed steps", async () => {
+      const { markdown } = await canaryRun([
+        { workflowName: "CI", name: "axe", verdict: "incomplete", control: run("https://github.com/o/r/actions/runs/1"), canary: null },
+        regressedJob
+      ]);
+      expect(markdown).toContain("Regressed job: CI / build:");
+      expect(markdown).not.toContain("Regressed jobs: none");
+      expect(markdown).toContain("Not judged: CI / axe: incomplete:");
+      expect(markdown).not.toContain("Failed steps:");
+      expect(markdown.indexOf("Regressed job: CI / build")).toBeLessThan(markdown.indexOf("Not judged: CI / axe"));
+    });
+
+    it("leaves a target with only passing jobs as it was", async () => {
+      const { markdown } = await canaryRun([{ workflowName: "CI", name: "axe", verdict: "pass" }]);
+      expect(markdown).toContain("Regressed jobs: none. ");
+      expect(markdown).not.toContain("Not judged");
+      expect(markdown).not.toContain("among the judged jobs");
+    });
   });
 
   it("reads the result files of a night although its ledger hides their folder", async () => {

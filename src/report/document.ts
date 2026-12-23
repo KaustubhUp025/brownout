@@ -41,6 +41,17 @@ export function verdictOf(result: TargetResult): string | undefined {
   return result.stages.guard?.data?.verdict;
 }
 
+/** The note for a Guard pass, by what the report knows of the merge, as `armState` does. */
+function passNote(result: TargetResult): string | undefined {
+  const { repo, fix } = result;
+  if (fix?.outcome === "merged") {
+    return fix.headMatches && fix.forkMainUnchanged ? undefined : `the merge of the fix for ${repo} needs a look`;
+  }
+  if (result.stages.guard?.data?.armed !== true) return VERDICT_NOTES.pass(repo);
+  if (!fix || fix.outcome === "unknown") return `the fix pull request for ${repo} is armed; its merge state was not read from GitHub`;
+  return `the fix pull request for ${repo} is armed and GitHub has not merged it yet`;
+}
+
 /** For a result without a Merge Guard verdict: what keeps it from counting as "no regression". */
 function unguardedNote({ repo, stages }: TargetResult): string | undefined {
   const canary = stages.canary?.data;
@@ -57,8 +68,9 @@ export function attentionLine(facts: ReportFacts): string {
   const notes: string[] = [];
   if (facts.problems.length > 0) notes.push("the ledger of this night is incomplete");
   for (const result of facts.results) {
-    const verdictNote = VERDICT_NOTES[verdictOf(result) ?? ""];
-    const note = verdictNote ? verdictNote(result.repo) : unguardedNote(result);
+    const verdict = verdictOf(result);
+    const verdictNote = VERDICT_NOTES[verdict ?? ""];
+    const note = verdict === "pass" ? passNote(result) : verdictNote ? verdictNote(result.repo) : unguardedNote(result);
     if (note) notes.push(note);
   }
   notes.push(...facts.recheckRegressions);
@@ -97,15 +109,31 @@ function regressions({ stages }: TargetResult): Block[] {
   const canary = stages.canary;
   if (!canary?.data) return [item("Regressed jobs: not recorded")];
   const regressed = (canary.data.jobs ?? []).filter((j: any) => j.verdict === "environment-regression");
-  const rows = regressed.map((j: any) =>
-    item(
-      `Regressed job: ${j.workflowName} / ${j.name}: `,
-      link(`${value(canary.data?.from)} run`, j.control?.url),
-      ", ",
-      link(`${value(canary.data?.to)} run`, j.canary?.url)
-    )
-  );
-  return [...reuseNote(canary), ...(rows.length > 0 ? rows : [item(`Regressed jobs: none. ${canary.detail}`)])];
+  const runLinks = (j: any): Part[] => [
+    link(`${value(canary.data?.from)} run`, j.control?.url),
+    ", ",
+    link(`${value(canary.data?.to)} run`, j.canary?.url)
+  ];
+  const rows = regressed.map((j: any) => item(`Regressed job: ${j.workflowName} / ${j.name}: `, ...runLinks(j)));
+  const unjudged = (canary.data.jobs ?? []).filter((j: any) => j.verdict !== "pass" && j.verdict !== "environment-regression");
+  const none = unjudged.length > 0 ? "none among the judged jobs." : "none.";
+  return [
+    ...reuseNote(canary),
+    ...(rows.length > 0 ? rows : [item(`Regressed jobs: ${none} ${canary.detail}`)]),
+    ...unjudged.flatMap((j: any) => [
+      item(`Not judged: ${j.workflowName} / ${j.name}: ${j.verdict}: `, ...runLinks(j)),
+      ...failedSteps(j, canary.data?.from, canary.data?.to)
+    ])
+  ];
+}
+
+/** For a job that failed on both images: the step of each, and a warning when they differ. */
+function failedSteps(job: any, from: unknown, to: unknown): Block[] {
+  if (job.verdict !== "both-fail") return [];
+  const [before, after] = [job.control?.failedStep, job.canary?.failedStep];
+  const rows = [item(`Failed steps: ${value(from)}: ${value(before)}; ${value(to)}: ${value(after)}`)];
+  const differ = before && after && before !== after;
+  return differ ? [...rows, item("The failed steps differ, so a problem of the new image may be hidden here.")] : rows;
 }
 
 function causes({ stages }: TargetResult): Block[] {
