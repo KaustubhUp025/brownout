@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { CanaryResult } from "../canary/canary.js";
 import { rewriteRunsOn } from "../canary/rewriteRunsOn.js";
-import { assertRepoAllowed } from "../config.js";
+import { assertRepoAllowed, resolveBaseRef } from "../config.js";
 import type { GitHubClient } from "../github/gh.js";
 import { fixPrBase } from "../github/ready.js";
 import { Ledger } from "../store/ledger.js";
@@ -19,6 +19,8 @@ export interface PinOptions {
   canaryPath: string;
   /** Runner label to pin to. Defaults to the canary's `from`. */
   image?: string;
+  /** The branch the pull request goes to when there is no `ready/<label>` branch (`--ref`). */
+  ref?: string;
   gh: GitHubClient;
   runsDir?: string;
 }
@@ -131,7 +133,7 @@ export async function runPin(options: PinOptions): Promise<PinOutcome> {
         `It only pins runs-on to ${label}. Do not merge it.`
     }
   ];
-  const prBase = await fixPrBase(gh, repo, input.to, await gh.getDefaultBranch(repo));
+  const prBase = await fixPrBase(gh, repo, input.to, () => resolveBaseRef(repo, options.ref, () => gh.getDefaultBranch(repo)));
   const prs = await openLanePrs({ gh, ledger, repo, baseRef: prBase, specs: prSpecs });
 
   const result = describeResult(input, branch, prs[LANE], changedFiles);

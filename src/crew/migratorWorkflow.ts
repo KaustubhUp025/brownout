@@ -13,7 +13,7 @@ import {
   tool,
   toolStep
 } from "@future-agi/omega-core";
-import { assertRepoAllowed } from "../config.js";
+import { assertRepoAllowed, resolveBaseRef } from "../config.js";
 import { fixPrBase } from "../github/ready.js";
 import { Diagnosis } from "./diagnoserWorkflow.js";
 import { GitHubClient, GhCliClient } from "../github/gh.js";
@@ -359,7 +359,7 @@ export function createMigratorTools({
   sandboxRunner,
   lockfileRegenerator,
   allowTestRegistry = false,
-  baseRef = "main"
+  baseRef
 }: CreateMigratorToolsOptions) {
   const loadDiagnosis = tool({
     name: "migrator_load_diagnosis",
@@ -786,7 +786,7 @@ export function createMigratorTools({
       const title = `[brownout] fix ${component} for ${to} @ ${sha7}`;
       const costUsd = ((tirionResult.costMicros ?? 0) / 1e6).toFixed(4);
       const summaryText = tirionResult.outcome?.summary ?? "Upgraded dependency for forward compatibility.";
-      const prBase = await fixPrBase(gh, repo, to, baseRef);
+      const prBase = await fixPrBase(gh, repo, to, () => resolveBaseRef(repo, baseRef, () => gh.getDefaultBranch(repo)));
       const body = renderPrBody({
         component,
         diagnosis,
