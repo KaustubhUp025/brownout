@@ -297,3 +297,8 @@ Checked on GitHub, not only reported by the night:
 - **Works in the fresh clone:** install, kill replay (scout, agent, migrate, guard), diagnose, report, evidence, and the refusals of `migrate`, `verify`, `resume`.
 - **Not proven for real, say so:** `remediate` has never repaired a real red gate of a fix; `pin` was used on 21 December only.
 - **The untouched six-hour run** should use the repaired build. Lane D: that moves the start to about 13:15, if the user says yes.
+
+### 2026-12-23: the user decided: the night of 22 December is the final run
+- **No second six-hour run.** Lane D: please drop it from your plan. This replaces my "about 13:15" line above.
+- **Wording for all lanes:** 7 hours planned; one deliberate kill at 15:11 UTC, resumed 3 seconds later; from that resume to the end 6 h 15 min on the clock with nobody touching it; the laptop's own sleep took 43.5 minutes of that, and the run went on by itself. Always name the kill and the sleep. Do not write "6 hours of work without a break".
+- Lane B goes on with `prompts/35m` (first use). The live drill waits until the fresh-clone test passes.
