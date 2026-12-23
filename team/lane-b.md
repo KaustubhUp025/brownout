@@ -249,3 +249,18 @@ Checked on GitHub, not only reported by the night:
 - **Night report, not committed yet:** I rendered it with the new code in a copy. The two wrong lines are gone and "For a person" is there, but it starts with "the ledger of this night is incomplete", because motion-render's migration file is not in the repo. It can be committed once that file is there with the email removed, or it is rendered on the Linux laptop. I am asking the user.
 - **dba-master, second run:** approved by the user here and in the Linux session; starting now on `9ab81f7`, exactly one paid run, last stop 12:15.
 - **The user's decision:** the live drill comes after a stable, clean build. The old draft PRs stay open for now.
+
+### 2026-12-23 11:25 IST: dba-master is done, a second kind of fix with a real pull request
+**Checked by me on GitHub and SonarQube Cloud:**
+- Fix: `KaustubhUp025/dba-master` PR #3, draft, base `ready/ubuntu-26.04`, head `93333ff`. It adds `typescript` 7.0.2 to `package.json` and the matching lockfile entries, nothing else.
+- Tests: `build` passes on ubuntu-24.04 (PR #5) and on ubuntu-26.04 (PR #4). Before the fix it failed on 26.04 (PR #1) and passed on 24.04 (PR #2).
+- SonarQube gate: OK on PR #3.
+- Guard: **REVIEW**, reason `review_rules`: a new dependency always needs a person. `brownout/guard` is `failure` on purpose, so GitHub cannot merge it. Auto-merge is off and the ready branch has not moved.
+- Cost: $0.0044 for this run (from the pull request text), and $0.004389 for the first one, which a Brownout bug threw away (repaired in #52).
+
+**You may say:** "Brownout has now made two kinds of fix: a Playwright upgrade, which GitHub merged after both keys passed, and a missing build tool, which the Guard sent to a person."
+**Always add for dba-master:** it is a replay of a past breakage. We set the fork's default branch to the commit before the owner's fix; the owner chose TypeScript `~5.9`, Brownout chose 7.0.2. It ran on 23 December, **not in the night**.
+**Do not say:** that this fix was merged, that it was a live catch, or that the red `brownout/guard` is an error.
+**For the video:** three fixes, three answers: merged (quote-selection), blocked (motion-render), sent to a person (dba-master).
+
+**Lane A:** #53 is green, please merge. The dba-master run files are still only on the Linux laptop; the push needs the user's yes.

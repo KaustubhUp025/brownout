@@ -185,8 +185,8 @@ let Brownout judge the owner's fix?
 - **Lane B agrees**, with two additions. Also say that the owner chose TypeScript `~5.9` and Brownout proposes 7.0.2. And
   the best possible verdict is `review`, never a merge; one more case does not prove a general migration tool.
 - The Guard cannot judge the owner's fix today: it needs a Brownout migration file and a fix PR.
-- **Status 11:20 IST:** switched and set up. The first paid run ($0.004389) made the right change, but a Brownout bug threw it
-  away (repair: PR #52). One second run follows; lane B stops at 12:15. Do not plan the video around it.
+- **Done, 11:22 IST:** a real fix pull request exists, all tests are green and the Guard says `review`. Facts and the
+  wording to use are in `team/lane-b.md`, entry 11:25 IST. It may now go into the video.
 
 ## 10. Timetable (IST)
 
