@@ -185,14 +185,13 @@ describe("morningLines", () => {
     ]);
   });
 
-  it("starts the document and the Slack summary with the sentences, then the lead", () => {
+  it("starts the Slack summary with the sentences and the evidence with the lead", () => {
     const night = facts({ results: [withFix("review")] });
     const sentences = morningLines(night, attentionLine(night));
     const document = buildDocument(night);
 
-    expect(document[0]).toEqual({ type: "heading", parts: ["Good morning"] });
-    expect(document.slice(1, 1 + sentences.length)).toEqual(sentences.map((s) => ({ type: "text", parts: [s] })));
-    expect(document[1 + sentences.length]).toEqual({ type: "lead", parts: [attentionLine(night)] });
+    expect(document[0]).toEqual({ type: "lead", parts: [attentionLine(night)] });
+    expect(JSON.stringify(document)).not.toContain("Good morning");
     expect(slackSummary(night).replace(/\u200b/g, "").split("\n").slice(0, sentences.length)).toEqual(sentences);
   });
 });
@@ -227,7 +226,7 @@ describe("morning file", () => {
     };
   }
 
-  it("writes the same sentences as the report, one per line, next to it", async () => {
+  it("writes the sentences to the text file, one per line, next to the report, which has its own first page", async () => {
     const { made, markdown, html, spoken } = await report({ "o/kiwi-js": { verdict: "review", checks: [] } });
 
     expect(path.basename(made.morningFile)).toBe(`morning-${NIGHT}.txt`);
@@ -236,20 +235,20 @@ describe("morning file", () => {
     const sentences = spoken.slice(0, -1).split("\n");
     expect(sentences).toEqual(morningLines(made.facts, attentionLine(made.facts)));
     expect(sentences).toContain("The fix for kiwi-js waits for your decision.");
-    expect(markdown.startsWith("## Good morning\n")).toBe(true);
-    expect(html).toContain("<h2>Good morning</h2>");
+    expect(markdown.startsWith("## Good morning\nGood morning. No fix is merged. 1 repository needs you.\n")).toBe(true);
+    expect(html).toContain('<p class="sum">Good morning. No fix is merged. 1 repository needs you.</p>');
     for (const sentence of sentences) {
-      expect(markdown.replace(/\u200b/g, "")).toContain(sentence);
-      expect(html).toContain(sentence);
+      expect(markdown.replace(/\u200b/g, "")).not.toContain(sentence);
+      expect(html).not.toContain(sentence);
     }
   });
 
   it("escapes a repo name with Markdown and HTML characters in the report and keeps the text file plain", async () => {
     const { markdown, html, spoken } = await report({ "o/a*b <i>x @all": { verdict: "review", checks: [] } });
 
-    expect(markdown).toContain("The fix for a\\*b &lt;i&gt;x @\u200ball waits");
+    expect(markdown).toContain("- a\\*b &lt;i&gt;x @\u200ball: Your decision.");
     expect(markdown).not.toContain("<i>");
-    expect(html).toContain("The fix for a*b &lt;i&gt;x @all waits");
+    expect(html).toContain("<strong>a*b &lt;i&gt;x @all</strong>");
     expect(html).not.toContain("<i>");
     expect(spoken).toContain("The fix for a*b <i>x @all waits for your decision.\n");
   });

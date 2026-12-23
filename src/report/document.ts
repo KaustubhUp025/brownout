@@ -4,7 +4,7 @@ import { MergedProvenance, Provenance, mergeHolds, pinnedSonarCheck } from "../g
 import { UNKNOWN_COST_USD } from "../night/cost.js";
 import type { RecheckSummary, ReportFacts, StageEntry, TargetResult } from "./facts.js";
 import { forAPerson } from "./forAPerson.js";
-import { morningLines } from "./morning.js";
+import type { FirstPage, PageRow } from "./firstPage.js";
 
 export interface Link {
   url: unknown;
@@ -279,14 +279,33 @@ function costSection({ cost, maxUsd }: ReportFacts): Block[] {
   ];
 }
 
+const rowItem = ({ repo, status, what, next }: PageRow): Block =>
+  item(`${repo}: ${status}. `, ...what, ...(next ? [" ", ...next] : []));
+
+function rowSection(title: string, rows: PageRow[]): Block[] {
+  return rows.length > 0 ? [heading(title), ...rows.map(rowItem)] : [];
+}
+
+/** The first page as Markdown blocks, ending with the heading above the evidence. */
+export function pageBlocks(page: FirstPage): Block[] {
+  return [
+    heading("Good morning"),
+    text(page.sentence),
+    ...page.warnings.map((w) => block("warning")(w)),
+    ...rowSection("Needs you", page.needsYou),
+    ...rowSection("The other repositories", page.others),
+    heading("About the run"),
+    text(page.run),
+    heading("Full evidence")
+  ];
+}
+
 export function buildDocument(facts: ReportFacts): Block[] {
   const nothingWrong =
     facts.problems.length > 0 ? "No problem entry was found, but the ledger is incomplete." : "Nothing was recorded.";
   const results = facts.results.flatMap(targetResult);
   const attention = attentionLine(facts);
   return [
-    heading("Good morning"),
-    ...morningLines(facts, attention).map((sentence) => text(sentence)),
     block("lead")(attention),
     ...facts.problems.map((p) => block("warning")(`Incomplete record: ${p}`)),
     ...runFacts(facts),

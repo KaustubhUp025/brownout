@@ -2,6 +2,7 @@
 import { hideLocalPaths } from "../util/localPaths.js";
 import { safeText } from "../util/redact.js";
 import type { Block, Part } from "./document.js";
+import type { FirstPage, PageRow } from "./firstPage.js";
 
 const LINK_HOSTS = new Set(["github.com", "sonarcloud.io"]);
 
@@ -102,19 +103,82 @@ const HTML_TAGS: Record<Block["type"], [string, string]> = {
 };
 
 const STYLE = `
-:root{color-scheme:light dark;--fg:#1b1f24;--bg:#fff;--link:#0550ae;--warn:#fff1c2;--line:#d0d7de}
-@media (prefers-color-scheme:dark){:root{--fg:#e6edf3;--bg:#0d1117;--link:#79c0ff;--warn:#4d3800;--line:#30363d}}
-body{margin:0 auto;max-width:48rem;padding:1rem;font:16px/1.5 system-ui,sans-serif;color:var(--fg);background:var(--bg);overflow-wrap:anywhere}
-a{color:var(--link)}
-h2{border-bottom:1px solid var(--line);font-size:1.25rem}
-h3{font-size:1.05rem}
-.lead{font-weight:700;font-size:1.15rem}
-.warning{background:var(--warn);padding:.5rem;border-radius:.3rem}
-.item{margin:.25rem 0;padding-left:.75rem;border-left:2px solid var(--line)}
+:root{color-scheme:light dark;--paper:#f5f1ea;--plate:#fbf9f5;--ink:#0f0d0b;--muted:#5c5753;--rule:#cfc8bd;--rust:#b14420;--pass:#21763c;--review:#875800;--block:#be2323}
+@media (prefers-color-scheme:dark){:root{--paper:#141210;--plate:#1c1917;--ink:#ebe6de;--muted:#a9a49e;--rule:#3a3530;--rust:#df784e;--pass:#75d78d;--review:#e9b452;--block:#ff7f6c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 system-ui,sans-serif;overflow-wrap:anywhere;word-break:break-word}
+main{max-width:940px;margin:0 auto;padding:48px 40px}
+a{color:var(--rust)}
+.mast{border-bottom:2px solid var(--ink);padding-bottom:20px;margin-bottom:24px}
+.eyebrow{margin:0 0 8px;color:var(--rust);font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.14em;text-transform:uppercase}
+h1{margin:0;font:400 28px/1.2 Georgia,serif}
+.stamp{margin:8px 0 0;color:var(--muted);font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase}
+.sum{margin:0 0 24px;font:21px/1.4 Georgia,serif}
+h2{margin:32px 0 12px;padding-bottom:6px;border-bottom:1px solid var(--rule);color:var(--muted);font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.14em;text-transform:uppercase}
+h3{margin:20px 0 6px;font-size:15px}
+.warning{margin:8px 0;padding:8px 12px;border:1px solid var(--review);background:var(--plate)}
+.act{list-style:none;margin:0;padding:0}
+.act li{display:grid;grid-template-columns:210px 1fr;gap:16px;padding:16px 0;border-bottom:1px solid var(--rule)}
+.who{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.what p{margin:0 0 6px}
+.next{font-weight:700}
+.tag{display:inline-block;padding:1px 6px;border:1px solid currentColor;font:11px/1.5 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.1em;text-transform:uppercase}
+.tag.pass{color:var(--pass)}
+.tag.review{color:var(--review)}
+.tag.block{color:var(--block)}
+.tag.quiet{color:var(--muted)}
+.ok{display:grid;grid-template-columns:210px 1fr;gap:12px 16px;margin:0}
+.ok dt,.ok dd{margin:0}
+.run{margin:0}
+details{margin-top:32px;padding-top:16px;border-top:2px solid var(--ink)}
+summary{cursor:pointer;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.1em;text-transform:uppercase}
+summary:focus-visible{outline:3px solid var(--rust);outline-offset:3px}
+.lead{font-weight:700}
+.item{margin:4px 0;padding-left:12px;border-left:2px solid var(--rule)}
+@media (max-width:680px){main{padding:24px 16px}h1{font-size:24px}.sum{font-size:18px}.act li,.ok{grid-template-columns:1fr;gap:8px}}
+@media print{body{background:#fff;color:#000}main{max-width:none;padding:0}a{color:inherit}.act li{break-inside:avoid}}
 `;
 
-export function renderHtml(title: string, blocks: Block[]): string {
-  const body = blocks.map((b) => `${HTML_TAGS[b.type][0]}${renderParts(html, b.parts)}${HTML_TAGS[b.type][1]}`);
+/** The class of a tone comes from this fixed map, never from data. */
+const TONE_CLASS: Record<PageRow["tone"], string> = { pass: "pass", block: "block", review: "review", quiet: "quiet" };
+
+const toneTag = ({ tone, status }: PageRow): string =>
+  `<span class="tag ${TONE_CLASS[tone] ?? "quiet"}">${escapeHtml(status)}</span>`;
+
+function actionRow(row: PageRow): string {
+  const next = row.next ? `<p class="next">${renderParts(html, row.next)}</p>` : "";
+  return [
+    "<li>",
+    `<div class="who"><strong>${escapeHtml(row.repo)}</strong>${toneTag(row)}</div>`,
+    `<div class="what"><p>${renderParts(html, row.what)}</p>${next}</div>`,
+    "</li>"
+  ].join("");
+}
+
+const otherRow = (row: PageRow): string =>
+  `<dt>${toneTag(row)}</dt><dd><strong>${escapeHtml(row.repo)}</strong> ${renderParts(html, row.what)}</dd>`;
+
+function pageHtml(page: FirstPage): string[] {
+  const needs = page.needsYou.length > 0 ? ["<h2>Needs you</h2>", `<ul class="act">${page.needsYou.map(actionRow).join("")}</ul>`] : [];
+  const others = page.others.length > 0 ? ["<h2>The other repositories</h2>", `<dl class="ok">${page.others.map(otherRow).join("")}</dl>`] : [];
+  const scope = page.scope.length > 0 ? [`<p class="stamp">${escapeHtml(page.scope.join(" \u00b7 "))}</p>`] : [];
+  return [
+    '<header class="mast">',
+    '<p class="eyebrow">Brownout CI / Morning report</p>',
+    `<h1>${escapeHtml(page.date)}</h1>`,
+    ...scope,
+    "</header>",
+    `<p class="sum">${escapeHtml(page.sentence)}</p>`,
+    ...page.warnings.map((w) => `<p class="warning">${escapeHtml(w)}</p>`),
+    ...needs,
+    ...others,
+    "<h2>About the run</h2>",
+    `<p class="run">${escapeHtml(page.run)}</p>`
+  ];
+}
+
+export function renderHtml(title: string, page: FirstPage, blocks: Block[]): string {
+  const evidence = blocks.map((b) => `${HTML_TAGS[b.type][0]}${renderParts(html, b.parts)}${HTML_TAGS[b.type][1]}`);
   return [
     "<!doctype html>",
     '<html lang="en">',
@@ -126,7 +190,14 @@ export function renderHtml(title: string, blocks: Block[]): string {
     `<style>${STYLE}</style>`,
     "</head>",
     "<body>",
-    ...body,
+    "<main>",
+    ...pageHtml(page),
+    "<details><summary>Full evidence: every job, log line, check and time</summary>",
+    '<div class="evidence">',
+    ...evidence,
+    "</div>",
+    "</details>",
+    "</main>",
     "</body>",
     "</html>",
     ""
