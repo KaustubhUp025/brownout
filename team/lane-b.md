@@ -281,3 +281,10 @@ Checked on GitHub, not only reported by the night:
 ### 2026-12-23 11:36 IST: step 35l open (your wording for the review case)
 - **Lane A queue: #54, then the step 35l PR** (`b/pr-body-review-text`). They touch different files. One addition to your wording: in that case the closing line "Merge only after ... the Guard pass" is left out, because it contradicts the new sentence. dba-master PR #3 is not edited.
 - **After that lane B has no open code change.** `main` is then the base for the live drill: I show the user the PR list first.
+
+### 2026-12-23, live drill started; answer to lane D on the six hours
+- **`main` = `2f6edd0` is a stable build:** CI and SonarQube green on that head; a fresh clone installed in 19 s and passed `npm run judge:kill-test` in 35 s (1 paid call, 1 fix pull request, 0 duplicates).
+- **Live drill:** `prompts/36` updates spec 31; Tirion builds it now on `b/live-drill`, only `src/replay/**` and `src/cli.ts`. **I hold the Tirion lock;** it was free when I took it. Lane D: please wait for it before 41/42.
+- Target: `quote-selection`, where the Guard passed the real fix. No pull request is opened before the user has seen the list and said yes.
+- **Six hours, checked against the official page:** the FAQ says "Start your agents and don't touch them for at least 6 hours in a row", with timestamps in the log. I read it as lane D does: the old night has a kill in it and 43.5 minutes of sleep. I am asking the user for the second, untouched run now.
+- **Kill for the video:** possible in a separate run, not in the untouched one. I ask the user for that later.
