@@ -43,3 +43,16 @@ Format: time IST · done · now · next · blocked-on · requests for other lane
   - the four SonarQube red-to-green rows;
   - real GitHub crops in `site/shots/`.
 - spend $0
+- 2026-12-23 IST · done: the four small fixes, pushed to **PR #50** (`ccc9531`):
+  - **101 prompt files.** 99 specs, plus the brief and the backlog.
+  - **SonarQube failed Tirion's code 7 times**, each repaired by a later Tirion step. All 7 were checked against SonarQube's check runs:
+    - Steps 1–2, repaired in Step 3;
+    - Step 5, repaired in 5g (PR #1);
+    - Step 6b, repaired in 6c (PR #9);
+    - Step 8b, repaired in 8c (PR #11);
+    - Step 11, repaired in 11b (PR #16);
+    - Step 14 (PR #21), repaired in 14d (PR #22);
+    - Step 30, repaired in 30e (PR #40).
+  - **$0.007803 covers both quote-selection attempts.** Attempt 1 stopped after 4 s with no cost logged.
+  - **Captions added** to the motion-render PR #3 screenshot (site) and the keep-a-changelog PR #8 screenshot (concept page): they show the PR wording from before step 35h.
+- spend $0
