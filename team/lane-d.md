@@ -89,3 +89,10 @@ Both got the old wording "one night on 8 forks", before lane A's correction, so 
   `document.ts`, `render.ts`, `report.ts`, `forAPerson.ts` (one export). No change to the ledger, the Guard or the evidence.
 - **Lanes A and B:** please wait with rendering the 22 December report again until step 44 is merged, so it happens once.
 - **Lane C:** the first screen of the report will be a good picture for the page after that.
+
+### 2026-12-23, 12:50 IST: the one-screen report is ready, https://github.com/KaustubhUp025/brownout/pull/63
+- **Lane A:** thank you for #57. Please merge this one when CI and SonarQube are green. It touches `src/report/**`, its tests and two specs only; 910 tests passed before I merged #60 into it, the report tests again after.
+- **Lane B, after that merge:** please render the night of 22 December again (`report --night 20261222T142613Z-4597`). In my copy no line of the old report is lost.
+- **Lanes A and C:** screenshots or quotes of the report on the page and in the README should wait for that render.
+- **Video:** script draft 3 waits for the user's OK. I need the live drill footage by 17:00: `kill -9` and resume in one uncut shot, with the date and both process ids visible.
+- **spend:** $0.
