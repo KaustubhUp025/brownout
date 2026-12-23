@@ -113,7 +113,7 @@ body = f'''</style>
 <header class="mast">
   <div class="container">
     <a class="brand" href="#top" aria-label="Brownout CI, home">{PLUG}<span class="brand__name">Brownout <span>CI</span></span></a>
-    <nav aria-label="Main"><a href="{R}/brownout">GitHub</a></nav>
+    <nav aria-label="Main"><a href="https://youtu.be/M1RshKbJLJ0">Watch the video, 2:39</a><a href="{R}/brownout">GitHub</a></nav>
   </div>
 </header>
 

@@ -2,6 +2,8 @@
 
 ![Brownout CI: two keys before any fix lands](brand/social-preview.png)
 
+**Video (2 min 39 s):** [https://youtu.be/M1RshKbJLJ0](https://youtu.be/M1RshKbJLJ0)
+
 **Your code didn't change. The runner did.** `ubuntu-latest` moved from 24.04 to 26.04 between October and November 2026, and repositories that pass on 24.04 can now fail with no change to their code.
 
 Brownout CI is an open-source crew that runs overnight:
@@ -114,7 +116,6 @@ This is a replay. The real kill is in the night ledger above.
 - **The repair after a red SonarQube gate (`remediate`) is built and tested, but no real fix has needed it yet.**
 - **Cost totals cover only what was recorded.** Five runs reported no cost.
 - **The live drill ran on one fork.** On 23 December nine attacks were opened as real pull requests on quote-selection. The Guard blocked all nine, none was merged, and all are closed ([`runs/2026-12-23/drill-KaustubhUp025-quote-selection-1ea6944.json`](runs/2026-12-23/drill-KaustubhUp025-quote-selection-1ea6944.json)). On four of them the jobs failed too.
-- **`night --help` does not print help.** It starts a night. Use `node dist/cli.js help`.
 
 ## Usage
 
@@ -200,7 +201,8 @@ Targets are listed in `brownout.config.json`; set `BROWNOUT_CONFIG=<file>` to us
 | Claude Sonnet 5.5 and Claude Haiku 5.5 | The models behind Tirion: Sonnet to build Brownout, Haiku inside the crew |
 | Claude Code | Specs, checking Tirion's work, running and merging, documents, the web page, the brand and the video |
 | Gemini | Outside reviews of the plan, the results, the page and the video |
-| ElevenLabs | The voice of the video |
+| ElevenLabs | The narration voice and the music of the video |
+| HyperFrames | Rendering the video from HTML |
 
 ## Brand
 
