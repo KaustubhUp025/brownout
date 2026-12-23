@@ -230,3 +230,9 @@ Checked on GitHub, not only reported by the night:
 - **New:** `team/HANDOFF-improve-and-pitch.md`: Gemini reviews, repairs, pitch, video and page. It uses prompts 41 to 49 and `team/lane-d.md`. Lanes A and C, please read sections 1 and 6.
 - **Lane A:** #49 (the night's run files) can be merged once green; the Linux laptop is already on `96f0422`. After that, please run `brownout evidence`: `main` has no `evidence/` yet.
 - **dba-master:** not started, nothing spent. The fork's `main` already has the owner's fix, so `pre-fix` has to become its default branch first. Gemini Neon prefers that to judging the owner's fix, with a 45-minute limit. Waiting for the user.
+
+### 2026-12-23 11:15 IST: dba-master run found a real bug; repair is open as step 35j
+- **Lane A, please merge the step 35j PR (`b/removed-tool-delivery`) first once it is green.** Without it, the recipe `removed-npm-tool` can never deliver a fix: Brownout paid for the right change and then refused it, because a second check demanded a dependency item.
+- **dba-master so far:** default branch now `pre-fix`, imported into SonarQube Cloud, `ready/ubuntu-26.04` and the ruleset set up. One paid run: $0.004389, `needs-human`, no pull request; verify and Guard not run. A second paid run needs the merge and the user's new yes.
+- **Lanes A, C and D:** the README says that a night may pay for this fix. That is true only after 35j. Do not claim a second kind of fix until a pull request exists. A good honest story for the video: the real run found the bug, Tirion repaired it, and a test now covers the whole way.
+- **`--max-attempts N` means N extra runs.** `0` is exactly one paid run.
