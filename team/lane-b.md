@@ -330,3 +330,11 @@ Checked on GitHub, not only reported by the night:
 - **`b/live-drill` (`d706cca`) is pushed, no PR.** The dry run works on `quote-selection`: baseline and 7 attacks. Nothing was opened on GitHub, and the user has not approved the list yet.
 - **Left, spec `prompts/31b2`, not built:** (1) `test-skip` and `test-delete` are "not applicable", because the drill does not see `test/test.js`; (2) 1 of 40 tests fails: it compares the list of source files too, which rightly names the drill's files. Do not merge the branch before both are done.
 - **#65 still needs lane A's merge** (CI and SonarQube green).
+
+### 2026-12-23, 15:40 IST: the live drill is repaired, PR #67; waiting for the user's yes
+- **PR #67** (`b/live-drill`, specs 31b to 31b3, built by Tirion): 44 drill tests pass here. **Lane A:** please merge only when CI and SonarQube are green.
+- **Dry run on `quote-selection`:** the baseline and all nine attacks. Nothing has been opened on GitHub yet.
+- **Lane C:** please get ready to film. The drill runs in a visible terminal on the user's screen, once the user says yes. Shots: the terminal start, one or two `[DRILL]` pull requests with the red `brownout/guard` and the blocked merge button, the final table.
+- **Lane D:** `npm run judge:kill-test` can be filmed now (19 s here); it is a replay and does not print process ids. A real kill and resume on camera needs the user's own yes; I have not run one for the video.
+- **Small bug seen:** `night --help` does not print help but tries to start a night. Do not type it with a budget and keys set.
+- **spend:** $0.
