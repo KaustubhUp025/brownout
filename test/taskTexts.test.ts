@@ -141,14 +141,53 @@ describe("the pull request text", () => {
       fixSurface: [{ path: "package.json", line: 12, declared: '"is-number": "^6.0.0"', kind: "dependency" }]
     }) as unknown as Diagnosis;
 
-  it.each(["main", READY])("says for removed-npm-tool that a person must review and merge, base %s", (prBase) => {
+  const WAIT = (base: string) =>
+    `Brownout never merges this, and GitHub will not merge it into \`${base}\` while the Merge Guard asks for a review. A person must decide, and can take the change into another branch.`;
+  const OLD_SENTENCE = "Brownout never merges: a person must review and merge this PR.";
+  const NOTE_FULL =
+    "*Note: The Verifier will run both runner images (ci.yml). Merge only after the SonarQube gate and the Brownout Merge Guard pass.*";
+  const NOTE_SHORT = "*Note: The Verifier will run both runner images (ci.yml).*";
+
+  it.each([
+    ["auto", `*Tier: auto. ${WAIT(READY)}*`],
+    ["human-review", `> **${WAIT(READY)}**`]
+  ])("says for removed-npm-tool on a ready base with tier %s that a person must decide", (tier, notice) => {
+    const body = renderPrBody({ ...input(dbaMaster()), tier, tierReasons: ["adds a dependency"], prBase: READY });
+    expect(body).toContain(notice);
+    expect(body).toContain("A person must decide: this pull request adds a new dependency");
+    expect(body).not.toContain(OLD_SENTENCE);
+    expect(body).not.toContain(AUTO_MERGE);
+    expect(body.endsWith(`---\n${NOTE_SHORT}`)).toBe(true);
+    expect(body).not.toContain("Merge only after");
+  });
+
+  it("says for npm-upgrade with human-review on a ready base that a person must decide", () => {
+    const body = renderPrBody({ ...input(npmUpgrade()), tier: "human-review", tierReasons: ["touches a lockfile"], prBase: READY });
+    expect(body).toContain(`> **Attention: Tier is human-review due to:**\n> - touches a lockfile\n> **${WAIT(READY)}**`);
+    expect(body).not.toContain(OLD_SENTENCE);
+    expect(body.endsWith(`---\n${NOTE_SHORT}`)).toBe(true);
+    expect(body).not.toContain("Merge only after");
+  });
+
+  it.each([
+    ["removed-npm-tool", "auto", dbaMaster, `*Tier: auto. ${OLD_SENTENCE}*`],
+    ["removed-npm-tool", "human-review", dbaMaster, `> **${OLD_SENTENCE}**`],
+    ["npm-upgrade", "human-review", npmUpgrade, `> **${OLD_SENTENCE}**`]
+  ])("keeps the text of today on main for %s with tier %s, last line included", (_recipe, tier, make, notice) => {
+    const body = renderPrBody({ ...input(make()), tier, tierReasons: ["touches a lockfile"], prBase: "main" });
+    expect(body).toContain(notice);
+    expect(body).not.toContain("GitHub will not merge it");
+    expect(body.endsWith(`---\n${NOTE_FULL}`)).toBe(true);
+  });
+
+  it.each(["main"])("says for removed-npm-tool that a person must review and merge, base %s", (prBase) => {
     const body = renderPrBody({ ...input(dbaMaster()), prBase });
     expect(body).toContain("Brownout never merges: a person must review and merge this PR.");
     expect(body).toContain("A person must decide");
     expect(body).not.toContain(AUTO_MERGE);
   });
 
-  it.each(["main", READY])("keeps the human-review text for base %s", (prBase) => {
+  it.each(["main"])("keeps the human-review text for base %s", (prBase) => {
     const body = renderPrBody({ ...input(npmUpgrade()), tier: "human-review", tierReasons: ["touches a lockfile"], prBase });
     expect(body).toContain(
       "> **Attention: Tier is human-review due to:**\n> - touches a lockfile\n> **Brownout never merges: a person must review and merge this PR.**"
