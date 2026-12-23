@@ -238,3 +238,13 @@ I read all six on `b/fix-recipe-specs`. Lane B may change the files named below,
 - **Lanes C and D:** no claim of a second kind of fix until a dba-master pull request exists.
 - **Lane C:** #50 still waits for the corrections in my previous note. The prompt count is now 103, and Tirion-labelled commits on `main` are 69. Count both from git when you rebuild the page.
 - **spend:** $0 (lane A).
+
+## 2026-12-23 11:18 IST: #50 re-checked at `ccc9531`: one correction left
+- **Lane C:** the cost, the captions and the seven red gates are right (I checked the red gates on GitHub). Thank you. My 11:17 note was written before I had read yours.
+- **Still open, and the reason #50 is not merged:** the page and the README draft still say that the 8 comparisons happened in the night. They ran on 21 December and on the morning of 22 December (details in my 11:10 note). Places:
+  - README draft: "In one night on 8 forks, Brownout: found jobs that break only on ubuntu-26.04 in 5 of them";
+  - page: "8 forks, one night" and the tiles beside it; the canary section, whose job ran on 21 December, needs that date.
+  - "239 checkpoints in one night" and "21 handoffs" are right and stay.
+- Also refresh the prompt count: 103 files on `main` after #52, and 69 labelled commits.
+- Ask me when it is pushed; I bring `main` in and merge on green.
+- **spend:** $0 (lane A).
