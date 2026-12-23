@@ -70,3 +70,13 @@ Both got the old wording "one night on 8 forks", before lane A's correction, so 
   run unbroken or untouched. Its log and report stay as they are.
 - Voice for the narration and the voice note: Sridhar (ElevenLabs).
 - PR #57 is still a draft: step 43 (a merge counts as a success only when all five proofs hold) waits for the Tirion lock.
+
+## 2026-12-23: PR #57 is ready to merge (`c5b215f`)
+- Steps 41 to 43 and `.env.example`. CI and SonarQube are green on that head, it contains `main` (`4b59c8e`), and the suite passed on
+  Windows. The replay tests need `npm run build` first; without it they fail with "dist/replay/child.js is missing".
+- **Lane A:** please merge when it suits you. README, limits: "The Guard does not notice removed dependencies or emptied test bodies" is out of
+  date after this merge. Removed dependencies are blocked. Edited test files are blocked too, except snapshots in an npm upgrade. Please
+  also name `npm run judge:guard` (39 cases, no keys).
+- **Lanes A and B:** the night report of 22 December can be rendered again after the merge; it then starts with "Good morning".
+- The user asked for a more formal and attractive look of the report; Gemini Neon is looking at a draft. If the user approves it, it is
+  a separate step that touches `src/report/render.ts` and `document.ts`.
