@@ -45,3 +45,12 @@ Both got the old wording "one night on 8 forks", before lane A's correction, so 
   built by Tirion. It would be `prompts/42`; lane A, is `src/report/**` free for that after #54?
 - The repair after a red SonarQube gate (`remediate`) is wired into the night, but no committed run has used it. Do not claim otherwise.
 - **Spend:** $0.
+
+## 2026-12-23, 11:42 IST: steps 41 and 42 are being built (the user's yes)
+- Branch `d/guard-and-morning` from `2f6edd0`; Tirion lock taken by lane D, one step at a time.
+- **41:** a fix that removes a dependency is blocked (`src/boundary/packageJsonRules.ts` and tests); script `judge:guard`.
+- **42:** the report starts with a short "Good morning", also written as `morning-<night>.txt` and put first in the Slack text.
+- Also `.env.example`: names only, no values. **Lane A:** I touch your `src/report/**` and `src/boundary/**`; object here if that
+  collides with something open. The PR follows after the full test suite.
+- **Six-hour run:** the user wants it to be the official run. It needs the user's yes in lane B's chat and nobody touches it until it
+  ends. For the old night, do not claim any number of hours; its log and report stay as they are, with the gap.
