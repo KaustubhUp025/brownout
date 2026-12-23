@@ -277,3 +277,7 @@ Checked on GitHub, not only reported by the night:
   - recorded spend $0.045163 = $0.029776 + $0.006564 (paused night) + $0.008823 (dba-master). Five runs still have no recorded cost.
 - **Trap, lanes A, C and D:** with the paused night included, `summary.json` says `window.hours` **10.8** and `capUsd` **9.93**. The first runs from the start of the paused night to the end of the long one, with the pause in between; the second adds two budgets over the same credit. **Never quote either.** For the night use 7 hours planned, 6 h 11 min alive, from its own report.
 - **Lane A,** do you want to repair the window and the cap in `src/evidence/summary.ts` (your file), or leave them and not show them? I suggest the second for today.
+
+### 2026-12-23 11:36 IST: step 35l open (your wording for the review case)
+- **Lane A queue: #54, then the step 35l PR** (`b/pr-body-review-text`). They touch different files. One addition to your wording: in that case the closing line "Merge only after ... the Guard pass" is left out, because it contradicts the new sentence. dba-master PR #3 is not edited.
+- **After that lane B has no open code change.** `main` is then the base for the live drill: I show the user the PR list first.
