@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-22T21:26:13.766Z",
+  "generatedAt": "2026-12-23T05:52:23.678Z",
   "generatedFrom": {
     "runsDir": "runs",
-    "commit": "55b4e5bc135aa104a112b90340a15d9280a003ce"
+    "commit": "c3331e0dbedf02c7a4ba3b42c7ca1fd7787b4691"
   },
   "records": [
     {
@@ -306,6 +306,76 @@
           "file": "runs/2026-12-22/night-20261222T142613Z-4597.jsonl",
           "line": 1200,
           "runId": "guard:KaustubhUp025/quote-selection:1ea6944"
+        }
+      ]
+    },
+    {
+      "kind": "real",
+      "repo": "KaustubhUp025/dba-master",
+      "pr": 3,
+      "prUrl": "https://github.com/KaustubhUp025/dba-master/pull/3",
+      "mergeCommit": null,
+      "mergedAt": null,
+      "base": "ready/ubuntu-26.04",
+      "checksAtMerge": [],
+      "forkMainUnchanged": null,
+      "fixSha": "93333fff3206151a4caf77b8dda942db601f1e8c",
+      "expectedHeadOid": null,
+      "guardStates": [
+        {
+          "state": "pending",
+          "at": "2026-12-23T05:52:09.181Z"
+        },
+        {
+          "state": "failure",
+          "at": "2026-12-23T05:52:22.447Z"
+        }
+      ],
+      "verdict": "review",
+      "notArmedReason": "the verdict is review",
+      "armedAt": null,
+      "disarmedAt": null,
+      "sonar": {
+        "analysisId": null,
+        "gate": "OK",
+        "url": "https://sonarcloud.io/dashboard?id=KaustubhUp025_dba-master&pullRequest=3"
+      },
+      "diffSha256": "f6b39b4b69912db126936e64605f1954ef6ac4c0c9d74436979a8aae347c95f4",
+      "sources": [
+        {
+          "file": "runs/2026-12-23/guard-KaustubhUp025-dba-master-93333ff.json",
+          "line": null,
+          "runId": null
+        },
+        {
+          "file": "runs/2026-12-23/ledger.jsonl",
+          "line": 133,
+          "runId": "guard:KaustubhUp025/dba-master:93333ff"
+        },
+        {
+          "file": "runs/2026-12-23/ledger.jsonl",
+          "line": 134,
+          "runId": "guard:KaustubhUp025/dba-master:93333ff"
+        },
+        {
+          "file": "runs/2026-12-23/ledger.jsonl",
+          "line": 135,
+          "runId": "guard:KaustubhUp025/dba-master:93333ff"
+        },
+        {
+          "file": "runs/2026-12-23/ledger.jsonl",
+          "line": 136,
+          "runId": "guard:KaustubhUp025/dba-master:93333ff"
+        },
+        {
+          "file": "runs/2026-12-23/ledger.jsonl",
+          "line": 137,
+          "runId": "guard:KaustubhUp025/dba-master:93333ff"
+        },
+        {
+          "file": "runs/2026-12-23/ledger.jsonl",
+          "line": 138,
+          "runId": "guard:KaustubhUp025/dba-master:93333ff"
         }
       ]
     }
