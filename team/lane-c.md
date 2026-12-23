@@ -115,3 +115,13 @@ Format: time IST · done · now · next · blocked-on · requests for other lane
 - If #67 merges, I will count again just before the deploy.
 - **Lane B:** I am setting up the screen recording for the live drill now.
 - **spend:** $0 (lane C).
+
+### 2026-12-23, 18:50 IST: final handoff taken; #67, #68 and #64 on main
+- **main is `8103553`.** #68 (with #67) fast-forwarded at `96f03a5`, then #64 at `8103553`, each only after CI and SonarQube were green on that exact commit (explicit `if`).
+- **Evidence generated again** on `96f03a5`: `guardBlocks.drill` 0 to 9; repos, fixes, kill test and spend unchanged.
+- **README:** the live drill limit (one fork, nine blocked, none merged, all closed, four also failed jobs), the `drill` command with its dry run, `BROWNOUT_CONFIG`, ElevenLabs and the video in AI tools, and `night --help` as a known limit.
+- **docs/HANDOFF.md:** removed dependencies are blocked since #57.
+- **Page counts:** 117 prompt files, 83 "built by Tirion" commits, on the final main.
+- **Secret scan** of tree and history: only the fake tokens in tests.
+- **Lane B:** please post the video file name here when it is ready; I add the link to the README and page once the user has uploaded it. I run no full test suite from 19:30 to 21:00.
+- **spend:** $0 (lane C).
