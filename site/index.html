@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="ubuntu-latest moved to 26.04 under unchanged code. Brownout CI finds what broke overnight, Tirion writes the fix, and SonarQube Cloud plus a 14-check Merge Guard must both pass.">
+<title>Brownout CI: your code did not change, the runner did</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700&family=Onest:wght@400;500&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+/* Hallmark · shape: Feature Stack · genre: modern-minimal · theme: Terrazzo (deal 3/3, seed brownout-overnight-tester-next-c5f7·04b153bc·2026-12-22·r0) · job: try · draw: 5b9735 (site build of the approved concept)
+ * hero: Corridor · nav: masthead · footer: letter close · imagery: the product (real GitHub screenshots, real run data) · signature: the two-key interlock replaying the night’s merged fix then its blocked fix · terrazzo: off-white
+ * axes: light/geometric-sans/warm · posture: restrained · contrast: pass · fold: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V3 · weakest: V, the theme keeps still but the user asked for animated real material, so motion is mechanical (stepped, 120 to 240ms), paused off-screen and off under reduced motion */
+/* waive 58: the count includes real data rows (Guard checks, job steps, ledger lines) that are the material itself. waive 48: none. waive theme-motion: the user's own words ask for animated parts; the Floor and the user beat the theme. answered: pass and fail colours are CI states, not decoration */
+@import url("./tokens.css");
+@import url("./base.css");
+
+:root {
+  --color-slab: var(--color-ink); --color-slab-ink: oklch(93% 0.008 82); --color-slab-muted: oklch(72% 0.01 70);
+  --color-slab-rule: oklch(30% 0.006 60);
+  --color-pass-on-slab: oklch(80% 0.14 150); --color-fail-on-slab: oklch(74% 0.16 30); --color-rust-on-slab: oklch(74% 0.14 45);
+  --color-pass: var(--color-success); --color-fail: var(--color-error);
+  --ease-relay: cubic-bezier(0.2, 0, 0, 1);
+}
+
+.code, code, .mono { font-family: var(--font-outlier); font-weight: 500; font-variant-numeric: tabular-nums; }
+.btn { display: inline-flex; align-items: center; min-height: 48px; padding: 0 var(--space-lg); border-radius: 0; font-weight: 500; text-decoration: none; color: inherit; transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out); }
+.btn--primary { background: var(--color-ink); color: var(--color-paper); }
+.btn--primary:hover { background: var(--color-ink-2); }
+.btn:active { transform: translateY(1px); }
+a:active { color: var(--color-accent); }
+.btn--secondary { box-shadow: inset 0 0 0 var(--rule-bar) currentColor; }
+.btn--secondary:hover { background: var(--color-paper-2); }
+.btn:focus-visible, a:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; transition: none; }
+a.src { color: var(--color-muted); font-size: var(--text-xs); text-decoration: underline; text-decoration-color: var(--color-rule); }
+a.src:hover { color: var(--color-accent); text-decoration-color: var(--color-accent); }
+.card { background: var(--color-plate); border: var(--rule-bar) solid var(--color-ink); box-shadow: var(--shadow-card); }
+.muted { color: var(--color-muted); }
+
+/* nav */
+.mast { border-bottom: var(--rule-bar) solid var(--color-ink); }
+.mast .container { display: flex; align-items: center; justify-content: space-between; gap: var(--space-lg); min-height: 72px; flex-wrap: wrap; }
+.brand { display: inline-flex; align-items: center; gap: var(--space-sm); text-decoration: none; }
+.brand__name { font-family: var(--font-display); font-weight: 700; font-size: var(--text-xl); letter-spacing: var(--tracking-display); }
+.brand__name span { color: var(--color-accent); }
+.mast nav { display: flex; gap: var(--space-lg); font-size: var(--text-sm); }
+.mast nav a { text-decoration: none; padding-block: var(--space-xs); }
+.mast nav a:hover { text-decoration: underline; text-decoration-color: var(--color-accent); }
+
+/* hero */
+.hero { padding-block: var(--space-2xl) var(--section-gap-s); }
+.hero .container { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-2xl); align-items: start; }
+.hero__text { display: flex; flex-direction: column; gap: var(--space-lg); padding-top: var(--space-lg); }
+.hero h1 { font-size: clamp(2.5rem, 4vw + 0.75rem, 4.25rem); line-height: 1; max-width: 12ch; }
+.actions { display: flex; gap: var(--space-sm); flex-wrap: wrap; }
+.credit { font-size: var(--text-sm); color: var(--color-ink-2); max-width: 44ch; border-top: var(--rule-hair) solid var(--color-rule); padding-top: var(--space-md); }
+.credit b { font-weight: 500; color: var(--color-ink); }
+
+/* interlock card */
+.lock { display: grid; }
+.lock__pane { grid-area: 1 / 1; padding: var(--space-lg); display: flex; flex-direction: column; gap: var(--space-md); background: var(--color-plate); }
+.lock__head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-md); flex-wrap: wrap; border-bottom: var(--rule-bar) solid var(--color-ink); padding-bottom: var(--space-sm); }
+.lock__title { font-size: var(--text-lg); max-width: none; }
+.key.key--row { flex-direction: row; flex-wrap: wrap; align-items: baseline; column-gap: var(--space-md); row-gap: var(--space-2xs); }
+.key__line { display: flex; gap: var(--space-md); align-items: baseline; flex-wrap: wrap; }
+.slab--tight { padding: var(--space-md); font-size: var(--text-xs); }
+.flow { border-top: var(--rule-bar) solid var(--color-ink); background: var(--color-paper-2); }
+.flow__row { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.flow__row li { padding: var(--space-lg) var(--space-md); display: flex; flex-direction: column; gap: var(--space-2xs); border-right: var(--rule-hair) solid var(--color-rule); min-width: 0; }
+.flow__row li:first-child { padding-left: 0; } .flow__row li:last-child { border-right: 0; }
+.flow__who { font-family: var(--font-display); font-size: var(--text-lg); letter-spacing: var(--tracking-display); overflow-wrap: anywhere; }
+.flow__who.code { font-family: var(--font-outlier); font-size: var(--text-sm); letter-spacing: 0; padding-top: var(--space-2xs); }
+.flow__what { font-size: var(--text-sm); color: var(--color-ink-2); }
+.sec__head--stack { grid-template-columns: minmax(0, 1fr); gap: var(--space-md); }
+.rail.rail--crew { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.rail--crew li { padding: var(--space-md); }
+.fit { width: fit-content; max-width: 100%; }
+.rail--crew .n { font-family: var(--font-outlier); font-weight: 500; font-size: var(--text-2xl); letter-spacing: 0; }
+.rail--crew .id { font-size: var(--text-sm); }
+.rail--crew .tirion .cp { color: var(--color-accent); }
+.tally > div { display: flex; flex-direction: column; gap: var(--space-xs); }
+.tally__fig--s { font-size: clamp(2.5rem, 4vw, 4rem); }
+.sponsor { text-decoration: none; color: inherit; }
+.sponsor__pkg { font-size: var(--text-xs); color: var(--color-slab-muted); }
+.sponsor__link { font-size: var(--text-sm); text-decoration: underline; text-decoration-color: var(--color-slab-rule); text-underline-offset: 0.2em; }
+.sponsor:hover .sponsor__link { text-decoration-color: var(--color-rust-on-slab); }
+.key { border: var(--rule-hair) solid var(--color-rule); padding: var(--space-md); display: flex; flex-direction: column; gap: var(--space-xs); min-width: 0; }
+.key__name { font-size: var(--text-sm); color: var(--color-muted); }
+.key__who { font-weight: 500; }
+.ok { color: var(--color-pass); font-weight: 500; }
+.no { color: var(--color-fail); font-weight: 500; }
+.checks { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-md); font-size: var(--text-xs); }
+.checks li { display: flex; justify-content: space-between; gap: var(--space-xs); padding-block: var(--space-2xs); border-bottom: var(--rule-hair) solid var(--color-rule); min-width: 0; }
+.checks li span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.verdict { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); flex-wrap: wrap; padding: var(--space-sm) var(--space-md); font-weight: 500; }
+.verdict--block { background: var(--color-fail); color: var(--color-plate); }
+.verdict--open { background: var(--color-ink); color: var(--color-paper); }
+.verdict code { font-size: var(--text-sm); }
+.shot { border: var(--rule-hair) solid var(--color-rule); }
+
+/* sections */
+.sec { padding-block: var(--section-gap-s); border-top: var(--rule-bar) solid var(--color-ink); }
+.sec__head { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-2xl); align-items: end; margin-bottom: var(--space-xl); }
+.sec__head p { color: var(--color-ink-2); font-size: var(--text-lead); max-width: 46ch; }
+.split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap-columns); }
+.split--wide { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+
+/* slabs: real terminal and log output */
+.slab { background: var(--color-slab); color: var(--color-slab-ink); padding: var(--space-lg); font-family: var(--font-outlier); font-size: var(--text-sm); line-height: 1.7; min-width: 0; overflow: hidden; }
+.slab__top { display: flex; justify-content: space-between; gap: var(--space-md); color: var(--color-slab-muted); border-bottom: var(--rule-hair) solid var(--color-slab-rule); padding-bottom: var(--space-xs); margin-bottom: var(--space-sm); font-size: var(--text-xs); }
+.slab ol { list-style: none; margin: 0; padding: 0; }
+.slab li { display: flex; justify-content: space-between; gap: var(--space-md); }
+.slab .p { color: var(--color-pass-on-slab); } .slab .f { color: var(--color-fail-on-slab); } .slab .s { color: var(--color-slab-muted); } .slab .r { color: var(--color-rust-on-slab); }
+.err { margin-top: var(--space-sm); background: var(--color-rust-on-slab); color: var(--color-ink); padding: var(--space-xs) var(--space-sm); }
+.figcap { display: flex; justify-content: space-between; gap: var(--space-md); flex-wrap: wrap; font-size: var(--text-xs); color: var(--color-muted); margin-top: var(--space-sm); }
+
+/* omega rail */
+.rail { list-style: none; margin: 0 0 var(--space-xl); padding: 0; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); border: var(--rule-bar) solid var(--color-ink); }
+.rail li { padding: var(--space-sm); border-right: var(--rule-hair) solid var(--color-rule); display: flex; flex-direction: column; gap: var(--space-2xs); min-width: 0; background: var(--color-plate); }
+.rail li:last-child { border-right: 0; }
+.rail .n { font-family: var(--font-display); font-size: var(--text-xl); line-height: 1; }
+.rail .id { font-family: var(--font-outlier); font-size: var(--text-xs); }
+.rail .cp { font-size: var(--text-xs); color: var(--color-muted); }
+.ledger { height: 312px; }
+.ledger ol { will-change: transform; }
+.ledger li { justify-content: flex-start; white-space: nowrap; }
+.ledger .ln { color: var(--color-slab-muted); min-width: 3.5ch; }
+.tally { display: flex; flex-direction: column; gap: var(--space-lg); }
+.tally__fig { font-family: var(--font-display); font-size: clamp(3.5rem, 6vw, 6rem); line-height: 0.9; letter-spacing: -0.04em; }
+.tally p { color: var(--color-ink-2); }
+.pending { border: var(--rule-bar) dashed var(--color-rule); padding: var(--space-md); color: var(--color-muted); font-size: var(--text-sm); }
+
+/* diff */
+.diff li { justify-content: flex-start; white-space: pre; }
+.diff .del { color: var(--color-fail-on-slab); } .diff .add { color: var(--color-pass-on-slab); }
+
+/* spec table */
+.spec { width: 100%; border-collapse: collapse; border-top: var(--rule-bar) solid var(--color-ink); font-size: var(--text-sm); }
+.spec th { text-align: left; font-weight: 500; color: var(--color-muted); padding: var(--space-sm) var(--space-sm) var(--space-sm) 0; border-bottom: var(--rule-hair) solid var(--color-rule); }
+.spec td { padding: var(--space-sm) var(--space-sm) var(--space-sm) 0; border-bottom: var(--rule-hair) solid var(--color-rule); vertical-align: top; }
+.spec tr.blk { background: var(--color-accent-soft); }
+.spec tr.blk .code { color: var(--color-accent); }
+.tablebox { overflow-x: auto; }
+
+.figs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap-columns); margin-bottom: var(--space-xl); }
+.figs > div { border-top: var(--rule-bar) solid var(--color-ink); padding-top: var(--space-sm); display: flex; flex-direction: column; gap: var(--space-xs); }
+.gates td a { color: var(--color-ink); }
+.gate { display: inline-flex; flex-wrap: wrap; column-gap: var(--space-xs); }
+.gate > span { font-weight: 500; white-space: nowrap; }
+.gate__red { color: var(--color-fail); }
+.gate__red::after { content: ", then"; color: var(--color-muted); font-weight: 400; }
+html.anim .gates.is-on .gate { display: inline-grid; }
+html.anim .gates.is-on .gate > span { grid-area: 1 / 1; }
+html.anim .gates.is-on .gate__red::after { content: none; }
+.gate__green { color: var(--color-pass); }
+@keyframes gateRed { 0%, 40% { opacity: 1; } 41%, 100% { opacity: 0; } }
+@keyframes gateGreen { 0%, 40% { opacity: 0; } 41%, 100% { opacity: 1; } }
+html.anim .gates.is-on .gate__red { animation: gateRed 6s steps(1, end) infinite both; animation-delay: calc(var(--i, 0) * 300ms); }
+html.anim .gates.is-on .gate__green { animation: gateGreen 6s steps(1, end) infinite both; animation-delay: calc(var(--i, 0) * 300ms); }
+/* built with band */
+.band { background: var(--color-ink); color: var(--color-paper); padding-block: var(--section-gap-s); }
+.band h2 { color: var(--color-paper); }
+.band .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap-columns); margin-top: var(--space-xl); }
+.sponsor { border-top: var(--rule-bar) solid var(--color-paper); padding-top: var(--space-md); display: flex; flex-direction: column; gap: var(--space-sm); }
+.sponsor__tool { font-family: var(--font-display); font-size: var(--text-2xl); letter-spacing: var(--tracking-display); line-height: 1.05; }
+.sponsor__org { color: var(--color-slab-muted); font-size: var(--text-sm); }
+.sponsor p { color: var(--color-slab-ink); }
+.logo-slot { height: 56px; border: var(--rule-hair) dashed var(--color-slab-rule); display: flex; align-items: center; padding-inline: var(--space-sm); color: var(--color-slab-muted); font-size: var(--text-xs); background: transparent; }
+.fine { margin-top: var(--space-xl); color: var(--color-slab-muted); font-size: var(--text-xs); max-width: 80ch; }
+
+/* identity */
+.ident { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 4fr) minmax(0, 4fr); gap: var(--gap-columns); }
+.marks { color: var(--color-ink); display: flex; align-items: flex-end; gap: var(--space-xl); padding: var(--space-xl); }
+.chips { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border: var(--rule-bar) solid var(--color-ink); }
+.chips li { display: flex; flex-direction: column; font-size: var(--text-xs); border-right: var(--rule-hair) solid var(--color-rule); min-width: 0; }
+.chips li:last-child { border-right: 0; }
+.chips i { display: block; height: 72px; }
+.chips span { padding: var(--space-xs); }
+.c-paper { background: var(--color-paper); } .c-ink { background: var(--color-ink); } .c-rust { background: var(--color-accent); } .c-pass { background: var(--color-pass); } .c-fail { background: var(--color-fail); }
+.types p { border-bottom: var(--rule-hair) solid var(--color-rule); padding-block: var(--space-sm); }
+.t-d { font-family: var(--font-display); font-size: var(--text-2xl); letter-spacing: var(--tracking-display); }
+.t-m { font-family: var(--font-outlier); }
+
+/* footer */
+.close { border-top: var(--rule-bar) solid var(--color-ink); padding-block: var(--space-2xl); }
+.close .container { display: flex; justify-content: space-between; gap: var(--space-xl); flex-wrap: wrap; align-items: end; }
+.close p { max-width: 52ch; color: var(--color-ink-2); }
+
+/* motion: only when script set html.anim (never under reduced motion) and the part is on screen (.is-on); otherwise everything is visible and still */
+@keyframes in { from { opacity: 0; transform: translateY(4px); } }
+@keyframes inLoop { 0% { opacity: 0; transform: translateY(4px); } 2%, 100% { opacity: 1; transform: none; } }
+@keyframes paneA { 0%, 44% { opacity: 1; } 48%, 96% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes paneB { 0%, 46% { opacity: 0; } 50%, 94% { opacity: 1; } 98%, 100% { opacity: 0; } }
+@keyframes stamp { 0%, 18% { opacity: 0; transform: scale(1.04); } 19%, 100% { opacity: 1; transform: none; } }
+@keyframes stampB { 0%, 64% { opacity: 0; transform: scale(1.04); } 65%, 100% { opacity: 1; transform: none; } }
+@keyframes lit { 0% { background: var(--color-plate); color: var(--color-ink); } 4%, 100% { background: var(--color-ink); color: var(--color-paper); } }
+@keyframes scroll { from { transform: translateY(0); } to { transform: translateY(-62%); } }
+html.anim .lock.is-on .lock__pane--a { animation: paneA 12s steps(1, end) infinite; }
+html.anim .lock.is-on .lock__pane--b { animation: paneB 12s steps(1, end) infinite; opacity: 0; }
+html.anim .lock.is-on .lock__pane--a .checks li { animation: inLoop 12s var(--ease-relay) infinite both; animation-delay: calc(400ms + var(--i) * 90ms); }
+html.anim .lock.is-on .lock__pane--a .verdict { animation: stamp 12s linear infinite both; }
+html.anim .lock.is-on .lock__pane--b .verdict { animation: stampB 12s linear infinite both; }
+html.anim .lock:hover * { animation-play-state: paused !important; }
+html.anim .run.is-on li, html.anim .diff.is-on li { animation: inLoop 14s var(--ease-relay) infinite both; animation-delay: calc(var(--i) * 260ms); }
+html.anim .run.is-on .err { animation: inLoop 14s var(--ease-relay) infinite both; animation-delay: 1900ms; }
+html.anim .rail.is-on li { animation: lit 12s steps(1, end) infinite both; animation-delay: calc(var(--i) * 700ms); }
+html.anim .ledger.is-on ol { animation: scroll 12s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .lock__pane { grid-area: auto; opacity: 1 !important; }
+  .lock__pane--b { border-top: var(--rule-bar) solid var(--color-ink); }
+}
+
+@media (max-width: 60rem) {
+  .hero .container, .sec__head, .split, .split--wide, .ident { grid-template-columns: minmax(0, 1fr); }
+  .rail, .rail.rail--crew { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .flow__row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .flow__row li { padding-left: 0; border-right: 0; }
+  .band .grid3 { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 40rem) {
+  .figs { grid-template-columns: minmax(0, 1fr); }
+  .keys, .checks { grid-template-columns: minmax(0, 1fr); }
+  .rail { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mast nav { gap: var(--space-md); }
+}
+
+/* site additions */
+.night { border-top: var(--rule-bar) solid var(--color-ink); }
+.night__row { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.night__row li { padding: var(--space-lg) var(--space-md) var(--space-lg) 0; display: flex; flex-direction: column; gap: var(--space-2xs); border-right: var(--rule-hair) solid var(--color-rule); padding-left: var(--space-md); }
+.night__row li:first-child { padding-left: 0; } .night__row li:last-child { border-right: 0; }
+.night__n { font-family: var(--font-outlier); font-weight: 500; font-size: clamp(1.75rem, 2.5vw, 2.25rem); line-height: 1; }
+.night__n.rust { color: var(--color-accent); }
+.night__t { font-size: var(--text-sm); color: var(--color-ink-2); }
+.night__src { display: flex; justify-content: space-between; gap: var(--space-md); flex-wrap: wrap; padding-bottom: var(--space-md); font-size: var(--text-xs); color: var(--color-muted); }
+.tl { width: 100%; height: auto; display: block; color: var(--color-ink); }
+.tl text { font-family: var(--font-body); font-size: 13px; fill: var(--color-ink-2); }
+.tl .t-strong { fill: var(--color-ink); font-weight: 500; }
+.tl .hit { fill: transparent; cursor: default; }
+.tl g.ev:hover .mk, .tl g.ev:focus-visible .mk { stroke: var(--color-ink); stroke-width: 2; }
+.tl g.ev:focus-visible { outline: none; }
+.chain { list-style: none; margin: 0 0 var(--space-xl); padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-xs); align-items: center; }
+.chain li { display: inline-flex; align-items: center; gap: var(--space-xs); font-size: var(--text-sm); font-weight: 500; padding: var(--space-2xs) var(--space-sm) var(--space-2xs) var(--space-xs); border: var(--rule-hair) solid var(--color-rule); background: var(--color-plate); }
+.chain .sw { width: 12px; height: 12px; background: var(--c); }
+.chain .to { border: 0; background: none; color: var(--color-muted); padding: 0; }
+.cmd { background: var(--color-slab); color: var(--color-slab-ink); padding: var(--space-lg); font-family: var(--font-outlier); font-size: var(--text-sm); line-height: 1.9; overflow-x: auto; }
+.cmd .s { color: var(--color-slab-muted); }
+.limits { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--gap-columns); }
+.limits li { padding: var(--space-md) 0; border-top: var(--rule-hair) solid var(--color-rule); display: flex; flex-direction: column; gap: var(--space-2xs); }
+.limits b { font-weight: 500; }
+.limits span { color: var(--color-ink-2); font-size: var(--text-sm); }
+.figs .tally__fig { font-family: var(--font-outlier); font-weight: 500; }
+.note { font-size: var(--text-sm); color: var(--color-ink-2); margin-top: var(--space-sm); }
+@media (max-width: 60rem) { .night__row { grid-template-columns: repeat(3, minmax(0, 1fr)); } .night__row li:nth-child(3n+1) { padding-left: 0; } .limits { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 40rem) { .night__row { grid-template-columns: repeat(2, minmax(0, 1fr)); } .night__row li { padding-left: 0; border-right: 0; } }
+</style>
+</head>
+<body>
+<header class="mast">
+  <div class="container">
+    <a class="brand" href="#top" aria-label="Brownout CI, home"><svg width="44" height="44" viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect x="14" y="3" width="6" height="11" fill="currentColor"/><rect x="28" y="3" width="6" height="11" fill="currentColor"/><rect x="8" y="13" width="32" height="19" rx="4" fill="currentColor"/><path d="M16 32H32L28.5 38H19.5Z" fill="currentColor"/><path d="M21 38H27V40C27 43.5 30 45 33 45H44V48H33C27.5 48 24 46 24 41.5C24 46 20.5 48 15 48H4V45H15C18 45 21 43.5 21 40Z" fill="var(--color-accent)"/></svg><span class="brand__name">Brownout <span>CI</span></span></a>
+    <nav aria-label="Main">
+      <a href="#night">The night</a>
+      <a href="#fixes">Two fixes</a>
+      <a href="#limits">Limits</a>
+      <a href="#replay">Try it</a>
+      <a href="https://github.com/KaustubhUp025/brownout">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+<section class="hero">
+  <div class="container">
+    <div class="hero__text">
+      <h1>Your code didn’t change. The runner did.</h1>
+      <p class="lead">Brownout finds it overnight. Tirion fixes it. Two keys decide.</p>
+      <div class="actions">
+        <a class="btn btn--primary" href="#replay">Run the kill test</a>
+        <a class="btn btn--secondary" href="#night">See the night</a>
+      </div>
+      <p class="credit"><code>ubuntu-latest</code> is already 26.04. The crew runs on <b>Omega</b> by Future AGI, <b>Tirion</b> writes the fix, and <b>SonarQube Cloud</b> and our Merge Guard must both pass.</p>
+    </div>
+    <div class="card lock" id="interlock" aria-label="Two-key interlock, the night’s two fixes; hover to pause">
+      <div class="lock__pane lock__pane--a">
+        <div class="lock__head"><h2 class="lock__title">quote-selection, Tirion’s fix</h2><a class="src" href="https://github.com/KaustubhUp025/quote-selection/pull/3">PR #3</a></div>
+        <div class="key key--row"><span class="key__name">Key one</span><span class="key__who">SonarQube Cloud</span><span class="ok">Quality Gate passed</span></div>
+        <div class="key">
+          <div class="key__line"><span class="key__name">Key two</span><span class="key__who">Merge Guard, 14 checks</span></div>
+          <ol class="checks"><li style="--i:0"><span class="code">fix_pr</span><span class="ok">pass</span></li><li style="--i:1"><span class="code">evidence</span><span class="ok">pass</span></li><li style="--i:2"><span class="code">runs</span><span class="ok">pass</span></li><li style="--i:3"><span class="code">jobs_present</span><span class="ok">pass</span></li><li style="--i:4"><span class="code">jobs_success</span><span class="ok">pass</span></li><li style="--i:5"><span class="code">regression_fixed</span><span class="ok">pass</span></li><li style="--i:6"><span class="code">sonar_gate</span><span class="ok">pass</span></li><li style="--i:7"><span class="code">allowed_files</span><span class="ok">pass</span></li><li style="--i:8"><span class="code">no_github_changes</span><span class="ok">pass</span></li><li style="--i:9"><span class="code">tests_intact</span><span class="ok">pass</span></li><li style="--i:10"><span class="code">package_json</span><span class="ok">pass</span></li><li style="--i:11"><span class="code">lockfile_audit</span><span class="ok">pass</span></li><li style="--i:12"><span class="code">diff_size</span><span class="ok">pass</span></li><li style="--i:13"><span class="code">review_rules</span><span class="ok">pass</span></li></ol>
+        </div>
+        <div class="verdict verdict--open"><span>Both keys passed. GitHub merged it into <code>ready/ubuntu-26.04</code>, never <code>main</code>.</span><a class="src" style="color: inherit" href="https://github.com/KaustubhUp025/brownout/blob/main/runs/2026-12-22/guard-KaustubhUp025-quote-selection-1ea6944.json">guard file</a></div>
+      </div>
+      <div class="lock__pane lock__pane--b">
+        <div class="lock__head"><h2 class="lock__title">motion-render, a fix from an earlier night</h2><a class="src" href="https://github.com/KaustubhUp025/motion-render/pull/3">PR #3</a></div>
+        <div class="key key--row"><span class="key__name">Key one</span><span class="key__who">SonarQube Cloud</span><span class="ok">Quality Gate passed</span></div>
+        <div class="key">
+          <div class="key__line"><span class="key__name">Key two</span><span class="key__who">Merge Guard, 14 checks</span></div>
+          <ol class="checks"><li style="--i:0"><span class="code">fix_pr</span><span class="ok">pass</span></li><li style="--i:1"><span class="code">evidence</span><span class="ok">pass</span></li><li style="--i:2"><span class="code">runs</span><span class="no">block</span></li><li style="--i:3"><span class="code">jobs_present</span><span class="ok">pass</span></li><li style="--i:4"><span class="code">jobs_success</span><span class="no">block</span></li><li style="--i:5"><span class="code">regression_fixed</span><span class="no">block</span></li><li style="--i:6"><span class="code">sonar_gate</span><span class="ok">pass</span></li><li style="--i:7"><span class="code">allowed_files</span><span class="ok">pass</span></li><li style="--i:8"><span class="code">no_github_changes</span><span class="ok">pass</span></li><li style="--i:9"><span class="code">tests_intact</span><span class="ok">pass</span></li><li style="--i:10"><span class="code">package_json</span><span class="ok">pass</span></li><li style="--i:11"><span class="code">lockfile_audit</span><span class="ok">pass</span></li><li style="--i:12"><span class="code">diff_size</span><span class="ok">pass</span></li><li style="--i:13"><span class="code">review_rules</span><span class="ok">pass</span></li></ol>
+        </div>
+        <div class="verdict verdict--block"><span>SonarQube said yes. The Guard blocked 3 of 14.</span><a class="src" style="color: inherit" href="https://github.com/KaustubhUp025/brownout/blob/main/runs/2026-12-22/guard-KaustubhUp025-motion-render-d64433b.json">guard file</a></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="night" aria-labelledby="night-h">
+  <div class="container">
+    <h2 id="night-h" class="visually-hidden">The comparisons of 21 and 22 December, and the night of 22 December</h2>
+    <ol class="night__row">
+      <li><span class="night__n num">8</span><span class="night__t">forks compared on both images, 21 and 22 Dec</span></li>
+      <li><span class="night__n num">5</span><span class="night__t">broke only on 26.04, 8 jobs in all</span></li>
+      <li><span class="night__n num rust">1</span><span class="night__t">fix merged into a ready branch in the night of 22 Dec</span></li>
+      <li><span class="night__n num">1</span><span class="night__t">fix blocked by the Guard; it came from an earlier run</span></li>
+      <li><span class="night__n num">3</span><span class="night__t">repos left to a person</span></li>
+      <li><span class="night__n num">6 h 11</span><span class="night__t">alive of 7 h planned, through a kill</span></li>
+    </ol>
+    <div class="night__src"><span>The side-by-side runs are from 21 Dec (12:53 to 13:03 UTC) and 22 Dec (06:41 to 06:50 UTC); the night of 22 Dec (20261222T142613Z-4597) reused them. Recorded spend in the night $0.007803, plus one model call without a recorded cost.</span><a class="src" href="https://github.com/KaustubhUp025/brownout/blob/main/runs/2026-12-22/night-20261222T142613Z-4597.jsonl">night ledger, 1,714 lines</a></div>
+  </div>
+</section>
+
+<section class="sec" id="runners">
+  <div class="container">
+    <div class="sec__head sec__head--stack">
+      <h2>Omega’s canary: same commit, two images.</h2>
+      <p>The canary runs your unchanged main on 24.04 and 26.04 side by side. Only the image changes.</p>
+    </div>
+    <div class="split">
+      <div class="slab run" aria-label="quote-selection build (24.x) on ubuntu-24.04">
+        <div class="slab__top"><span>ubuntu-24.04, build (24.x)</span><span class="p">success, 68s</span></div>
+        <ol>
+          <li style="--i:0"><span>Set up job</span><span class="p">ok</span></li>
+          <li style="--i:1"><span>Use Node.js 24.x</span><span class="p">ok</span></li>
+          <li style="--i:2"><span>npm ci</span><span class="p">ok</span></li>
+          <li style="--i:3"><span>npm build</span><span class="p">ok</span></li>
+          <li style="--i:4"><span>Run npx playwright install chromium</span><span class="p">ok</span></li>
+          <li style="--i:5"><span>npm test</span><span class="p">ok</span></li>
+        </ol>
+      </div>
+      <div class="slab run" aria-label="quote-selection build (24.x) on ubuntu-26.04">
+        <div class="slab__top"><span>ubuntu-26.04, build (24.x)</span><span class="f">failure, 53s</span></div>
+        <ol>
+          <li style="--i:0"><span>Set up job</span><span class="p">ok</span></li>
+          <li style="--i:1"><span>Use Node.js 24.x</span><span class="p">ok</span></li>
+          <li style="--i:2"><span>npm ci</span><span class="p">ok</span></li>
+          <li style="--i:3"><span>npm build</span><span class="p">ok</span></li>
+          <li style="--i:4"><span>Run npx playwright install chromium</span><span class="f">failed</span></li>
+          <li style="--i:5"><span class="s">npm test</span><span class="s">skipped</span></li>
+        </ol>
+        <p class="err">ERROR: Playwright does not support chromium on ubuntu26.04-x64</p>
+      </div>
+    </div>
+    <div class="figcap"><span>quote-selection fork, base 2779532. This job ran on 21 December at 12:53 UTC; the night reused the result. The diagnoser matched it to the signature <span class="code">playwright-unsupported-os</span>.</span><a class="src" href="https://github.com/KaustubhUp025/brownout/blob/main/runs/2026-12-22/diagnosis-KaustubhUp025-quote-selection-2779532.json">diagnosis file</a></div>
+    <figure class="card fit" style="margin: var(--space-xl) 0 0">
+      <img src="shots/qs-canary-job.png" width="1242" height="690" loading="lazy" alt="GitHub Actions: canary ubuntu-26.04 at 2779532, build (24.x) failed in 53 s at Run npx playwright install chromium; npm test skipped.">
+    </figure>
+    <div class="figcap"><span>The same job on GitHub Actions.</span><a class="src" href="https://github.com/KaustubhUp025/quote-selection/actions/runs/50804934638/job/156788164854">Actions job</a></div>
+  </div>
+</section>
+
+<section class="sec" id="night">
+  <div class="container">
+    <div class="sec__head">
+      <h2>Omega ran the whole night.</h2>
+      <p>Five Omega workflows hand the work along and checkpoint every step, so a lost connection or a kill resumes instead of starting over.</p>
+    </div>
+    <figure class="card" style="margin: 0 0 var(--space-xl); padding: var(--space-lg)">
+      <svg class="tl" viewBox="0 0 1200 160" role="img" aria-labelledby="tl-t">
+  <title id="tl-t">The night of 22 December, 14:26 to 21:26 UTC: 12 cycles; a lost connection at 14:29; the fix merged into ready at 15:05; kill and resume at 15:11; the laptop slept between cycles 8 and 9; finished at 21:26.</title>
+  <rect x="687.1" y="40" width="196.4" height="72" fill="var(--color-paper-2)"/>
+  <text x="785.3" y="62" text-anchor="middle">laptop slept 43.5 min</text>
+  <text x="785.3" y="80" text-anchor="middle">the run went on by itself</text>
+  <line x1="40" y1="118" x2="1160" y2="118" stroke="currentColor" stroke-width="2"/>
+  <line x1="40.0" y1="112" x2="40.0" y2="124" stroke="currentColor" stroke-width="2"/><line x1="129.2" y1="112" x2="129.2" y2="124" stroke="currentColor" stroke-width="2"/><line x1="270.3" y1="112" x2="270.3" y2="124" stroke="currentColor" stroke-width="2"/><line x1="350.8" y1="112" x2="350.8" y2="124" stroke="currentColor" stroke-width="2"/><line x1="431.3" y1="112" x2="431.3" y2="124" stroke="currentColor" stroke-width="2"/><line x1="511.6" y1="112" x2="511.6" y2="124" stroke="currentColor" stroke-width="2"/><line x1="592.0" y1="112" x2="592.0" y2="124" stroke="currentColor" stroke-width="2"/><line x1="687.1" y1="112" x2="687.1" y2="124" stroke="currentColor" stroke-width="2"/><line x1="883.5" y1="112" x2="883.5" y2="124" stroke="currentColor" stroke-width="2"/><line x1="963.8" y1="112" x2="963.8" y2="124" stroke="currentColor" stroke-width="2"/><line x1="1044.1" y1="112" x2="1044.1" y2="124" stroke="currentColor" stroke-width="2"/><line x1="1137.8" y1="112" x2="1137.8" y2="124" stroke="currentColor" stroke-width="2"/><text x="40.0" y="146" text-anchor="middle">14:26</text><text x="200.0" y="146" text-anchor="middle">15:26</text><text x="360.0" y="146" text-anchor="middle">16:26</text><text x="520.0" y="146" text-anchor="middle">17:26</text><text x="680.0" y="146" text-anchor="middle">18:26</text><text x="840.0" y="146" text-anchor="middle">19:26</text><text x="1000.0" y="146" text-anchor="middle">20:26</text><text x="1160.0" y="146" text-anchor="middle">21:26</text>
+  <g class="ev" tabindex="0" aria-label="14:29 UTC, ledger line 216: GitHub calls failed, cycle 1 failed; the canary resumed from its checkpoint in cycle 2"><title>14:29 UTC, ledger line 216: GitHub calls failed, cycle 1 failed; the canary resumed from its checkpoint in cycle 2</title><line x1="49.2" y1="38" x2="49.2" y2="112" stroke="var(--state-block)" stroke-width="2"/><rect class="mk" x="42.2" y="23" width="14" height="14" fill="var(--state-block)"/><text class="t-strong" x="61.2" y="16" text-anchor="start">lost connection</text><rect class="hit" x="33.2" y="0" width="32" height="112"/></g>
+  <g class="ev" tabindex="0" aria-label="15:05:40 UTC: GitHub merged quote-selection PR #3 into ready/ubuntu-26.04 after both keys passed"><title>15:05:40 UTC: GitHub merged quote-selection PR #3 into ready/ubuntu-26.04 after both keys passed</title><line x1="145.2" y1="76" x2="145.2" y2="112" stroke="var(--state-pass)" stroke-width="2"/><rect class="mk" x="138.2" y="61" width="14" height="14" fill="var(--state-pass)"/><text class="t-strong" x="157.2" y="54" text-anchor="start">fix merged into ready</text><rect class="hit" x="129.2" y="38" width="32" height="74"/></g>
+  <g class="ev" tabindex="0" aria-label="15:11:14 last event, 15:11:17 night.resumed (ledger line 796)"><title>15:11:14 last event, 15:11:17 night.resumed (ledger line 796)</title><line x1="160.2" y1="106" x2="160.2" y2="112" stroke="var(--color-accent)" stroke-width="2"/><rect class="mk" x="153.2" y="91" width="14" height="14" fill="var(--color-accent)"/><text class="t-strong" x="172.2" y="84" text-anchor="start">kill -9, resume</text><rect class="hit" x="144.2" y="68" width="32" height="44"/></g>
+  <g class="ev" tabindex="0" aria-label="21:26 UTC: night.finished, 12 cycles"><title>21:26 UTC: night.finished, 12 cycles</title><line x1="1160.0" y1="38" x2="1160.0" y2="112" stroke="var(--color-ink)" stroke-width="2"/><rect class="mk" x="1153.0" y="23" width="14" height="14" fill="var(--color-ink)"/><text class="t-strong" x="1148.0" y="16" text-anchor="end">finished, 12 cycles</text><rect class="hit" x="1144.0" y="0" width="32" height="112"/></g>
+</svg>
+      <figcaption class="figcap"><span>Each tick is a cycle start. Hover or focus a marker for its ledger line.</span><a class="src" href="https://github.com/KaustubhUp025/brownout/blob/main/runs/2026-12-22/night-20261222T142613Z-4597.jsonl">night ledger</a></figcaption>
+    </figure>
+    <ol class="chain" aria-label="Omega handoffs for quote-selection">
+      <li><span class="sw" style="--c: var(--agent-scout)"></span>scout</li><li class="to" aria-hidden="true">to</li>
+      <li><span class="sw" style="--c: var(--agent-canary)"></span>canary</li><li class="to" aria-hidden="true">to</li>
+      <li><span class="sw" style="--c: var(--agent-diagnoser)"></span>diagnoser</li><li class="to" aria-hidden="true">to</li>
+      <li><span class="sw" style="--c: var(--agent-migrator)"></span>migrator, Tirion</li><li class="to" aria-hidden="true">to</li>
+      <li><span class="sw" style="--c: var(--agent-verifier)"></span>verifier</li><li class="to" aria-hidden="true">to</li>
+      <li>Merge Guard</li>
+    </ol>
+    <div class="split split--wide">
+      <div class="slab ledger" aria-label="quote-selection through the night, from the ledger">
+        <div class="slab__top"><span>quote-selection, night ledger</span><span>UTC</span></div>
+        <ol>
+          <li><span class="ln">179</span><span>14:28:33 omega.handoff <span class="r">scout to canary</span></span></li>
+          <li><span class="ln">216</span><span>14:29:40 canary <span class="f">failed: lost connection</span></span></li>
+          <li><span class="ln">235</span><span>14:59:43 workflow <span class="p">resumed at superstep 4</span></span></li>
+          <li><span class="ln">264</span><span>15:01:25 omega.handoff <span class="r">canary to diagnose</span></span></li>
+          <li><span class="ln">316</span><span>15:01:33 omega.handoff <span class="r">diagnose to migrate</span></span></li>
+          <li><span class="ln">351</span><span>15:01:43 Tirion attempt 1 <span class="f">stopped by the sandbox rule</span></span></li>
+          <li><span class="ln">401</span><span>15:02:33 omega.handoff <span class="r">migrate to verify</span></span></li>
+          <li><span class="ln">461</span><span>15:05:14 omega.handoff <span class="r">verify to guard</span></span></li>
+          <li><span class="ln">465</span><span>15:05:31 guard.armed <span class="p">PR #3, both keys</span></span></li>
+          <li><span class="ln">1200</span><span>15:17:30 provenance <span class="p">merged d495775 into ready</span></span></li>
+        </ol>
+      </div>
+      <div class="tally">
+        <div><span class="tally__fig num">239</span><p>checkpoints in one night</p></div>
+        <div><span class="tally__fig tally__fig--s num">21</span><p>handoffs between Omega workflows, across 32 workflow runs</p></div>
+        <a class="src" href="https://github.com/KaustubhUp025/brownout/tree/main/src/crew">the five workflows in src/crew</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="fixes">
+  <div class="container">
+    <div class="sec__head">
+      <h2>Two fixes, two answers.</h2>
+      <p>SonarQube passed both. Only one also passed the Guard, because only one made the failing job green on both images.</p>
+    </div>
+    <div class="split">
+      <div>
+        <div class="slab diff" aria-label="quote-selection fix by Tirion">
+          <div class="slab__top"><span>quote-selection PR #3, commit 1ea6944</span><span class="p">merged into ready</span></div>
+          <ol>
+            <li style="--i:0"><span class="del">-    "playwright": "^1.60.0",</span></li>
+            <li style="--i:1"><span class="add">+    "playwright": "^1.66.1",</span></li>
+            <li style="--i:2"><span class="s">package-lock.json regenerated, 2 files</span></li>
+            <li style="--i:3"><span>.github/ files touched  <span class="p">0</span></span></li>
+            <li style="--i:4"><span>Tirion, 2 attempts, fix in sess_37ac7b8203aebbbf</span></li>
+            <li style="--i:5"><span>cost, both attempts  $0.007803</span></li>
+            <li style="--i:6"><span>Guard  <span class="p">14 of 14 pass</span></span></li>
+          </ol>
+        </div>
+        <figure class="card" style="margin: var(--space-lg) 0 0"><img src="shots/qs-pr3-gate-merged.png" width="823" height="533" loading="lazy" alt="quote-selection PR #3: SonarQube Cloud Quality Gate passed, then merged commit d495775 into ready/ubuntu-26.04, 2 checks passed."></figure>
+        <div class="figcap"><span>Key one, then GitHub’s merge into ready.</span><a class="src" href="https://github.com/KaustubhUp025/brownout/blob/main/runs/2026-12-22/migration-KaustubhUp025-quote-selection-2779532.json">migration file</a></div>
+      </div>
+      <div>
+        <div class="tablebox">
+          <table class="spec">
+            <thead><tr><th scope="col">motion-render: the Guard blocked on</th><th scope="col">Why</th></tr></thead>
+            <tbody>
+              <tr class="blk"><td class="code">runs</td><td>&#x27;CI&#x27; on the old image: failure; &#x27;CI&#x27; on the new image: failure</td></tr><tr class="blk"><td class="code">jobs_success</td><td>&#x27;CI / node-suite&#x27; on the old image: failure; &#x27;CI / standalone-skill&#x27; on the new image: failure; &#x27;CI / node-suite&#x27; on the new image: failure</td></tr><tr class="blk"><td class="code">regression_fixed</td><td>regressed job &#x27;CI / node-suite&#x27; did not pass; regressed job &#x27;CI / standalone-skill&#x27; did not pass</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note">This fix was reused from an earlier, paused night. A second <span class="code">package.json</span> still pins the old Playwright, and one test now fails on both images. Brownout reads only the root manifest, so the Guard was right to stop it.</p>
+        <figure class="card" style="margin: var(--space-lg) 0 0"><img src="shots/mr-pr3-body.png" width="884" height="661" loading="lazy" alt="motion-render PR #3, draft: Brownout forward fix for Playwright, diagnosis evidence, Tirion session and cost $0.0066; the commit d64433b has a failing check."></figure>
+        <div class="figcap"><span>Still a draft; nothing was merged. Captured as Brownout wrote it on 22 Dec: its line “a person must merge this PR” is the wording before step 35h. Fix PRs into a ready branch now say GitHub may merge them there after both keys pass, never into main.</span><a class="src" href="https://github.com/KaustubhUp025/brownout/blob/main/runs/2026-12-22/guard-KaustubhUp025-motion-render-d64433b.json">guard file</a></div>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="sec" id="built-by-tirion">
+  <div class="container">
+    <div class="sec__head">
+      <h2>Tirion built Brownout. SonarQube failed it seven times.</h2>
+      <p>Brownout’s code is written by Tirion from specs. The gate on main passes today. When the gate went red, a later spec sent the findings back to Tirion until it passed.</p>
+    </div>
+    <div class="figs">
+      <div><span class="tally__fig tally__fig--s num">103</span><p>prompt files in prompts/, the specs Tirion built from</p></div>
+      <div><span class="tally__fig tally__fig--s num">69</span><p>commits on main titled “built by Tirion”</p></div>
+      <div><span class="tally__fig tally__fig--s num">7</span><p>red gates, each repaired by a later Tirion step</p></div>
+    </div>
+    <div class="tablebox">
+      <table class="spec gates">
+        <thead><tr><th scope="col">Tirion built</th><th scope="col">SonarQube Cloud</th><th scope="col">What failed</th><th scope="col">Tirion fixed in</th><th scope="col">Where</th></tr></thead>
+        <tbody><tr style="--i:0"><td><a href="https://github.com/KaustubhUp025/brownout/commit/6667dff">Step 1</a> <span class="code muted">6667dff</span></td><td><span class="gate"><span class="gate__red">failed, reliability C, 5.5% duplication</span><span class="gate__green">passed</span></span></td><td>still red at Step 1b and Step 2 (security C)</td><td><a href="https://github.com/KaustubhUp025/brownout/commit/28e0976">Step 3</a> <span class="code muted">28e0976</span></td><td><span class="muted">pushed to main</span></td></tr><tr style="--i:1"><td><a href="https://github.com/KaustubhUp025/brownout/commit/62830cf">Step 5</a> <span class="code muted">62830cf</span></td><td><span class="gate"><span class="gate__red">failed, 4.5% duplication</span><span class="gate__green">passed</span></span></td><td>still red through Step 5f</td><td><a href="https://github.com/KaustubhUp025/brownout/commit/fefc16e">Step 5g</a> <span class="code muted">fefc16e</span></td><td><a class="src" href="https://github.com/KaustubhUp025/brownout/pull/1">PR #1</a></td></tr><tr style="--i:2"><td><a href="https://github.com/KaustubhUp025/brownout/commit/0d2c5b3">Step 6b</a> <span class="code muted">0d2c5b3</span></td><td><span class="gate"><span class="gate__red">failed, reliability D</span><span class="gate__green">passed</span></span></td><td><span class="code">S2871</span>, sort without a compare function</td><td><a href="https://github.com/KaustubhUp025/brownout/commit/abb4cd8">Step 6c</a> <span class="code muted">abb4cd8</span></td><td><a class="src" href="https://github.com/KaustubhUp025/brownout/pull/9">PR #9</a></td></tr><tr style="--i:3"><td><a href="https://github.com/KaustubhUp025/brownout/commit/340c553">Step 8b</a> <span class="code muted">340c553</span></td><td><span class="gate"><span class="gate__red">failed, reliability C</span><span class="gate__green">passed</span></span></td><td><span class="code">S6324</span>, control characters in a regex</td><td><a href="https://github.com/KaustubhUp025/brownout/commit/003473d">Step 8c</a> <span class="code muted">003473d</span></td><td><a class="src" href="https://github.com/KaustubhUp025/brownout/pull/11">PR #11</a></td></tr><tr style="--i:4"><td><a href="https://github.com/KaustubhUp025/brownout/commit/63274dd">Step 11</a> <span class="code muted">63274dd</span></td><td><span class="gate"><span class="gate__red">failed, reliability D</span><span class="gate__green">passed</span></span></td><td><span class="code">S2871</span> in <span class="code">src/sandbox/workHash.ts</span>, still red at Step 11a</td><td><a href="https://github.com/KaustubhUp025/brownout/commit/ac7ee17">Step 11b</a> <span class="code muted">ac7ee17</span></td><td><a class="src" href="https://github.com/KaustubhUp025/brownout/pull/16">PR #16</a></td></tr><tr style="--i:5"><td><a href="https://github.com/KaustubhUp025/brownout/commit/0cb8753">Step 14</a> <span class="code muted">0cb8753</span></td><td><span class="gate"><span class="gate__red">failed, reliability D</span><span class="gate__green">passed</span></span></td><td><span class="code">S2871</span>, four critical bugs, PR #21</td><td><a href="https://github.com/KaustubhUp025/brownout/commit/4f289ee">Step 14d</a> <span class="code muted">4f289ee</span></td><td><a class="src" href="https://github.com/KaustubhUp025/brownout/pull/22">PR #22</a></td></tr><tr style="--i:6"><td><a href="https://github.com/KaustubhUp025/brownout/commit/b397bd5">Step 30</a> <span class="code muted">b397bd5</span></td><td><span class="gate"><span class="gate__red">failed, security B</span><span class="gate__green">passed</span></span></td><td>two findings in the replay</td><td><a href="https://github.com/KaustubhUp025/brownout/commit/ce9d290">Step 30e</a> <span class="code muted">ce9d290</span></td><td><a class="src" href="https://github.com/KaustubhUp025/brownout/pull/40">PR #40</a></td></tr></tbody>
+      </table>
+    </div>
+    <div class="figcap"><span>Gate results are SonarQube Cloud’s own check runs on each commit.</span><a class="src" href="https://github.com/KaustubhUp025/brownout/tree/main/prompts">all specs</a></div>
+  </div>
+</section>
+
+
+<section class="sec" id="kill">
+  <div class="container">
+    <div class="sec__head">
+      <h2>Pull the plug. It picks up where it stopped.</h2>
+      <p>At 15:11 the night was killed with <span class="code">kill -9</span> in the middle of a canary. Three seconds later it resumed from Omega’s last checkpoint; finished stages were not run or paid again.</p>
+    </div>
+    <div class="split split--wide">
+      <div class="slab ledger" aria-label="Kill and resume, ledger lines 794 to 800">
+        <div class="slab__top"><span>night ledger</span><span>lines 794 to 800</span></div>
+        <ol>
+          <li><span class="ln">794</span><span>15:11:13.179 prepare_branches <span class="s">started</span></span></li><li><span class="ln">795</span><span>15:11:14.307 prepare_branches <span class="s">resume.reused</span></span></li><li><span class="ln">796</span><span>15:11:17.530 night <span class="p">night.resumed</span></span></li><li><span class="ln">797</span><span>15:11:17.531 night <span class="s">heartbeat</span></span></li><li><span class="ln">798</span><span>15:11:18.133 night <span class="s">stage.started</span></span></li><li><span class="ln">799</span><span>15:11:18.134 workflow <span class="p">resumed</span></span></li><li><span class="ln">800</span><span>15:11:18.144 omega <span class="s">workflow.started</span></span></li>
+        </ol>
+      </div>
+      <div class="tally">
+        <div><span class="tally__fig num">3.2</span><p>seconds from the last event to night.resumed</p></div>
+        <div><span class="tally__fig tally__fig--s num">1</span><p>pull request and 1 paid call, not two, when the replay kills Brownout right after it opens a fix PR</p></div>
+        <a class="src" href="https://github.com/KaustubhUp025/brownout/blob/main/runs/2026-12-22/night-20261222T142613Z-4597.jsonl">night ledger</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="limits">
+  <div class="container">
+    <div class="sec__head">
+      <h2>What it does not do yet.</h2>
+      <p>Judges should know these before they run it.</p>
+    </div>
+    <ul class="limits">
+      <li><b>One merged fix, and it is a Playwright upgrade.</b><span>Other kinds of breakage were diagnosed and handed to a person.</span></li>
+      <li><b>Only the root package.json and lockfile.</b><span>motion-render’s second package.json is why its fix failed.</span></li>
+      <li><b>Two forks start before their owners’ own fixes.</b><span>dba-master and kiwi-js run from the commit before the fix, to have a real regression to find.</span></li>
+      <li><b>Jobs red on both images are not judged.</b><span>apitap and crx-gcal-url-opener each have one; they are not called healthy.</span></li>
+      <li><b>The Guard does not notice removed dependencies or emptied test bodies.</b><span>Named in docs/HANDOFF.md.</span></li>
+      <li><b>6 h 11 min alive, not 7 hours unbroken.</b><span>The laptop slept 43.5 minutes and the run went on by itself.</span></li>
+    </ul>
+  </div>
+</section>
+
+<section class="sec" id="replay">
+  <div class="container">
+    <div class="sec__head">
+      <h2>Run the kill test yourself.</h2>
+      <p>A replay of a kill and a resume. No keys, no forks, no spend.</p>
+    </div>
+    <pre class="cmd" aria-label="Commands"><span class="s">$</span> git clone https://github.com/KaustubhUp025/brownout
+<span class="s">$</span> cd brownout &amp;&amp; npm ci
+<span class="s">$</span> npm run judge:kill-test</pre>
+    <div class="figcap"><span>This is a replay. The real kill is the ledger above.</span><a class="src" href="https://github.com/KaustubhUp025/brownout/tree/main/src/replay">src/replay</a></div>
+  </div>
+</section>
+<section class="band" id="built">
+  <div class="container">
+    <h2>Built with</h2>
+    <div class="grid3">
+      <a class="sponsor" href="https://github.com/KaustubhUp025/brownout/tree/main/src/crew">
+        <span class="sponsor__org">Future AGI</span><span class="sponsor__tool">Omega</span>
+        <span class="code sponsor__pkg">@future-agi/omega-core</span>
+        <p>Runs the crew as five workflows: 21 handoffs and 239 checkpoints in one night.</p><span class="sponsor__link">src/crew</span>
+      </a>
+      <a class="sponsor" href="https://github.com/KaustubhUp025/brownout/tree/main/src/migrator">
+        <span class="sponsor__org">SonarSource</span><span class="sponsor__tool">Tirion</span>
+        <span class="code sponsor__pkg">headless, in a sandbox</span>
+        <p>Wrote Brownout itself, 69 commits from 103 prompt files, and wrote the night’s merged fix.</p><span class="sponsor__link">src/migrator</span>
+      </a>
+      <a class="sponsor" href="https://github.com/KaustubhUp025/brownout/tree/main/src/verifier">
+        <span class="sponsor__org">SonarSource</span><span class="sponsor__tool">SonarQube Cloud</span>
+        <span class="code sponsor__pkg">quality gate, key one</span>
+        <p>Key one on every fix, and the gate on every Brownout PR. It failed Tirion’s own code 7 times.</p><span class="sponsor__link">src/verifier</span>
+      </a>
+    </div>
+    <p class="fine">Omega and Future AGI belong to Future AGI, Inc. Tirion, SonarQube and SonarSource belong to SonarSource SA. Brownout CI is an independent entry for WeMakeDevs Night Shift and is not their product.</p>
+  </div>
+</section>
+
+</main>
+
+<footer class="close">
+  <div class="container">
+    <p>Brownout CI is open source under Apache-2.0. Every number on this page links to the run file or the GitHub page it came from.</p>
+    <a class="btn btn--primary" href="https://github.com/KaustubhUp025/brownout">Read the code</a>
+  </div>
+</footer>
+
+<script>
+(() => {
+  const mq = matchMedia('(prefers-reduced-motion: reduce)');
+  const root = document.documentElement;
+  const set = () => root.classList.toggle('anim', !mq.matches);
+  set(); mq.addEventListener('change', set);
+  const io = new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle('is-on', e.isIntersecting)), { threshold: 0.15 });
+  document.querySelectorAll('.lock, .run, .rail, .ledger, .diff, .gates').forEach((el) => io.observe(el));
+})();
+</script>
+<script>window.hallmarkSlots = (m) => { for (const [k, v] of Object.entries(m)) { const s = document.querySelector(`[data-slot="${k}"]`); if (!s) continue; const im = new Image(); im.src = typeof v === 'string' ? v : v.src; im.alt = (typeof v === 'object' && v.alt) || s.dataset.alt || ''; s.querySelectorAll(':scope > img').forEach((o) => o.remove()); s.prepend(im); } };
+document.querySelectorAll('[data-slot] img').forEach((i) => { if (i.complete && !i.naturalWidth) i.remove(); else i.addEventListener('error', () => i.remove(), { once: true }); });</script>
+</body>
+</html>
