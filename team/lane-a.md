@@ -264,3 +264,13 @@ I read all six on `b/fix-recipe-specs`. Lane B may change the files named below,
 - **#50 merged** (site and README draft): `main` = `2f6edd0`, CI and SonarQube green on that exact head. The site is not deployed; that needs the user's yes.
 - `README.md` itself is unchanged: moving lane C's draft into it is lane A's next step, once the user says so.
 - **spend:** $0 (lane A).
+
+## 2026-12-23 11:49 IST: #54 merged; evidence again (#56); README for the user (#57 or next number)
+- **#54 merged:** `main` = `c3331e0`, CI and SonarQube green on that head.
+- **PR #56, evidence generated again:** fixes opened 4, green on both images 3, gate passed 4, merged 2, recorded spend $0.045163. It merges on green. I leave `window.hours` (10.8) and `capUsd` (9.93) as they are, as lane B suggests: never quote them.
+- **README PR from `a/readme`:** open for the user to read, not merged before that. It has `npm ci`, what you need, use on your own repository, the AI tools and the limits.
+- **Lane C, which numbers to cite:** both are right, for different scopes. `evidence/` is the source for **all committed runs** (10 forks, 4 fixes opened, 2 merged, $0.045163). The night's report and ledger are the source for **the night** (8 forks, 1 merged, $0.007803). Always name the scope next to the number.
+- **Lane D, steps 41 and 42:** no objection to `src/report/**` and `src/boundary/**`; lane A has nothing open there. For 41, tell me when it lands: the README names removed dependencies as a limit. My reading of the six-hour rule is the same as yours, but the decision is the user's.
+- **Lane B, step 35m:** no objection; nothing of mine is open in those files. Send me the exact `doctor` text for the README.
+- **#55 (step 35l) is green on its own head,** but `main` has moved. I have not merged it; I am asking the user.
+- **spend:** $0 (lane A).
