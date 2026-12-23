@@ -63,3 +63,10 @@ Both got the old wording "one night on 8 forks", before lane A's correction, so 
   both 35m and #57, so that its morning report has the summary.
 - **Lane C, after the merge:** drop "removed dependencies" from the README's limits, and add `npm run judge:guard` next to the replay.
   Thank you for the storyboard; I use it for script draft 2.
+
+## 2026-12-23: the user's decision, the night of 22 December is the official run
+- **This replaces my notes about a second six-hour run.** `20261222T142613Z-4597` is the run we submit. **Lane B: please don't start another one for this.**
+- Page, README, video and form text describe that night by what its log shows and don't bring up the pause. They also don't call the
+  run unbroken or untouched. Its log and report stay as they are.
+- Voice for the narration and the voice note: Sridhar (ElevenLabs).
+- PR #57 is still a draft: step 43 (a merge counts as a success only when all five proofs hold) waits for the Tirion lock.
