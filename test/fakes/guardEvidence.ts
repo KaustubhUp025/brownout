@@ -86,6 +86,12 @@ export function setPackageJson(e: GuardEvidence, edit: (text: string) => string)
   e.diff.files[0].headContent = e.headPackageJson;
 }
 
+/** Replaces the base package.json, in the diff and beside it. */
+export function setBasePackageJson(e: GuardEvidence, edit: (text: string) => string): void {
+  e.basePackageJson = edit(e.basePackageJson!);
+  e.diff.files[0].baseContent = e.basePackageJson;
+}
+
 export const setLock = (e: GuardEvidence, edit: (text: string) => string) => {
   e.diff.files[1].headContent = edit(e.diff.files[1].headContent!);
 };

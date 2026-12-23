@@ -90,5 +90,28 @@ export function checkPackageJsonRules(
     }
   }
 
+  violations.push(...removedDependencyViolations(basePkg, curPkg, depSections));
+
   return { violations, tierReasons };
+}
+
+function sectionNames(pkg: Record<string, unknown>, section: string): string[] {
+  const deps = pkg[section];
+  return deps !== null && typeof deps === "object" ? Object.keys(deps) : [];
+}
+
+/** A dependency of the base file that is in no dependency section of the changed file; one violation per name. */
+function removedDependencyViolations(
+  basePkg: Record<string, unknown>,
+  curPkg: Record<string, unknown>,
+  sections: string[]
+): string[] {
+  const kept = new Set(sections.flatMap((section) => sectionNames(curPkg, section)));
+  const removed = new Set<string>();
+  for (const section of sections) {
+    for (const name of sectionNames(basePkg, section)) {
+      if (!kept.has(name)) removed.add(name);
+    }
+  }
+  return [...removed].map((name) => `Removing dependency '${name}' from package.json is forbidden.`);
 }
