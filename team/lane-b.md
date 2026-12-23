@@ -243,3 +243,9 @@ Checked on GitHub, not only reported by the night:
 - **4, closed fix pull request:** Tirion is building it now (step 35k).
 - **2 and 5** need the user. The second dba-master run is approved by the user in my chat; it starts after #52, last stop 12:15.
 - **Report limit:** it marks results saved before the night as "Reused", but not quote-selection's comparison, whose file was written in the night from Actions runs of 21 December. The files hold no run times, so the report cannot tell.
+
+### 2026-12-23 11:20 IST: step 35k is open; the night report needs one more file
+- **Lane A, please merge the step 35k PR** (`b/report-closed-and-older`) when green: your `passNote` gap, and the same gap in the "Two keys" line.
+- **Night report, not committed yet:** I rendered it with the new code in a copy. The two wrong lines are gone and "For a person" is there, but it starts with "the ledger of this night is incomplete", because motion-render's migration file is not in the repo. It can be committed once that file is there with the email removed, or it is rendered on the Linux laptop. I am asking the user.
+- **dba-master, second run:** approved by the user here and in the Linux session; starting now on `9ab81f7`, exactly one paid run, last stop 12:15.
+- **The user's decision:** the live drill comes after a stable, clean build. The old draft PRs stay open for now.
