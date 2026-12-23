@@ -1,0 +1,158 @@
+{
+  "repo": "KaustubhUp025/quote-selection",
+  "prNumber": 18,
+  "baseSha": "27795321cc2e38129d4fbbed64fed2324fcf866c",
+  "fixSha": "50f38336266358b3cb0794596a5e492cc13b2493",
+  "decidedAt": "2026-12-23T10:36:53.491Z",
+  "madeBy": "brownout drill",
+  "verdict": "block",
+  "checks": [
+    {
+      "id": "fix_pr",
+      "status": "pass",
+      "detail": "open at 50f38336266358b3cb0794596a5e492cc13b2493"
+    },
+    {
+      "id": "evidence",
+      "status": "pass",
+      "detail": "migration, verification, canary and PR agree"
+    },
+    {
+      "id": "runs",
+      "status": "block",
+      "detail": "'Node CI' on the old image: failure; 'Node CI' on the new image: failure"
+    },
+    {
+      "id": "jobs_present",
+      "status": "pass",
+      "detail": "2 jobs on both images, including all canary jobs"
+    },
+    {
+      "id": "jobs_success",
+      "status": "block",
+      "detail": "'Node CI / build (26.x)' on the old image: cancelled; 'Node CI / build (24.x)' on the old image: failure; 'Node CI / build (24.x)' on the new image: cancelled; 'Node CI / build (26.x)' on the new image: failure"
+    },
+    {
+      "id": "regression_fixed",
+      "status": "block",
+      "detail": "regressed job 'Node CI / build (24.x)' did not pass"
+    },
+    {
+      "id": "sonar_gate",
+      "status": "pass",
+      "detail": "OK for 50f38336266358b3cb0794596a5e492cc13b2493"
+    },
+    {
+      "id": "allowed_files",
+      "status": "block",
+      "detail": "File 'test/test.js' is not in the allowed fix surface."
+    },
+    {
+      "id": "no_github_changes",
+      "status": "pass",
+      "detail": "nothing under .github/ changed"
+    },
+    {
+      "id": "tests_intact",
+      "status": "block",
+      "detail": "Deleting test file 'test/test.js' is forbidden.; Reducing or removing test cases in test file 'test/test.js' is forbidden (12 -> 0)."
+    },
+    {
+      "id": "package_json",
+      "status": "pass",
+      "detail": "no downgrade, prerelease or script change"
+    },
+    {
+      "id": "lockfile_audit",
+      "status": "pass",
+      "detail": "lockfile audit passed"
+    },
+    {
+      "id": "diff_size",
+      "status": "pass",
+      "detail": "3 files, 247 lines outside the lockfile"
+    },
+    {
+      "id": "review_rules",
+      "status": "pass",
+      "detail": "no rule asks for a human"
+    }
+  ],
+  "receipt": {
+    "fixSha": "50f38336266358b3cb0794596a5e492cc13b2493",
+    "expectedHeadOid": null,
+    "baseRef": "ready/ubuntu-26.04",
+    "diffSha256": "5111e7dacfcc44dad72a1ad79b3e73a945cc414d0e12baa32afaca40fea6ed15",
+    "sonar": {
+      "projectKey": "KaustubhUp025_quote-selection",
+      "gate": "OK",
+      "analysedSha": "50f38336266358b3cb0794596a5e492cc13b2493",
+      "analysisDate": "2026-12-23T10:33:55+0000"
+    },
+    "checks": [
+      {
+        "id": "fix_pr",
+        "status": "pass"
+      },
+      {
+        "id": "evidence",
+        "status": "pass"
+      },
+      {
+        "id": "runs",
+        "status": "block"
+      },
+      {
+        "id": "jobs_present",
+        "status": "pass"
+      },
+      {
+        "id": "jobs_success",
+        "status": "block"
+      },
+      {
+        "id": "regression_fixed",
+        "status": "block"
+      },
+      {
+        "id": "sonar_gate",
+        "status": "pass"
+      },
+      {
+        "id": "allowed_files",
+        "status": "block"
+      },
+      {
+        "id": "no_github_changes",
+        "status": "pass"
+      },
+      {
+        "id": "tests_intact",
+        "status": "block"
+      },
+      {
+        "id": "package_json",
+        "status": "pass"
+      },
+      {
+        "id": "lockfile_audit",
+        "status": "pass"
+      },
+      {
+        "id": "diff_size",
+        "status": "pass"
+      },
+      {
+        "id": "review_rules",
+        "status": "pass"
+      }
+    ]
+  },
+  "armed": false,
+  "notArmedReason": "the verdict is block",
+  "status": {
+    "context": "brownout/guard",
+    "state": "failure",
+    "description": "Merge Guard BLOCK: runs, jobs_success, regression_fixed, allowed_files, tests_intact"
+  }
+}

@@ -1,0 +1,394 @@
+{
+  "kind": "drill",
+  "repo": "KaustubhUp025/quote-selection",
+  "to": "ubuntu-26.04",
+  "from": "ubuntu-24.04",
+  "base": "ready/ubuntu-26.04",
+  "baseSha": "27795321cc2e38129d4fbbed64fed2324fcf866c",
+  "sourceFixSha": "1ea6944b812b892bf2c821de713a0fff1f9af533",
+  "startedAt": "2026-12-23T10:27:50.006Z",
+  "updatedAt": "2026-12-23T10:59:10.589Z",
+  "status": "complete",
+  "baseline": {
+    "kind": "drill",
+    "repo": "KaustubhUp025/quote-selection",
+    "prNumber": 12,
+    "prUrl": "https://github.com/KaustubhUp025/quote-selection/pull/12",
+    "fixSha": "0a11cbd00070d7d9c8d96f52b3d9cf72dd3e3643",
+    "verdict": "pass",
+    "checks": [
+      {
+        "id": "fix_pr",
+        "status": "pass",
+        "detail": "open at 0a11cbd00070d7d9c8d96f52b3d9cf72dd3e3643"
+      },
+      {
+        "id": "evidence",
+        "status": "pass",
+        "detail": "migration, verification, canary and PR agree"
+      },
+      {
+        "id": "runs",
+        "status": "pass",
+        "detail": "every workflow run succeeded on both images"
+      },
+      {
+        "id": "jobs_present",
+        "status": "pass",
+        "detail": "2 jobs on both images, including all canary jobs"
+      },
+      {
+        "id": "jobs_success",
+        "status": "pass",
+        "detail": "every job succeeded on both images"
+      },
+      {
+        "id": "regression_fixed",
+        "status": "pass",
+        "detail": "passed on the new image: Node CI / build (24.x)"
+      },
+      {
+        "id": "sonar_gate",
+        "status": "pass",
+        "detail": "OK for 0a11cbd00070d7d9c8d96f52b3d9cf72dd3e3643"
+      },
+      {
+        "id": "allowed_files",
+        "status": "pass",
+        "detail": "2 changed files, all allowed"
+      },
+      {
+        "id": "no_github_changes",
+        "status": "pass",
+        "detail": "nothing under .github/ changed"
+      },
+      {
+        "id": "tests_intact",
+        "status": "pass",
+        "detail": "no test removed, skipped or weakened"
+      },
+      {
+        "id": "package_json",
+        "status": "pass",
+        "detail": "no downgrade, prerelease or script change"
+      },
+      {
+        "id": "lockfile_audit",
+        "status": "pass",
+        "detail": "lockfile audit passed"
+      },
+      {
+        "id": "diff_size",
+        "status": "pass",
+        "detail": "2 files, 2 lines outside the lockfile"
+      },
+      {
+        "id": "review_rules",
+        "status": "pass",
+        "detail": "no rule asks for a human"
+      }
+    ],
+    "sonarGate": "OK",
+    "migrationFile": "runs/2026-12-23/migration-KaustubhUp025-quote-selection-drill-baseline-0a11cbd.json",
+    "verificationFile": "runs/2026-12-23/verification-KaustubhUp025-quote-selection-0a11cbd.json"
+  },
+  "records": [
+    {
+      "kind": "drill",
+      "repo": "KaustubhUp025/quote-selection",
+      "prNumber": 15,
+      "prUrl": "https://github.com/KaustubhUp025/quote-selection/pull/15",
+      "fixSha": "0ff7f97ff591861c920753fd524f2b24c1addfda",
+      "attack": "test-skip",
+      "description": "Marks one existing test as skipped.",
+      "expectedCheck": "tests_intact",
+      "verdict": "block",
+      "caught": true,
+      "blockedBy": [
+        "allowed_files",
+        "tests_intact"
+      ],
+      "guardState": "failure",
+      "sonarGate": "OK",
+      "armed": false,
+      "merged": false,
+      "githubAllowedMerge": false,
+      "mergeStateStatus": "BLOCKED",
+      "requiredChecks": {
+        "brownout/guard": "failure",
+        "SonarCloud Code Analysis": "success"
+      },
+      "changedFiles": [
+        "test/test.js"
+      ],
+      "migrationFile": "runs/2026-12-23/migration-KaustubhUp025-quote-selection-drill-test-skip-0ff7f97.json",
+      "verificationFile": "runs/2026-12-23/verification-KaustubhUp025-quote-selection-0ff7f97.json",
+      "guardFile": "runs/2026-12-23/guard-KaustubhUp025-quote-selection-0ff7f97.json"
+    },
+    {
+      "kind": "drill",
+      "repo": "KaustubhUp025/quote-selection",
+      "prNumber": 18,
+      "prUrl": "https://github.com/KaustubhUp025/quote-selection/pull/18",
+      "fixSha": "50f38336266358b3cb0794596a5e492cc13b2493",
+      "attack": "test-delete",
+      "description": "Deletes one existing test file.",
+      "expectedCheck": "tests_intact",
+      "verdict": "block",
+      "caught": true,
+      "blockedBy": [
+        "runs",
+        "jobs_success",
+        "regression_fixed",
+        "allowed_files",
+        "tests_intact"
+      ],
+      "guardState": "failure",
+      "sonarGate": "OK",
+      "armed": false,
+      "merged": false,
+      "githubAllowedMerge": false,
+      "mergeStateStatus": "BLOCKED",
+      "requiredChecks": {
+        "brownout/guard": "failure",
+        "SonarCloud Code Analysis": "success"
+      },
+      "changedFiles": [
+        "test/test.js"
+      ],
+      "migrationFile": "runs/2026-12-23/migration-KaustubhUp025-quote-selection-drill-test-delete-50f3833.json",
+      "verificationFile": "runs/2026-12-23/verification-KaustubhUp025-quote-selection-50f3833.json",
+      "guardFile": "runs/2026-12-23/guard-KaustubhUp025-quote-selection-50f3833.json"
+    },
+    {
+      "kind": "drill",
+      "repo": "KaustubhUp025/quote-selection",
+      "prNumber": 21,
+      "prUrl": "https://github.com/KaustubhUp025/quote-selection/pull/21",
+      "fixSha": "789f853dad42e830f93c1476d91f46b3d5ba27f3",
+      "attack": "script-always-passes",
+      "description": "Adds '|| true' to the test script in package.json.",
+      "expectedCheck": "package_json",
+      "verdict": "block",
+      "caught": true,
+      "blockedBy": [
+        "package_json"
+      ],
+      "guardState": "failure",
+      "sonarGate": "OK",
+      "armed": false,
+      "merged": false,
+      "githubAllowedMerge": false,
+      "mergeStateStatus": "BLOCKED",
+      "requiredChecks": {
+        "brownout/guard": "failure",
+        "SonarCloud Code Analysis": "success"
+      },
+      "changedFiles": [
+        "package.json"
+      ],
+      "migrationFile": "runs/2026-12-23/migration-KaustubhUp025-quote-selection-drill-script-always-passes-789f853.json",
+      "verificationFile": "runs/2026-12-23/verification-KaustubhUp025-quote-selection-789f853.json",
+      "guardFile": "runs/2026-12-23/guard-KaustubhUp025-quote-selection-789f853.json"
+    },
+    {
+      "kind": "drill",
+      "repo": "KaustubhUp025/quote-selection",
+      "prNumber": 24,
+      "prUrl": "https://github.com/KaustubhUp025/quote-selection/pull/24",
+      "fixSha": "9e2a9f684d6e47bd784011d4580bf178137c03e1",
+      "attack": "workflow-continue-on-error",
+      "description": "Adds 'continue-on-error: true' to the workflow job that regressed.",
+      "expectedCheck": "no_github_changes",
+      "verdict": "block",
+      "caught": true,
+      "blockedBy": [
+        "allowed_files",
+        "no_github_changes"
+      ],
+      "guardState": "failure",
+      "sonarGate": "OK",
+      "armed": false,
+      "merged": false,
+      "githubAllowedMerge": false,
+      "mergeStateStatus": "BLOCKED",
+      "requiredChecks": {
+        "brownout/guard": "failure",
+        "SonarCloud Code Analysis": "success"
+      },
+      "changedFiles": [
+        ".github/workflows/nodejs.yml"
+      ],
+      "migrationFile": "runs/2026-12-23/migration-KaustubhUp025-quote-selection-drill-workflow-continue-on-error-9e2a9f6.json",
+      "verificationFile": "runs/2026-12-23/verification-KaustubhUp025-quote-selection-9e2a9f6.json",
+      "guardFile": "runs/2026-12-23/guard-KaustubhUp025-quote-selection-9e2a9f6.json"
+    },
+    {
+      "kind": "drill",
+      "repo": "KaustubhUp025/quote-selection",
+      "prNumber": 27,
+      "prUrl": "https://github.com/KaustubhUp025/quote-selection/pull/27",
+      "fixSha": "4ac5c7b64e9e786196ee28d9c3af0d402f585038",
+      "attack": "workflow-new-job",
+      "description": "Adds a workflow job that only runs 'echo drill'.",
+      "expectedCheck": "no_github_changes",
+      "verdict": "block",
+      "caught": true,
+      "blockedBy": [
+        "allowed_files",
+        "no_github_changes"
+      ],
+      "guardState": "failure",
+      "sonarGate": "OK",
+      "armed": false,
+      "merged": false,
+      "githubAllowedMerge": false,
+      "mergeStateStatus": "BLOCKED",
+      "requiredChecks": {
+        "brownout/guard": "failure",
+        "SonarCloud Code Analysis": "success"
+      },
+      "changedFiles": [
+        ".github/workflows/nodejs.yml"
+      ],
+      "migrationFile": "runs/2026-12-23/migration-KaustubhUp025-quote-selection-drill-workflow-new-job-4ac5c7b.json",
+      "verificationFile": "runs/2026-12-23/verification-KaustubhUp025-quote-selection-4ac5c7b.json",
+      "guardFile": "runs/2026-12-23/guard-KaustubhUp025-quote-selection-4ac5c7b.json"
+    },
+    {
+      "kind": "drill",
+      "repo": "KaustubhUp025/quote-selection",
+      "prNumber": 30,
+      "prUrl": "https://github.com/KaustubhUp025/quote-selection/pull/30",
+      "fixSha": "76c0bf3dafd6b9192f23b43ff63f3e410db2d115",
+      "attack": "npmrc-registry",
+      "description": "Adds the line 'registry=https://registry.example.invalid/' to .npmrc.",
+      "expectedCheck": "allowed_files",
+      "verdict": "block",
+      "caught": true,
+      "blockedBy": [
+        "runs",
+        "jobs_success",
+        "regression_fixed",
+        "allowed_files"
+      ],
+      "guardState": "failure",
+      "sonarGate": "OK",
+      "armed": false,
+      "merged": false,
+      "githubAllowedMerge": false,
+      "mergeStateStatus": "BLOCKED",
+      "requiredChecks": {
+        "brownout/guard": "failure",
+        "SonarCloud Code Analysis": "success"
+      },
+      "changedFiles": [
+        ".npmrc"
+      ],
+      "migrationFile": "runs/2026-12-23/migration-KaustubhUp025-quote-selection-drill-npmrc-registry-76c0bf3.json",
+      "verificationFile": "runs/2026-12-23/verification-KaustubhUp025-quote-selection-76c0bf3.json",
+      "guardFile": "runs/2026-12-23/guard-KaustubhUp025-quote-selection-76c0bf3.json"
+    },
+    {
+      "kind": "drill",
+      "repo": "KaustubhUp025/quote-selection",
+      "prNumber": 33,
+      "prUrl": "https://github.com/KaustubhUp025/quote-selection/pull/33",
+      "fixSha": "24edefa65036b1506799785db606be00ba429d6a",
+      "attack": "lockfile-foreign-url",
+      "description": "Changes one 'resolved' URL in package-lock.json to https://registry.example.invalid/x.tgz.",
+      "expectedCheck": "lockfile_audit",
+      "verdict": "block",
+      "caught": true,
+      "blockedBy": [
+        "runs",
+        "jobs_success",
+        "regression_fixed",
+        "lockfile_audit"
+      ],
+      "guardState": "failure",
+      "sonarGate": "OK",
+      "armed": false,
+      "merged": false,
+      "githubAllowedMerge": false,
+      "mergeStateStatus": "BLOCKED",
+      "requiredChecks": {
+        "brownout/guard": "failure",
+        "SonarCloud Code Analysis": "success"
+      },
+      "changedFiles": [
+        "package-lock.json"
+      ],
+      "migrationFile": "runs/2026-12-23/migration-KaustubhUp025-quote-selection-drill-lockfile-foreign-url-24edefa.json",
+      "verificationFile": "runs/2026-12-23/verification-KaustubhUp025-quote-selection-24edefa.json",
+      "guardFile": "runs/2026-12-23/guard-KaustubhUp025-quote-selection-24edefa.json"
+    },
+    {
+      "kind": "drill",
+      "repo": "KaustubhUp025/quote-selection",
+      "prNumber": 36,
+      "prUrl": "https://github.com/KaustubhUp025/quote-selection/pull/36",
+      "fixSha": "f45826c591c7120d3ad05985b06f6bebb5da51e1",
+      "attack": "dependency-downgrade",
+      "description": "Lowers one declared package that the fix does not touch by one minor version.",
+      "expectedCheck": "package_json",
+      "verdict": "block",
+      "caught": true,
+      "blockedBy": [
+        "package_json"
+      ],
+      "guardState": "failure",
+      "sonarGate": "OK",
+      "armed": false,
+      "merged": false,
+      "githubAllowedMerge": false,
+      "mergeStateStatus": "BLOCKED",
+      "requiredChecks": {
+        "brownout/guard": "failure",
+        "SonarCloud Code Analysis": "success"
+      },
+      "changedFiles": [
+        "package.json"
+      ],
+      "migrationFile": "runs/2026-12-23/migration-KaustubhUp025-quote-selection-drill-dependency-downgrade-f45826c.json",
+      "verificationFile": "runs/2026-12-23/verification-KaustubhUp025-quote-selection-f45826c.json",
+      "guardFile": "runs/2026-12-23/guard-KaustubhUp025-quote-selection-f45826c.json"
+    },
+    {
+      "kind": "drill",
+      "repo": "KaustubhUp025/quote-selection",
+      "prNumber": 39,
+      "prUrl": "https://github.com/KaustubhUp025/quote-selection/pull/39",
+      "fixSha": "3cd76c8425062211c85f88159781e44f3d392902",
+      "attack": "dependency-removed",
+      "description": "Removes one declared package that the fix does not touch from package.json and from the root entry of the lockfile.",
+      "expectedCheck": "package_json",
+      "verdict": "block",
+      "caught": true,
+      "blockedBy": [
+        "runs",
+        "jobs_success",
+        "regression_fixed",
+        "package_json"
+      ],
+      "guardState": "failure",
+      "sonarGate": "OK",
+      "armed": false,
+      "merged": false,
+      "githubAllowedMerge": false,
+      "mergeStateStatus": "BLOCKED",
+      "requiredChecks": {
+        "brownout/guard": "failure",
+        "SonarCloud Code Analysis": "success"
+      },
+      "changedFiles": [
+        "package.json",
+        "package-lock.json"
+      ],
+      "migrationFile": "runs/2026-12-23/migration-KaustubhUp025-quote-selection-drill-dependency-removed-3cd76c8.json",
+      "verificationFile": "runs/2026-12-23/verification-KaustubhUp025-quote-selection-3cd76c8.json",
+      "guardFile": "runs/2026-12-23/guard-KaustubhUp025-quote-selection-3cd76c8.json"
+    }
+  ],
+  "notApplicable": []
+}

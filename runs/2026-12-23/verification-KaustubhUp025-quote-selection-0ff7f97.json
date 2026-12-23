@@ -1,0 +1,90 @@
+{
+  "repo": "KaustubhUp025/quote-selection",
+  "prNumber": 15,
+  "prUrl": "https://github.com/KaustubhUp025/quote-selection/pull/15",
+  "baseSha": "27795321cc2e38129d4fbbed64fed2324fcf866c",
+  "fixSha": "0ff7f97ff591861c920753fd524f2b24c1addfda",
+  "sha7": "0ff7f97",
+  "from": "ubuntu-24.04",
+  "to": "ubuntu-26.04",
+  "commits": {
+    "old": {
+      "sha": "f5ae93b780af06a9c8219842aa095e73c8a503db",
+      "branch": "tm/verify/0ff7f97/ubuntu-24.04",
+      "prNumber": 17,
+      "prUrl": "https://github.com/KaustubhUp025/quote-selection/pull/17"
+    },
+    "new": {
+      "sha": "b461735854d22fd28ae7a8a5bba825f5d86e435c",
+      "branch": "tm/verify/0ff7f97/ubuntu-26.04",
+      "prNumber": 16,
+      "prUrl": "https://github.com/KaustubhUp025/quote-selection/pull/16"
+    }
+  },
+  "runs": {
+    "new": [
+      {
+        "id": 51310091488,
+        "name": "Node CI",
+        "headSha": "b461735854d22fd28ae7a8a5bba825f5d86e435c",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/KaustubhUp025/quote-selection/actions/runs/51310091488"
+      }
+    ],
+    "old": [
+      {
+        "id": 51310087491,
+        "name": "Node CI",
+        "headSha": "f5ae93b780af06a9c8219842aa095e73c8a503db",
+        "status": "completed",
+        "conclusion": "success",
+        "url": "https://github.com/KaustubhUp025/quote-selection/actions/runs/51310087491"
+      }
+    ]
+  },
+  "jobs": {
+    "old": [
+      {
+        "workflowName": "Node CI",
+        "name": "build (24.x)",
+        "conclusion": "success",
+        "durationS": 22,
+        "url": "https://github.com/KaustubhUp025/quote-selection/actions/runs/51310087491/job/158506713504"
+      },
+      {
+        "workflowName": "Node CI",
+        "name": "build (26.x)",
+        "conclusion": "success",
+        "durationS": 20,
+        "url": "https://github.com/KaustubhUp025/quote-selection/actions/runs/51310087491/job/158506714139"
+      }
+    ],
+    "new": [
+      {
+        "workflowName": "Node CI",
+        "name": "build (24.x)",
+        "conclusion": "success",
+        "durationS": 29,
+        "url": "https://github.com/KaustubhUp025/quote-selection/actions/runs/51310091488/job/158506726578"
+      },
+      {
+        "workflowName": "Node CI",
+        "name": "build (26.x)",
+        "conclusion": "success",
+        "durationS": 31,
+        "url": "https://github.com/KaustubhUp025/quote-selection/actions/runs/51310091488/job/158506727029"
+      }
+    ]
+  },
+  "gate": {
+    "projectKey": "KaustubhUp025_quote-selection",
+    "pullRequest": 15,
+    "status": "OK",
+    "analysedSha": "0ff7f97ff591861c920753fd524f2b24c1addfda",
+    "analysisDate": "2026-12-23T10:30:50+0000",
+    "checkedAt": "2026-12-23T10:33:18.143Z"
+  },
+  "startedAt": "2026-12-23T10:30:46.574Z",
+  "completedAt": "2026-12-23T10:33:18.852Z"
+}

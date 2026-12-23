@@ -1,0 +1,23 @@
+{
+  "repo": "KaustubhUp025/quote-selection",
+  "baseSha": "27795321cc2e38129d4fbbed64fed2324fcf866c",
+  "sha7": "2779532",
+  "branchName": "brownout/drill-workflow-new-job-1ea6944",
+  "prUrl": "https://github.com/KaustubhUp025/quote-selection/pull/27",
+  "prNumber": 27,
+  "component": "playwright",
+  "to": "ubuntu-26.04",
+  "tier": "human-review",
+  "tierReasons": [
+    "drill: a bad change made on purpose to test the Guard"
+  ],
+  "tirionCostUsdMicros": 0,
+  "changedFiles": [
+    ".github/workflows/nodejs.yml"
+  ],
+  "summary": "No agent made this change. brownout drill staged 'workflow-new-job' on the verified fix to test the Guard. Do not merge it.",
+  "migratedAt": "2026-12-23T10:43:19.703Z",
+  "outcome": "done",
+  "madeBy": "brownout drill",
+  "kind": "drill"
+}
