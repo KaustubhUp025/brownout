@@ -11,6 +11,7 @@ import { readLedgerFile } from "../src/night/journal.js";
 import { runNight, type NightOptions } from "../src/night/run.js";
 import { workflowStages } from "../src/night/stages.js";
 import { createReport } from "../src/report/report.js";
+import { leadLine } from "./fakes/leadLine.js";
 import { CheckpointStore } from "../src/store/checkpointStore.js";
 import { slug } from "../src/util/slug.js";
 import type { SonarClient } from "../src/verifier/sonar.js";
@@ -323,7 +324,7 @@ describe("night with the real stages", () => {
 
     const report = await reportText(result.nightId);
     const why = "No released version supports ubuntu-26.04";
-    expect(report.split("\n")[0]).toBe(`Needs your attention: 1 job(s) regressed in ${REPO} and there is no fix.`);
+    expect(leadLine(report)).toBe(`Needs your attention: 1 job(s) regressed in ${REPO} and there is no fix.`);
     expect(report).toContain(`Fix pull request: none. Outcome no-change: ${why}`);
     expect(report).toContain(`not run: verify, guard. migrate gave no usable result: no-change: ${why}`);
   }, 60000);

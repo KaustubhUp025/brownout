@@ -18,7 +18,7 @@ export function safeUrl(value: unknown): string | null {
 }
 
 /** Every value is cleaned here before it is escaped: result files can name folders of this machine. */
-const plainText = (value: unknown) => safeText(hideLocalPaths(String(value)));
+export const plainText = (value: unknown) => safeText(hideLocalPaths(String(value)));
 
 export function escapeHtml(value: unknown): string {
   return plainText(value)

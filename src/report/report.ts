@@ -7,7 +7,8 @@ import { WEBHOOK_ENV } from "../util/redact.js";
 import { attentionLine, buildDocument, verdictOf, type Part } from "./document.js";
 import { ReportFacts, collectFacts } from "./facts.js";
 import { readFixStates } from "./fixState.js";
-import { renderHtml, renderMarkdown, slackLine } from "./render.js";
+import { morningLines } from "./morning.js";
+import { plainText, renderHtml, renderMarkdown, slackLine } from "./render.js";
 
 const POST_TIMEOUT_MS = 10_000;
 
@@ -25,6 +26,8 @@ export interface Report {
   facts: ReportFacts;
   markdownFile: string;
   htmlFile: string;
+  /** The "Good morning" sentences, one per line, to be read aloud. */
+  morningFile: string;
   /** Set when `slack` was asked for. */
   posted?: boolean;
 }
@@ -36,11 +39,15 @@ async function writeReport(ledgerFile: string, nightId: string, gh?: GitHubClien
   const base = path.join(path.dirname(ledgerFile), `report-${nightId}`);
   fs.writeFileSync(`${base}.md`, renderMarkdown(blocks), "utf8");
   fs.writeFileSync(`${base}.html`, renderHtml(`Brownout night ${nightId}`, blocks), "utf8");
-  return { facts, markdownFile: `${base}.md`, htmlFile: `${base}.html` };
+  const morningFile = path.join(path.dirname(ledgerFile), `morning-${nightId}.txt`);
+  const sentences = morningLines(facts, attentionLine(facts)).map(plainText);
+  fs.writeFileSync(morningFile, `${sentences.join("\n")}\n`, "utf8");
+  return { facts, markdownFile: `${base}.md`, htmlFile: `${base}.html`, morningFile };
 }
 
 export function slackSummary(facts: ReportFacts): string {
-  const lines: Part[][] = [[attentionLine(facts)]];
+  const attention = attentionLine(facts);
+  const lines: Part[][] = [...morningLines(facts, attention).map((sentence) => [sentence]), [attention]];
   for (const result of facts.results) {
     lines.push([`${result.repo}: ${verdictOf(result)?.toUpperCase() ?? "no verdict"}`]);
     const prUrl = result.stages.migrate?.data?.prUrl;

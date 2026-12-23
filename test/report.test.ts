@@ -8,6 +8,7 @@ import type { TargetResult } from "../src/report/facts.js";
 import { forAPerson } from "../src/report/forAPerson.js";
 import { renderMarkdown, safeUrl } from "../src/report/render.js";
 import { createReport, slackSummary } from "../src/report/report.js";
+import { leadLine } from "./fakes/leadLine.js";
 import { newWorld, startNight } from "./fakes/nightScenario.js";
 
 const NIGHT = "20261220T200000Z-abcd";
@@ -54,7 +55,7 @@ describe("report", () => {
     const { markdown, html } = await report([entry("night.started"), '{"ts": "2026-12']);
 
     const top = markdown.split("## Run facts")[0];
-    expect(top.split("\n")[0]).toContain("incomplete");
+    expect(leadLine(markdown)).toContain("incomplete");
     expect(top).toContain("invalid lines: 2");
     expect(top).toContain("no night.finished");
     expect(markdown).toContain("End: not recorded");
@@ -93,7 +94,7 @@ describe("report", () => {
   }
 
   const canaryOf = (verdict: string) => ({ jobs: [{ workflowName: "CI", name: "axe", verdict }] });
-  const firstLine = (markdown: string) => markdown.split("\n")[0];
+  const firstLine = leadLine;
 
   it("says on the first line that a regression has no forward fix", async () => {
     const { facts, markdown } = await reportOf({

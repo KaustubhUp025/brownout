@@ -43,7 +43,7 @@ export function nightSettings(options: Record<string, string>): NightSettings {
 
 async function publish(runsDir: string, nightId: string, slack: boolean, gh?: GitHubClient): Promise<void> {
   const report = await createReport({ nightId, runsDir, slack, gh });
-  console.log(hideLocalPaths(`Report written to ${report.markdownFile} and ${report.htmlFile}`));
+  console.log(hideLocalPaths(`Report written to ${report.markdownFile}, ${report.htmlFile} and ${report.morningFile}`));
   if (report.posted === false) console.error("The Slack post failed; the report says why.");
 }
 

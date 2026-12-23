@@ -15,6 +15,7 @@ import { workflowStages } from "../src/night/stages.js";
 import { readProvenance } from "../src/guard/provenance.js";
 import type { NightStages } from "../src/night/types.js";
 import { createReport } from "../src/report/report.js";
+import { leadLine } from "./fakes/leadLine.js";
 import { CheckpointStore } from "../src/store/checkpointStore.js";
 import { FakeGitHubClient } from "./fakes/FakeGitHubClient.js";
 import { MERGE_SHA, guardedStages, mergeOnDisk } from "./fakes/guardedNight.js";
@@ -100,7 +101,7 @@ describe("night", () => {
     expect(Math.max(...beats.slice(1).map((t, i) => t - beats[i]))).toBeLessThanOrEqual(5 * MINUTE);
 
     const report = await reportText(result.nightId);
-    expect(report.split("\n")[0]).toContain("waiting for your review");
+    expect(leadLine(report)).toContain("waiting for your review");
     expect(report).toContain("Unchanged cycles: 3");
     expect(report).toContain("Time alive (from 32 heartbeats): 2 h 0 min");
     expect(report).toContain("[ubuntu-24.04 run](https://github.com/o/r/actions/runs/1)");
@@ -277,7 +278,7 @@ describe("night", () => {
     expect(count("paid migration")).toBe(0);
     expect(events(result.ledgerFile, "budget.reached")[0].data).toMatchObject({ skipped: "migrate", recordedUsd: 0.5 });
     const report = await reportText(result.nightId);
-    expect(report.split("\n")[0]).toContain("the budget was reached");
+    expect(leadLine(report)).toContain("the budget was reached");
     expect(report).toContain("Budget stop for");
   });
 
@@ -550,7 +551,7 @@ describe("night: re-checks", () => {
     expect(dataOf(result.ledgerFile, "recheck.regressed")).toEqual([
       { repo: HEALTHY, ref: "main", sha: BASE, job: "CI checks / axe", before: "success", after: "failure" }
     ]);
-    const lead = (await reportText(result.nightId)).replace(/\u200b/g, "").split("\n")[0];
+    const lead = leadLine((await reportText(result.nightId)).replace(/\u200b/g, ""));
     expect(lead).toContain(`Re-check of ${HEALTHY} main: job CI checks / axe went from success to failure`);
   });
 

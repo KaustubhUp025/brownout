@@ -4,6 +4,7 @@ import { MergedProvenance, Provenance, pinnedSonarCheck } from "../guard/provena
 import { UNKNOWN_COST_USD } from "../night/cost.js";
 import type { RecheckSummary, ReportFacts, StageEntry, TargetResult } from "./facts.js";
 import { forAPerson } from "./forAPerson.js";
+import { morningLines } from "./morning.js";
 
 export interface Link {
   url: unknown;
@@ -282,8 +283,11 @@ export function buildDocument(facts: ReportFacts): Block[] {
   const nothingWrong =
     facts.problems.length > 0 ? "No problem entry was found, but the ledger is incomplete." : "Nothing was recorded.";
   const results = facts.results.flatMap(targetResult);
+  const attention = attentionLine(facts);
   return [
-    block("lead")(attentionLine(facts)),
+    heading("Good morning"),
+    ...morningLines(facts, attention).map((sentence) => text(sentence)),
+    block("lead")(attention),
     ...facts.problems.map((p) => block("warning")(`Incomplete record: ${p}`)),
     ...runFacts(facts),
     heading("Result per target"),
