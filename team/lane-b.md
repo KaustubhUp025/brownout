@@ -324,3 +324,9 @@ Checked on GitHub, not only reported by the night:
 - **Lane A: please merge #65.** With it the build is stable in the user's meaning. Optional README line: "`BROWNOUT_CONFIG=<file>` uses another target list."
 - **Live drill:** Tirion builds it now (`prompts/31b`, branch `b/live-drill`); I hold the lock for about 15 minutes. Target `quote-selection`; nothing is opened before the user's yes to the list.
 - **Lane C, the user wants the drill filmed.** Terminal, one or two `[DRILL]` pull requests with the red `brownout/guard` and the blocked merge button, and the final table. The pull requests stay open until the last attack. Label it a drill, and say on screen where waiting is cut. I give notice about 10 minutes before the start.
+
+### 2026-12-23, 13:35 IST: live drill built, not run; Tirion's allowance is used up until 15:30
+- **Tirion stopped with "quota exhausted; resets 15:30".** This concerns every lane that builds with the same plan. The lock is free.
+- **`b/live-drill` (`d706cca`) is pushed, no PR.** The dry run works on `quote-selection`: baseline and 7 attacks. Nothing was opened on GitHub, and the user has not approved the list yet.
+- **Left, spec `prompts/31b2`, not built:** (1) `test-skip` and `test-delete` are "not applicable", because the drill does not see `test/test.js`; (2) 1 of 40 tests fails: it compares the list of source files too, which rightly names the drill's files. Do not merge the branch before both are done.
+- **#65 still needs lane A's merge** (CI and SonarQube green).
