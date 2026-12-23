@@ -73,6 +73,30 @@ css = '''
 .figs .tally__fig { font-family: var(--font-outlier); font-weight: 500; }
 .note { font-size: var(--text-sm); color: var(--color-ink-2); margin-top: var(--space-sm); }
 .stack { display: flex; flex-direction: column; gap: var(--space-lg); min-width: 0; }
+.h1code { font-family: var(--font-outlier); font-size: 0.82em; font-weight: 500; }
+.hero h1 { font-size: clamp(2.25rem, 3.2vw + 0.75rem, 3.5rem); }
+.lead a, .size__t a { color: inherit; }
+.size { list-style: none; margin: 0; padding: var(--space-md) 0 0; border-top: var(--rule-bar) solid var(--color-ink); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap-columns); }
+.size li { display: flex; flex-direction: column; gap: var(--space-2xs); min-width: 0; }
+.size__n { font-family: var(--font-outlier); font-weight: 500; font-size: clamp(1.5rem, 2.2vw, 2rem); line-height: 1.1; }
+.size__n.rust { color: var(--color-accent); }
+.size__t { font-size: var(--text-sm); color: var(--color-ink-2); }
+.solve { padding: var(--space-lg); display: flex; flex-direction: column; gap: var(--space-md); }
+.solve__h { font-size: var(--text-lg); margin: 0; }
+.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-sm); }
+.steps li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: var(--space-sm); align-items: start; }
+.steps img { width: 28px; height: 28px; object-fit: contain; }
+.steps img.crop { object-fit: cover; object-position: left center; }
+img.tile { background: var(--color-slab); padding: var(--space-2xs); }
+.logos { display: flex; align-items: center; gap: var(--space-lg); flex-wrap: wrap; padding-top: var(--space-md); border-top: var(--rule-hair) solid var(--color-rule); font-weight: 500; }
+.logos__k { font-size: var(--text-xs); color: var(--color-muted); font-weight: 400; }
+.logo { display: inline-flex; align-items: center; gap: var(--space-xs); }
+.logo small { font-weight: 400; color: var(--color-muted); font-size: var(--text-xs); }
+.logo img { width: 22px; height: 22px; }
+.logo img.tile { padding: var(--space-2xs); }
+.verdicts--row { flex-direction: row; margin-bottom: var(--space-xl); }
+.verdicts--row > li { flex: 1 1 0; min-width: 0; }
+@media (max-width: 60rem) { .size { grid-template-columns: minmax(0, 1fr); } .verdicts--row { flex-direction: column; } }
 @media (max-width: 40rem) { .vrow__keys { grid-template-columns: minmax(0, 1fr); } .vrow__keys > div + div { border-left: 0; border-top: var(--rule-hair) solid var(--color-rule); } }
 '''
 PLUG = '<svg width="44" height="44" viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect x="14" y="3" width="6" height="11" fill="currentColor"/><rect x="28" y="3" width="6" height="11" fill="currentColor"/><rect x="8" y="13" width="32" height="19" rx="4" fill="currentColor"/><path d="M16 32H32L28.5 38H19.5Z" fill="currentColor"/><path d="M21 38H27V40C27 43.5 30 45 33 45H44V48H33C27.5 48 24 46 24 41.5C24 46 20.5 48 15 48H4V45H15C18 45 21 43.5 21 40Z" fill="var(--color-accent)"/></svg>'
@@ -97,16 +121,42 @@ body = f'''</style>
 <section class="hero">
   <div class="container">
     <div class="hero__text">
-      <h1>Your code didn’t change. The runner did.</h1>
-      <p class="lead">Omega compares both images. Tirion writes the fix. Two keys decide.</p>
-      <div class="actions">
-        <a class="btn btn--primary" href="#kill">Run the kill test</a>
-        <a class="btn btn--secondary" href="{LEDGER}">Raw night ledger</a>
-      </div>
-      <p class="credit"><code>ubuntu-latest</code> is already 26.04. Five <b>Omega</b> workflows run the crew, <b>Tirion</b> writes the fix, and <b>SonarQube Cloud</b> and our 14-check Merge Guard must both pass before GitHub merges into a ready branch, never main.</p>
+      <h1><code class="h1code">ubuntu-latest</code> is now 26.04. Your CI can break.</h1>
+      <p class="lead">GitHub moved the default runner image to 26.04 and <a href="https://github.com/actions/runner-images/issues/14747">removed tools</a> on the way. Code that passed on 24.04 can now fail without a single change.</p>
+      <ol class="size" aria-label="How big the problem is">
+        <li><span class="size__n num">124 M</span><span class="size__t">GitHub Actions jobs run every day. <a href="https://blog.github.com/news-insights/octoverse/octoverse-commits-pushes-reach-new-highs-in-2026-as-developers-build-with-agents/">Octoverse 2026</a></span></li>
+        <li><span class="size__n num">31 days</span><span class="size__t">to move every workflow on <code>ubuntu-latest</code> to 26.04, 19 Oct to 19 Nov 2026. <a href="https://blog.github.com/changelog/2026-09-17-ubuntu-26-generally-available-and-latest-migration/">GitHub changelog</a></span></li>
+        <li><span class="size__n num rust">5 of 8</span><span class="size__t">public forks we tested had jobs that break only on 26.04, 21 and 22 Dec.</span></li>
+      </ol>
     </div>
-    <div class="stack">
-    <ol class="verdicts" aria-label="The two fixes of the night of 22 December">
+    <div class="card solve">
+      <h2 class="solve__h">How Brownout solves it</h2>
+      <ol class="steps">
+        <li><img src="sponsors/future-agi.svg" width="28" height="28" alt="" class="tile"><span><b>Omega</b> runs five workflows that compare your unchanged code on 24.04 and 26.04 and name what broke.</span></li>
+        <li><img src="sponsors/tirion.svg" width="28" height="28" alt=""><span><b>Tirion</b> writes the smallest forward fix in a sandbox.</span></li>
+        <li><img src="sponsors/sonarqube-cloud-mark.svg" width="28" height="28" alt=""><span><b>SonarQube Cloud</b> and our 14-check Merge Guard must both pass. Then GitHub merges into a ready branch, never main.</span></li>
+      </ol>
+      <div class="actions">
+        <a class="btn btn--primary" href="#fixes">See the two fixes</a>
+        <a class="btn btn--secondary" href="#kill">Try the kill test</a>
+      </div>
+      <div class="logos" aria-label="Built with">
+        <span class="logos__k">Built with</span>
+        <span class="logo"><img src="sponsors/tirion.svg" width="22" height="22" alt="">Tirion</span>
+        <span class="logo"><img src="sponsors/future-agi.svg" width="22" height="22" alt="" class="tile">Omega <small>by Future AGI</small></span>
+        <img src="sponsors/sonarqube-cloud.svg" height="40" width="121" alt="SonarQube Cloud">
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="fixes">
+  <div class="container">
+    <div class="sec__head">
+      <h2>Two fixes, two answers.</h2>
+      <p>In the night of 22 December. SonarQube passed both; only one made the failing job green on both images, so only one passed the Guard. Three more repos were left to a person.</p>
+    </div>
+    <ol class="verdicts verdicts--row" aria-label="The two fixes of the night of 22 December">
       <li class="vrow">
         <div class="vrow__head"><h2>quote-selection, Tirion’s fix</h2><a class="src" href="{R}/quote-selection/pull/3">PR #3</a></div>
         <div class="vrow__keys">
@@ -124,56 +174,6 @@ body = f'''</style>
         <div class="verdict verdict--block"><span>Stopped: {bnames}</span><a class="src" style="color: inherit" href="{RUNS}/guard-KaustubhUp025-motion-render-d64433b.json">guard file</a></div>
       </li>
     </ol>
-    <h2 class="visually-hidden">Four numbers, each with its scope</h2>
-    <ol class="night__row">
-      <li><span class="night__n num">5 of 8</span><span class="night__t">forks with jobs that break only on 26.04, compared on 21 and 22 Dec</span></li>
-      <li><span class="night__n num">{CP}</span><span class="night__t">Omega checkpoints and {HO} handoffs in the night of 22 Dec</span></li>
-      <li><span class="night__n num">{NTIRION}</span><span class="night__t">Brownout commits by Tirion; SonarQube failed 7 and Tirion repaired each</span></li>
-      <li><span class="night__n num rust">3.2 s</span><span class="night__t">from the kill to the resume, in the night of 22 Dec</span></li>
-    </ol>
-    </div>
-  </div>
-</section>
-
-<section class="sec" id="crew">
-  <div class="container">
-    <div class="sec__head">
-      <h2>Omega runs the crew.</h2>
-      <p>Five Omega workflows hand each repo along and checkpoint every step. This is quote-selection in the night, straight from the ledger.</p>
-    </div>
-    <ol class="chain" aria-label="Omega handoffs">
-      <li><span class="sw" style="--c: var(--agent-scout)"></span>scout</li><li class="to" aria-hidden="true">to</li>
-      <li><span class="sw" style="--c: var(--agent-canary)"></span>canary</li><li class="to" aria-hidden="true">to</li>
-      <li><span class="sw" style="--c: var(--agent-diagnoser)"></span>diagnoser</li><li class="to" aria-hidden="true">to</li>
-      <li><span class="sw" style="--c: var(--agent-migrator)"></span>migrator, Tirion</li><li class="to" aria-hidden="true">to</li>
-      <li><span class="sw" style="--c: var(--agent-verifier)"></span>verifier</li><li class="to" aria-hidden="true">to</li>
-      <li>Merge Guard</li>
-    </ol>
-    <div class="slab ledger" aria-label="quote-selection in the night, from the ledger">
-      <div class="slab__top"><span>quote-selection, night ledger</span><span>UTC</span></div>
-      <ol>
-        {ll(ho[("scout","canary")], f'{ts(ho[("scout","canary")])} omega.handoff <span class="r">scout to canary</span>')}
-        {ll(lost, f'{ts(lost)} canary <span class="f">failed: lost connection</span>')}
-        {ll(res, f'{ts(res)} workflow <span class="p">resumed at superstep {L[res-1]["data"]["superstep"]}</span>')}
-        {ll(ho[("canary","diagnose")], f'{ts(ho[("canary","diagnose")])} omega.handoff <span class="r">canary to diagnose</span>')}
-        {ll(ho[("diagnose","migrate")], f'{ts(ho[("diagnose","migrate")])} omega.handoff <span class="r">diagnose to migrate</span>')}
-        {ll(tir, f'{ts(tir)} Tirion attempt 1 <span class="f">stopped by the sandbox rule</span>')}
-        {ll(ho[("migrate","verify")], f'{ts(ho[("migrate","verify")])} omega.handoff <span class="r">migrate to verify</span>')}
-        {ll(ho[("verify","guard")], f'{ts(ho[("verify","guard")])} omega.handoff <span class="r">verify to guard</span>')}
-        {ll(arm, f'{ts(arm)} guard.armed <span class="p">PR #3, both keys</span>')}
-        {ll(mrg, f'{ts(mrg)} provenance <span class="p">GitHub merged d495775 into ready at {L[mrg-1]["data"]["mergedAt"][11:19]}</span>')}
-      </ol>
-    </div>
-    <div class="figcap"><span>The canary’s 26.04 failure, <span class="code">Playwright does not support chromium on ubuntu26.04-x64</span>, is from 21 Dec; the night reused it.</span><a class="src" href="{R}/quote-selection/actions/runs/50804934638/job/156788164854">Actions job</a></div>
-  </div>
-</section>
-
-<section class="sec" id="fixes">
-  <div class="container">
-    <div class="sec__head">
-      <h2>Two fixes, two answers.</h2>
-      <p>SonarQube passed both. Only one made the failing job green on both images, so only one passed the Guard.</p>
-    </div>
     <div class="split">
       <div>
         <div class="slab diff" aria-label="quote-selection fix by Tirion">
@@ -204,6 +204,39 @@ body = f'''</style>
     </div>
   </div>
 </section>
+<section class="sec" id="crew">
+  <div class="container">
+    <div class="sec__head">
+      <h2>Omega runs the crew.</h2>
+      <p>Five Omega workflows hand each repo along and checkpoint every step: {CP} checkpoints and {HO} handoffs in the night of 22 December. This is quote-selection, straight from the ledger.</p>
+    </div>
+    <ol class="chain" aria-label="Omega handoffs">
+      <li><span class="sw" style="--c: var(--agent-scout)"></span>scout</li><li class="to" aria-hidden="true">to</li>
+      <li><span class="sw" style="--c: var(--agent-canary)"></span>canary</li><li class="to" aria-hidden="true">to</li>
+      <li><span class="sw" style="--c: var(--agent-diagnoser)"></span>diagnoser</li><li class="to" aria-hidden="true">to</li>
+      <li><span class="sw" style="--c: var(--agent-migrator)"></span>migrator, Tirion</li><li class="to" aria-hidden="true">to</li>
+      <li><span class="sw" style="--c: var(--agent-verifier)"></span>verifier</li><li class="to" aria-hidden="true">to</li>
+      <li>Merge Guard</li>
+    </ol>
+    <div class="slab ledger" aria-label="quote-selection in the night, from the ledger">
+      <div class="slab__top"><span>quote-selection, night ledger</span><span>UTC</span></div>
+      <ol>
+        {ll(ho[("scout","canary")], f'{ts(ho[("scout","canary")])} omega.handoff <span class="r">scout to canary</span>')}
+        {ll(lost, f'{ts(lost)} canary <span class="f">failed: lost connection</span>')}
+        {ll(res, f'{ts(res)} workflow <span class="p">resumed at superstep {L[res-1]["data"]["superstep"]}</span>')}
+        {ll(ho[("canary","diagnose")], f'{ts(ho[("canary","diagnose")])} omega.handoff <span class="r">canary to diagnose</span>')}
+        {ll(ho[("diagnose","migrate")], f'{ts(ho[("diagnose","migrate")])} omega.handoff <span class="r">diagnose to migrate</span>')}
+        {ll(tir, f'{ts(tir)} Tirion attempt 1 <span class="f">stopped by the sandbox rule</span>')}
+        {ll(ho[("migrate","verify")], f'{ts(ho[("migrate","verify")])} omega.handoff <span class="r">migrate to verify</span>')}
+        {ll(ho[("verify","guard")], f'{ts(ho[("verify","guard")])} omega.handoff <span class="r">verify to guard</span>')}
+        {ll(arm, f'{ts(arm)} guard.armed <span class="p">PR #3, both keys</span>')}
+        {ll(mrg, f'{ts(mrg)} provenance <span class="p">GitHub merged d495775 into ready at {L[mrg-1]["data"]["mergedAt"][11:19]}</span>')}
+      </ol>
+    </div>
+    <div class="figcap"><span>The canary’s 26.04 failure, <span class="code">Playwright does not support chromium on ubuntu26.04-x64</span>, is from 21 Dec; the night reused it.</span><a class="src" href="{R}/quote-selection/actions/runs/50804934638/job/156788164854">Actions job</a></div>
+  </div>
+</section>
+
 '''
 tb = open(CONCEPT, encoding='utf-8').read()
 R2 = f'{R}/brownout'
@@ -267,7 +300,7 @@ kill = f'''
 
 <footer class="close">
   <div class="container">
-    <p>Apache-2.0. Built with Omega by Future AGI, Tirion and SonarQube Cloud; the names belong to their owners. Every number links to its run file.</p>
+    <p>Apache-2.0. Built with Omega by Future AGI, Tirion and SonarQube Cloud. SonarQube, SonarQube Cloud and Tirion are trademarks of SonarSource; Omega belongs to Future AGI. Brownout CI is not affiliated with or endorsed by either. Every number links to its source.</p>
     <a class="btn btn--primary" href="{R}/brownout">Read the code</a>
   </div>
 </footer>
