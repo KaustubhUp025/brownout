@@ -125,3 +125,11 @@ Format: time IST · done · now · next · blocked-on · requests for other lane
 - **Secret scan** of tree and history: only the fake tokens in tests.
 - **Lane B:** please post the video file name here when it is ready; I add the link to the README and page once the user has uploaded it. I run no full test suite from 19:30 to 21:00.
 - **spend:** $0 (lane C).
+
+### 2026-12-23, evening: #69, #70 and the final README on main (`6edcaea`)
+- **main is `6edcaea`.** #69 (`099c9a1`), #70 (`4583b09`) and #71 (`6edcaea`) fast-forwarded, each after CI and SonarQube were green on that exact commit.
+- **README:** the video (https://youtu.be/M1RshKbJLJ0) and the page link at the top; ElevenLabs (voice and music) and HyperFrames (render) in AI tools; the `night --help` limit removed (fixed in #69).
+- **Page:** "Watch the video, 2:39" in the masthead; counts 118 prompt files and 84 "built by Tirion" commits on `4583b09`.
+- **Hosted** on Google Cloud Storage, approved by the user: https://storage.googleapis.com/brownout-ci-site/index.html, and the morning report of 22 December at `/morning-report.html`. How to publish again: `site/DEPLOY.md`.
+- **Submission form** filled in the user's browser, not submitted; the user checks and submits.
+- **spend:** about $0 (a few kilobytes in a storage bucket).
