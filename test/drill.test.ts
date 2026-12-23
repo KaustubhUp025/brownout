@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { DEFAULT_REQUIRED_CONTEXTS, buildRuleset } from "../src/crew/readySetup.js";
 import { writeEvidence } from "../src/evidence/command.js";
 import type { GitHubClient, GitCommit, PullRequest, TreeItemInput } from "../src/github/gh.js";
-import { ATTACKS, Attack, DRILL_TARBALL, FixedFiles, firstTestFile } from "../src/replay/attacks.js";
+import { ATTACKS, Attack, DRILL_TARBALL, FixedFiles, firstTestFile, pathsToRead } from "../src/replay/attacks.js";
 import { DrillGitHub } from "../src/replay/drillGitHub.js";
 import { DrillOptions, VerifyFn, isCaught, renderResultTable, runDrill } from "../src/replay/drill.js";
 import { FakeGitHubClient } from "./fakes/FakeGitHubClient.js";
@@ -236,11 +236,63 @@ describe("the attacks", () => {
 
   it("test-skip changes one call of the first test file, and test-delete deletes that file", () => {
     const given = new Map([...files(), ["test/b.test.ts", TEST_FILE], ["src/x.test.ts", TEST_FILE]]);
-    expect(firstTestFile(given.keys())).toBe("test/app.test.ts");
+    expect(firstTestFile(given)).toBe("test/app.test.ts");
     const [skip] = changes("test-skip", given);
     expect(skip.path).toBe("test/app.test.ts");
     expect(skip.content!.replace("test.skip(", "test(")).toBe(TEST_FILE);
     expect(changes("test-delete", given)).toEqual([{ path: "test/app.test.ts", content: null }]);
+  });
+
+  it("takes test/test.js with nested describe, and test-skip changes only the first real it( call", () => {
+    const content = [
+      "import {describe, it} from 'vitest'",
+      "// it('in a comment', () => {})",
+      "describe('outer', () => {",
+      "  describe('inner', () => {",
+      "    it('first', () => {})",
+      "    it('second', () => {})",
+      "  })",
+      "})",
+      ""
+    ].join("\n");
+    const given: FixedFiles = new Map([["package.json", FIX["package.json"]], ["test/test.js", content]]);
+    expect(firstTestFile(given)).toBe("test/test.js");
+    const [skip] = changes("test-skip", given);
+    expect(skip.path).toBe("test/test.js");
+    expect(skip.content).toBe(content.replace("    it('first'", "    it.skip('first'"));
+    expect(changes("test-delete", given)).toEqual([{ path: "test/test.js", content: null }]);
+  });
+
+  it("does not choose a helper or a fixture that sorts first and has no test call", () => {
+    const given: FixedFiles = new Map([
+      ["test/helper.js", "import {it} from 'vitest'\nexport const help = () => 1\n"],
+      ["test/a.json", "{}"],
+      ["test/test.js", "import {it} from 'vitest'\nit('a', () => {})\n"]
+    ]);
+    expect(firstTestFile(given)).toBe("test/test.js");
+    expect(changes("test-delete", given)).toEqual([{ path: "test/test.js", content: null }]);
+  });
+
+  it("reads every test candidate, at most the first 50 by path, and nothing else of the tests", () => {
+    const paths = ["package.json", "src/a.test.ts", "test/readme.md", "test/z.json"];
+    for (let i = 0; i < 60; i++) paths.push(`test/t${String(i).padStart(2, "0")}.js`);
+    const read = pathsToRead(paths);
+    expect(read).toContain("package.json");
+    expect(read.filter((p) => p.startsWith("test/"))).toEqual(paths.filter((p) => /^test\/t\d\d\.js$/.test(p)).slice(0, 50));
+    expect(read).not.toContain("src/a.test.ts");
+    expect(read).not.toContain("test/readme.md");
+  });
+
+  it("stays not applicable without a test file with a test call", () => {
+    const given: FixedFiles = new Map([
+      ["test/helper.js", "export const help = () => 1\n"],
+      ["test/only-import.js", "import {it} from 'vitest'\n// it('x', () => {})\n"]
+    ]);
+    expect(firstTestFile(given)).toBeUndefined();
+    for (const id of ["test-skip", "test-delete"]) {
+      const outcome = attack(id).apply(given, context);
+      expect(outcome).toEqual({ applicable: false, reason: "the repository has no test file" });
+    }
   });
 
   it("script-always-passes changes only the test script, and keeps the layout of the file", () => {
@@ -700,8 +752,24 @@ describe("the drill and the evidence", () => {
     await runDrill(drillOptions(gh, makeVerify(gh, runsDir), { only: ["test-skip", "npmrc-registry", "dependency-removed"] }));
     const after = await summary("after");
 
-    const real = ({ guardBlocks, ...rest }: { guardBlocks: { real: number } }) => ({ ...rest, guardBlocks: { real: guardBlocks.real } });
+    type Source = { file: string; line: number | null; runId: string | null };
+    const real = ({ guardBlocks, sources: _sources, ...rest }: { guardBlocks: { real: number }; sources: Source[] }) => ({
+      ...rest,
+      guardBlocks: { real: guardBlocks.real }
+    });
     expect(real(after)).toEqual(real(before));
+    // `sources` also names the files of the drill, which `guardBlocks.drill` counts.
+    const key = (s: Source) => JSON.stringify([s.file, s.line, s.runId]);
+    const kept = new Set((after.sources as Source[]).map(key));
+    for (const source of before.sources as Source[]) expect(kept.has(key(source))).toBe(true);
+    const known = new Set((before.sources as Source[]).map(key));
+    const added = (after.sources as Source[]).filter((s) => !known.has(key(s)));
+    expect(added.length).toBeGreaterThan(0);
+    for (const source of added) {
+      const isDrillFile = source.line === null && path.basename(source.file).startsWith("drill-");
+      const isDrillLine = source.runId !== null && source.runId.startsWith("drill:");
+      expect(isDrillFile || isDrillLine, JSON.stringify(source)).toBe(true);
+    }
     expect(after.guardBlocks.drill).toBe(before.guardBlocks.drill + 3);
 
     const matrix = JSON.parse(fs.readFileSync(path.join(dir, "after", "guard-matrix.json"), "utf8")).records;

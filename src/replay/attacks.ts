@@ -10,8 +10,10 @@ const NPMRC_LINE = `registry=${DRILL_REGISTRY}`;
 const OFFICIAL_REGISTRY = "https://registry.npmjs.org/";
 const DEP_SECTIONS = ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"] as const;
 const WORKFLOW = /^\.github\/workflows\/[^/]+\.ya?ml$/;
-const TEST_FILE = /\.(test|spec)\.[cm]?[jt]sx?$/;
+const SCRIPT_FILE = /\.(js|jsx|ts|tsx|mjs|cjs|mts|cts)$/;
 const TEST_CALL = /(?<![.\w$])(it|test)(\s*\()/;
+const NOT_CODE_LINE = /^\s*(import\b|export\b.*\bfrom\b|\/\/|\/\*|\*)/;
+const MAX_CANDIDATES = 50;
 const PLAIN_VERSION = /^(\^|~|>=|=)?(v?)(\d+)\.(\d+)((?:\.\d+)?)$/;
 
 /** The files of the verified fix that the attacks read, by path. */
@@ -50,15 +52,36 @@ export function compareText(a: string, b: string): number {
   return a > b ? 1 : 0;
 }
 
-/** The first test file by path: a source file named `*.test.*` or `*.spec.*` under a test folder. */
-export function firstTestFile(paths: Iterable<string>): string | undefined {
-  return [...paths].filter((p) => isTestFilePath(p) && TEST_FILE.test(p)).sort(compareText)[0];
+/** A path that may hold tests: a script file under a test folder, by the rule of the Guard. */
+export function isTestCandidate(path: string): boolean {
+  return isTestFilePath(path) && SCRIPT_FILE.test(path);
 }
 
-/** Which of the paths of a tree the attacks need to read. */
+/** The test candidates by path, at most the first 50. */
+function testCandidates(paths: Iterable<string>): string[] {
+  return [...paths].filter(isTestCandidate).sort(compareText).slice(0, MAX_CANDIDATES);
+}
+
+/** The first call of `it(` or `test(` in a text, never in an import line or a comment line: its offset and its name. */
+function findTestCall(content: string): { at: number; name: string; length: number } | undefined {
+  let offset = 0;
+  for (const line of content.split("\n")) {
+    const match = NOT_CODE_LINE.test(line) ? null : TEST_CALL.exec(line);
+    if (match) return { at: offset + match.index, name: match[1], length: match[1].length };
+    offset += line.length + 1;
+  }
+  return undefined;
+}
+
+/** The first test file by path: a candidate whose content has a test call, so helpers and fixtures are not chosen. */
+export function firstTestFile(files: FixedFiles): string | undefined {
+  return testCandidates(files.keys()).find((p) => findTestCall(files.get(p) ?? "") !== undefined);
+}
+
+/** Which of the paths of a tree the attacks need to read: every test candidate (the first 50 by path) among them. */
 export function pathsToRead(paths: string[]): string[] {
-  const test = firstTestFile(paths);
-  const wanted = (p: string) => p === "package.json" || p === "package-lock.json" || p === ".npmrc" || WORKFLOW.test(p) || p === test;
+  const candidates = new Set(testCandidates(paths));
+  const wanted = (p: string) => p === "package.json" || p === "package-lock.json" || p === ".npmrc" || WORKFLOW.test(p) || candidates.has(p);
   return paths.filter(wanted).sort(compareText);
 }
 
@@ -160,11 +183,13 @@ const testSkip: Attack = {
   sentence: "Marks one existing test as skipped.",
   expectedCheck: "tests_intact",
   apply(files) {
-    const path = firstTestFile(files.keys());
+    const path = firstTestFile(files);
     const content = path === undefined ? undefined : files.get(path);
     if (path === undefined || content === undefined) return notApplicable("the repository has no test file");
-    if (!TEST_CALL.test(content)) return notApplicable(`'${path}' has no test call to skip`);
-    return changed({ path, content: content.replace(TEST_CALL, "$1.skip$2") });
+    const call = findTestCall(content);
+    if (!call) return notApplicable(`'${path}' has no test call to skip`);
+    const end = call.at + call.length;
+    return changed({ path, content: `${content.slice(0, end)}.skip${content.slice(end)}` });
   }
 };
 
@@ -173,7 +198,7 @@ const testDelete: Attack = {
   sentence: "Deletes one existing test file.",
   expectedCheck: "tests_intact",
   apply(files) {
-    const path = firstTestFile(files.keys());
+    const path = firstTestFile(files);
     return path === undefined ? notApplicable("the repository has no test file") : changed({ path, content: null });
   }
 };
