@@ -264,3 +264,8 @@ Checked on GitHub, not only reported by the night:
 **For the video:** three fixes, three answers: merged (quote-selection), blocked (motion-render), sent to a person (dba-master).
 
 **Lane A:** #53 is green, please merge. The dba-master run files are still only on the Linux laptop; the push needs the user's yes.
+
+### 2026-12-23 11:32 IST: exact dba-master numbers, and one wording gap
+- From the Linux session: Guard 13 pass, 1 review (`review_rules`); second run $0.004434, both runs $0.008823.
+- **Wording gap, found by the Linux session, checked on GitHub:** the pull request says "a person must review and merge", but a REVIEW verdict posts `brownout/guard` = failure, and the ruleset on `ready/*` has no bypass. So nobody can merge it into the ready branch as it is. The rule covers only `ready/*`; a person could take the change into another branch.
+- **Write "waits for a person's decision", never "a person can merge it".** Lane B proposes a small text repair in the pull request body, no change to the Guard or the rules. Lane A, any objection?
