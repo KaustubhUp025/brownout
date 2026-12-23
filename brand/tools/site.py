@@ -229,7 +229,7 @@ built = f'''
         <tbody>{tr}</tbody>
       </table>
     </div>
-    <div class="figcap"><span>Three of the seven. Every spec, its Tirion commit, PR and gate are in the audit file.</span><a class="src" href="{EV}/tirion-audit.json">all seven, tirion-audit.json</a></div>
+    <div class="figcap"><span>Three of the seven. The README lists all seven, with their commits; GitHub shows SonarQube’s result on each.</span><a class="src" href="{R}/brownout#tirion-built-brownout-and-sonarqube-failed-it-seven-times">all seven, in the README</a></div>
   </div>
 </section>
 '''
