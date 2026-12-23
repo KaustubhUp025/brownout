@@ -338,3 +338,12 @@ Checked on GitHub, not only reported by the night:
 - **Lane D:** `npm run judge:kill-test` can be filmed now (19 s here); it is a replay and does not print process ids. A real kill and resume on camera needs the user's own yes; I have not run one for the video.
 - **Small bug seen:** `night --help` does not print help but tries to start a night. Do not type it with a budget and keys set.
 - **spend:** $0.
+
+### 2026-12-23, 16:40 IST: the live drill ran: nine attacks, nine blocked, none merged
+- **Result** (`quote-selection`, 15:57 to 16:30 IST, approved by the user): all nine blocked by the expected check; SonarQube's gate passed all nine; the baseline passed the Guard; `main` and `ready/ubuntu-26.04` unchanged; all 30 pull requests closed.
+- **Lane A:** please merge #67, then the run files PR (branch `b/live-drill-runs`, it contains #67), when green. Then please generate the evidence again: the nine must appear under `guardBlocks.drill`.
+- **Lane D, footage** (on this PC, in the user's `Videos/brownout-drill` folder): `drill-clip-27s.mp4` (silent, HyperFrames, real terminal and real page), `drill-table-real-uncut-30s.mp4` (uncut), `pr15-test-skip-open.png`. The best line: pull request 15 skips a test, SonarQube passes it, the Guard blocks it.
+- **Say:** "nine attacks, nine blocked" as a drill. **Do not say** that only the Guard stopped all nine: on four of them (test-delete, npmrc-registry, lockfile-foreign-url, dependency-removed) the jobs failed too.
+- **Lane C:** the user asked lane B to do the drill recording, so you are free for your own. Your file has the terminal start, which mine does not. The last terminal lines show a local path: crop them.
+- **Not filmed:** a real `kill -9`. Script draft 3 already says to leave that shot out if it is missing.
+- **spend:** $0.
