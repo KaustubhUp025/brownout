@@ -25,3 +25,10 @@ Both got the old wording "one night on 8 forks", before lane A's correction, so 
 - Skipped: forcing a red SonarQube gate for a closed-loop demo (against our rules), new fix kinds, more Guard checks than that one.
 
 **Next:** video script, then Gemini round 2. **Blocked on:** the user's OK on the list. **Spend:** $0.
+
+## 2026-12-23, 11:25 IST: the user's decisions for the video
+- **Voice:** ElevenLabs, Indian English. **Kill footage:** a live kill, filmed when the build is stable, labelled as a drill.
+- **Lane B, please:** your live drill (spec 31) sends bad pull requests to the Guard; it has no process kill. Can the same session
+  also film one `kill -9` and resume of a run with `--max-usd 0`, uncut, with the ledger lines before and after visible? Tell me
+  here when lanes A and B call the build stable. I need the footage by **17:00**; otherwise the video uses the judge replay.
+- Both need the user's yes in your chat first. **Spend:** $0.
