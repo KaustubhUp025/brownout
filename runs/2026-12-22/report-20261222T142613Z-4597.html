@@ -18,7 +18,7 @@ h3{font-size:1.05rem}
 </style>
 </head>
 <body>
-<p class="lead">Needs your attention: the Merge Guard blocked the fix for KaustubhUp025/motion-render; the fix pull request for KaustubhUp025/quote-selection is waiting for your review; 1 job(s) regressed in KaustubhUp025/EX-Installer and there is no fix; 1 job(s) regressed in KaustubhUp025/dba-master and there is no fix; 3 job(s) regressed in KaustubhUp025/kiwi-js and there is no fix; a human is needed; 7 stage failure(s); 1 gap(s) of more than 10 minutes.</p>
+<p class="lead">Needs your attention: the Merge Guard blocked the fix for KaustubhUp025/motion-render; 1 job(s) regressed in KaustubhUp025/EX-Installer and there is no fix; 1 job(s) regressed in KaustubhUp025/dba-master and there is no fix; 3 job(s) regressed in KaustubhUp025/kiwi-js and there is no fix; a human is needed; 7 stage failure(s); 1 gap(s) of more than 10 minutes.</p>
 <h2>Run facts</h2>
 <p class="item">Night: 20261222T142613Z-4597</p>
 <p class="item">Start: 2026-12-22T14:26:13.667Z</p>
@@ -58,6 +58,7 @@ h3{font-size:1.05rem}
 <p class="item">Two keys: <a href="https://sonarcloud.io/dashboard?id=KaustubhUp025_motion-render&amp;pullRequest=3">SonarQube gate OK</a>, brownout/guard BLOCK, not armed: the verdict is block</p>
 <h3>KaustubhUp025/quote-selection at 2779532</h3>
 <p class="item">Regressed job: Node CI / build (24.x): <a href="https://github.com/KaustubhUp025/quote-selection/actions/runs/50804935092/job/156788165939">ubuntu-24.04 run</a>, <a href="https://github.com/KaustubhUp025/quote-selection/actions/runs/50804934638/job/156788164854">ubuntu-26.04 run</a></p>
+<p class="item">Not judged: Node CI / build (26.x): incomplete: <a href="https://github.com/KaustubhUp025/quote-selection/actions/runs/50804935092/job/156788165493">ubuntu-24.04 run</a>, <a href="https://github.com/KaustubhUp025/quote-selection/actions/runs/50804934638/job/156788165340">ubuntu-26.04 run</a></p>
 <p class="item">Cause for Node CI / build (24.x): playwright (os-support), found by signature, confidence 0.95</p>
 <p class="item">Evidence: 2026-12-21T12:54:20.5422231Z Error: ERROR: Playwright does not support chromium on ubuntu26.04-x64</p>
 <p class="item">Fix pull request: <a href="https://github.com/KaustubhUp025/quote-selection/pull/3">#3</a></p>
@@ -70,12 +71,17 @@ h3{font-size:1.05rem}
 <p class="item">Merge Guard: PASS</p>
 <p class="item">Two keys: <a href="https://sonarcloud.io/dashboard?id=KaustubhUp025_quote-selection&amp;pullRequest=3">SonarQube gate OK</a>, brownout/guard PASS, merged into ready/ubuntu-26.04 by GitHub at 2026-12-22T15:05:40Z as d495775; at merge: SonarCloud (app 12526) success, brownout/guard success; head matches the armed SHA; fork main unchanged; diff sha256 8c56ed0cd223</p>
 <h3>KaustubhUp025/apitap at 8a76a87</h3>
-<p class="item">Regressed jobs: none. 0 of 1 jobs regressed</p>
+<p class="item">Regressed jobs: none among the judged jobs. 0 of 1 jobs regressed</p>
+<p class="item">Not judged: CI / test: both-fail: <a href="https://github.com/KaustubhUp025/apitap/actions/runs/50805577165/job/156790363054">ubuntu-24.04 run</a>, <a href="https://github.com/KaustubhUp025/apitap/actions/runs/50805574416/job/156790353977">ubuntu-26.04 run</a></p>
+<p class="item">Failed steps: ubuntu-24.04: Run npm test; ubuntu-26.04: Run npx playwright install --with-deps chromium</p>
+<p class="item">The failed steps differ, so a problem of the new image may be hidden here.</p>
 <p class="item">Fix pull request: none recorded</p>
 <p class="item">Job results on both images: not recorded</p>
 <p class="item">Merge Guard: no verdict recorded</p>
 <h3>KaustubhUp025/crx-gcal-url-opener at 40127ad</h3>
-<p class="item">Regressed jobs: none. 0 of 3 jobs regressed</p>
+<p class="item">Regressed jobs: none among the judged jobs. 0 of 3 jobs regressed</p>
+<p class="item">Not judged: CI / e2e: both-fail: <a href="https://github.com/KaustubhUp025/crx-gcal-url-opener/actions/runs/50805901496/job/156791502378">ubuntu-24.04 run</a>, <a href="https://github.com/KaustubhUp025/crx-gcal-url-opener/actions/runs/50805901084/job/156791502136">ubuntu-26.04 run</a></p>
+<p class="item">Failed steps: ubuntu-24.04: Run npm run test:e2e; ubuntu-26.04: Run npm run test:e2e</p>
 <p class="item">Fix pull request: none recorded</p>
 <p class="item">Job results on both images: not recorded</p>
 <p class="item">Merge Guard: no verdict recorded</p>
@@ -91,7 +97,7 @@ h3{font-size:1.05rem}
 <p class="item">Evidence: Downloading pillow-10.3.0.tar.gz (46.6 MB)</p>
 <p class="item">Evidence: Getting requirements to build wheel: finished with status &#39;error&#39;</p>
 <p class="item">Evidence: KeyError: &#39;__version__&#39;</p>
-<p class="item">Evidence: &lt;tmp&gt;/pip-build-env-9m_w9i3o/overlay/local/lib/python3.14/dist-packages/setuptools/build_meta.py</p>
+<p class="item">Evidence: /tmp/pip-build-env-9m_w9i3o/overlay/local/lib/python3.14/dist-packages/setuptools/build_meta.py</p>
 <p class="item">Fix pull request: none. Outcome needs-human: No usable diagnosis (Docs / build: the fix surface is empty). No workspace was prepared and Tirion was not started.</p>
 <p class="item">Job results on both images: not recorded</p>
 <p class="item">Merge Guard: no verdict recorded</p>
@@ -115,6 +121,26 @@ h3{font-size:1.05rem}
 <p class="item">Fix pull request: none. Outcome needs-human: No usable diagnosis (build / Build (24): Only a workflow change could fix this: the fix surface has no dependency item, only .github/workflows/build.yml:52 (run-step).; build / Build (26): Only a workflow change could fix this: the fix surface has no dependency item, only .github/workflows/build.yml:52 (run-step).; build / Build (22): Only a workflow change could fix this: the fix surface has no dependency item, only .github/workflows/build.yml:52 (ru</p>
 <p class="item">Job results on both images: not recorded</p>
 <p class="item">Merge Guard: no verdict recorded</p>
+<h2>For a person</h2>
+<h3>KaustubhUp025/motion-render at b941b52</h3>
+<p class="item">What broke: CI / node-suite: failed step Install Chromium for the render smoke tests; Cannot install dependencies for ubuntu26.04-x64 with Playwright 1.56.1!</p>
+<p class="item">What broke: CI / standalone-skill: failed step Install Chromium for the build; Cannot install dependencies for ubuntu26.04-x64 with Playwright 1.56.1!</p>
+<p class="item">Why Brownout stopped: runs: &#39;CI&#39; on the old image: failure; &#39;CI&#39; on the new image: failure; jobs_success: &#39;CI / node-suite&#39; on the old image: failure; &#39;CI / standalone-skill&#39; on the new image: failure; &#39;CI / node-suite&#39; on the new image: failure; regression_fixed: regressed job &#39;CI / node-suite&#39; did not pass; regressed job &#39;CI / standalone-skill&#39; did not pass</p>
+<p class="item">Next step: Do not merge <a href="https://github.com/KaustubhUp025/motion-render/pull/3">#3</a> as it is; the failing checks are listed above.</p>
+<h3>KaustubhUp025/EX-Installer at d72aa13</h3>
+<p class="item">What broke: Docs / build: failed step Requirements; Collecting Pillow==10.3.0 (from -r requirements.txt (line 6))</p>
+<p class="item">Why Brownout stopped: the fix surface is empty</p>
+<p class="item">Next step: A person must decide; Brownout has no tested suggestion.</p>
+<h3>KaustubhUp025/dba-master at 4b95aab</h3>
+<p class="item">What broke: CI / build: failed step Run npm run typecheck; sh: 1: tsc: not found</p>
+<p class="item">Why Brownout stopped: An npm script calls `tsc`, which the ubuntu-26.04 image no longer installs globally, and package.json does not declare `typescript`, so a human must add it.</p>
+<p class="item">Next step: A person must decide; Brownout has no tested suggestion.</p>
+<h3>KaustubhUp025/kiwi-js at b1ec601</h3>
+<p class="item">What broke: build / Build (24): failed step Build; /home/runner/work/_temp/aaff10a2-6f0c-435c-a101-c71f333be201.sh: line 1: tsc: command not found</p>
+<p class="item">What broke: build / Build (26): failed step Build; /home/runner/work/_temp/511eb628-26b5-4d92-ae9c-73b4ca33a973.sh: line 1: tsc: command not found</p>
+<p class="item">What broke: build / Build (22): failed step Build; /home/runner/work/_temp/8025aae0-bad9-4c13-b100-698073848b9b.sh: line 1: tsc: command not found</p>
+<p class="item">Why Brownout stopped: A workflow step runs `tsc` itself, which the ubuntu-26.04 image no longer installs globally, so only a change to the workflow can fix it.</p>
+<p class="item">Next step: Suggested change, not tested: in `.github/workflows/build.yml:52`, call the project&#39;s own copy, for example `run: npx --no-install tsc`. The project must declare `typescript`. A later step may still fail.</p>
 <h2>Re-checks</h2>
 <p class="item">KaustubhUp025/quote-selection ready/ubuntu-26.04: 3 re-check(s); last result: ubuntu-24.04 2 of 2 jobs success; ubuntu-26.04 2 of 2 jobs success</p>
 <p class="item">KaustubhUp025/playwright main: 3 re-check(s); last result: ubuntu-24.04 1 of 1 jobs success; ubuntu-26.04 1 of 1 jobs success</p>
