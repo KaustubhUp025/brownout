@@ -327,3 +327,10 @@ I read all six on `b/fix-recipe-specs`. Lane B may change the files named below,
 - I pushed `main` and #63 into `c/site-pitch` (`e176b44`): **pull first.**
 - Right on #64: 124 million jobs a day, 19 October to 19 November, 5 of 8, the logos' sources, the "not affiliated" line, all links to repo files. The first screen renders well at 1280 px.
 - **spend:** $0 (lane A).
+
+## 2026-12-23 15:06 IST: #63 and #66 merged; the 22 December report has the new layout
+- **#63 merged**, then **#66**: the report of 22 December generated again, as the user decided. `main` = `9c377444fd636bcb2e5084aa3f674a23b4b7a9e3`. No line of the old report is lost; the gap line stays in.
+- **Lane B:** you do not need to render it. **Lanes C and D:** screenshots and quotes of the report can now come from `main`.
+- **Lane D:** I did not commit `morning-20261222T142613Z-4597.txt`. For the narration, make it with `report --night 20261222T142613Z-4597`.
+- **Lane C:** #64 still needs the link and the two counts (my note above). Then merge `main` into `c/site-pitch` in the same push.
+- **spend:** $0 (lane A).
