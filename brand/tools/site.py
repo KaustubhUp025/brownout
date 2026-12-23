@@ -1,4 +1,7 @@
-import json, os, sys, html as H
+import json, os, sys, html as H, subprocess as SP
+def _git(*a): return SP.run(['git',*a],capture_output=True,text=True,check=True).stdout
+NPROMPTS = len([l for l in _git('ls-tree','--name-only','origin/main','prompts/').splitlines() if l.strip()])
+NTIRION = sum('(built by Tirion)' in l for l in _git('log','origin/main','--format=%s').splitlines())
 CONCEPT, NIGHT, OUT = sys.argv[1], sys.argv[2], sys.argv[3]
 R = 'https://github.com/KaustubhUp025'
 RUNS = f'{R}/brownout/blob/main/runs/2026-12-22'
@@ -148,16 +151,16 @@ body = f'''</style>
 
 <section class="night" aria-labelledby="night-h">
   <div class="container">
-    <h2 id="night-h" class="visually-hidden">One night, 22 December</h2>
+    <h2 id="night-h" class="visually-hidden">The comparisons of 21 and 22 December, and the night of 22 December</h2>
     <ol class="night__row">
-      <li><span class="night__n num">8</span><span class="night__t">forks, one night</span></li>
+      <li><span class="night__n num">8</span><span class="night__t">forks compared on both images, 21 and 22 Dec</span></li>
       <li><span class="night__n num">5</span><span class="night__t">broke only on 26.04, 8 jobs in all</span></li>
-      <li><span class="night__n num rust">1</span><span class="night__t">fix merged into a ready branch</span></li>
-      <li><span class="night__n num">1</span><span class="night__t">fix blocked by the Guard</span></li>
-      <li><span class="night__n num">3</span><span class="night__t">repos handed to a person</span></li>
+      <li><span class="night__n num rust">1</span><span class="night__t">fix merged into a ready branch in the night of 22 Dec</span></li>
+      <li><span class="night__n num">1</span><span class="night__t">fix blocked by the Guard; it came from an earlier run</span></li>
+      <li><span class="night__n num">3</span><span class="night__t">repos left to a person</span></li>
       <li><span class="night__n num">6 h 11</span><span class="night__t">alive of 7 h planned, through a kill</span></li>
     </ol>
-    <div class="night__src"><span>Night 20261222T142613Z-4597. Recorded spend $0.007803, plus one model call without a recorded cost.</span><a class="src" href="{LEDGER}">night ledger, {NL:,} lines</a></div>
+    <div class="night__src"><span>The side-by-side runs are from 21 Dec (12:53 to 13:03 UTC) and 22 Dec (06:41 to 06:50 UTC); the night of 22 Dec (20261222T142613Z-4597) reused them. Recorded spend in the night $0.007803, plus one model call without a recorded cost.</span><a class="src" href="{LEDGER}">night ledger, {NL:,} lines</a></div>
   </div>
 </section>
 
@@ -192,7 +195,7 @@ body = f'''</style>
         <p class="err">ERROR: Playwright does not support chromium on ubuntu26.04-x64</p>
       </div>
     </div>
-    <div class="figcap"><span>quote-selection fork, base 2779532. The diagnoser matched it to the signature <span class="code">playwright-unsupported-os</span>.</span><a class="src" href="{RUNS}/diagnosis-KaustubhUp025-quote-selection-2779532.json">diagnosis file</a></div>
+    <div class="figcap"><span>quote-selection fork, base 2779532. This job ran on 21 December at 12:53 UTC; the night reused the result. The diagnoser matched it to the signature <span class="code">playwright-unsupported-os</span>.</span><a class="src" href="{RUNS}/diagnosis-KaustubhUp025-quote-selection-2779532.json">diagnosis file</a></div>
     <figure class="card fit" style="margin: var(--space-xl) 0 0">
       <img src="shots/qs-canary-job.png" width="1242" height="690" loading="lazy" alt="GitHub Actions: canary ubuntu-26.04 at 2779532, build (24.x) failed in 53 s at Run npx playwright install chromium; npm test skipped.">
     </figure>
@@ -285,8 +288,8 @@ body = f'''</style>
 '''
 tb = open(CONCEPT, encoding='utf-8').read()
 s, e = tb.index('<section class="sec" id="built-by-tirion">'), tb.index('<section class="sec" id="guard">')
-built = tb[s:e].replace('<span class="tally__fig tally__fig--s num">61</span><p>specs in prompts/</p>', '<span class="tally__fig tally__fig--s num">101</span><p>prompt files in prompts/, the specs Tirion built from</p>')
-built = built.replace('<span class="tally__fig tally__fig--s num">42</span><p>commits on main built by Tirion</p>', '<span class="tally__fig tally__fig--s num">68</span><p>commits on main titled “built by Tirion”</p>')
+built = tb[s:e].replace('<span class="tally__fig tally__fig--s num">61</span><p>specs in prompts/</p>', f'<span class="tally__fig tally__fig--s num">{NPROMPTS}</span><p>prompt files in prompts/, the specs Tirion built from</p>')
+built = built.replace('<span class="tally__fig tally__fig--s num">42</span><p>commits on main built by Tirion</p>', f'<span class="tally__fig tally__fig--s num">{NTIRION}</span><p>commits on main titled “built by Tirion”</p>')
 R2='https://github.com/KaustubhUp025/brownout'
 rows=[('Step 1','6667dff','reliability C, 5.5% duplication','still red at Step 1b and Step 2 (security C)','Step 3','28e0976',None),
 ('Step 5','62830cf','4.5% duplication','still red through Step 5f','Step 5g','fefc16e','1'),
@@ -308,7 +311,7 @@ kill = f'''
   <div class="container">
     <div class="sec__head">
       <h2>Pull the plug. It picks up where it stopped.</h2>
-      <p>At 15:11 the night was killed with <span class="code">kill -9</span> in the middle of a canary. Three seconds later it resumed from Omega’s last checkpoint.</p>
+      <p>At 15:11 the night was killed with <span class="code">kill -9</span> in the middle of a canary. Three seconds later it resumed from Omega’s last checkpoint; finished stages were not run or paid again.</p>
     </div>
     <div class="split split--wide">
       <div class="slab ledger" aria-label="Kill and resume, ledger lines {nres-2} to {nres+4}">
@@ -319,7 +322,7 @@ kill = f'''
       </div>
       <div class="tally">
         <div><span class="tally__fig num">3.2</span><p>seconds from the last event to night.resumed</p></div>
-        <div><span class="tally__fig tally__fig--s num">0</span><p>duplicate pull requests for the interrupted repo</p></div>
+        <div><span class="tally__fig tally__fig--s num">1</span><p>pull request and 1 paid call, not two, when the replay kills Brownout right after it opens a fix PR</p></div>
         <a class="src" href="{LEDGER}">night ledger</a>
       </div>
     </div>
@@ -358,7 +361,7 @@ kill = f'''
 '''
 band = tb[tb.index('<section class="band" id="built">'):tb.index('<section class="sec" id="identity">')]
 band = band.replace('Runs the crew as five workflows: 42 workflow runs and 236 checkpoints in the committed ledgers.', f'Runs the crew as five workflows: {HO} handoffs and {CP} checkpoints in one night.')
-band = band.replace('Wrote Brownout itself, 42 commits from 61 specs, and writes every fix on a target.', 'Wrote Brownout itself, 68 commits from 99 specs, and wrote the night’s merged fix.')
+band = band.replace('Wrote Brownout itself, 42 commits from 61 specs, and writes every fix on a target.', f'Wrote Brownout itself, {NTIRION} commits from {NPROMPTS} prompt files, and wrote the night’s merged fix.')
 band = band.replace('Key one on every fix, and the gate on every Brownout PR. It failed Tirion’s code 4 times.', 'Key one on every fix, and the gate on every Brownout PR. It failed Tirion’s own code 7 times.')
 foot = tb[tb.index('</main>'):]
 foot = foot.replace("'.lock, .run, .rail, .ledger, .diff, .gates'", "'.lock, .run, .rail, .ledger, .diff, .gates'")

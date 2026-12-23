@@ -309,16 +309,16 @@ html.anim .ledger.is-on ol { animation: scroll 12s linear infinite; }
 
 <section class="night" aria-labelledby="night-h">
   <div class="container">
-    <h2 id="night-h" class="visually-hidden">One night, 22 December</h2>
+    <h2 id="night-h" class="visually-hidden">The comparisons of 21 and 22 December, and the night of 22 December</h2>
     <ol class="night__row">
-      <li><span class="night__n num">8</span><span class="night__t">forks, one night</span></li>
+      <li><span class="night__n num">8</span><span class="night__t">forks compared on both images, 21 and 22 Dec</span></li>
       <li><span class="night__n num">5</span><span class="night__t">broke only on 26.04, 8 jobs in all</span></li>
-      <li><span class="night__n num rust">1</span><span class="night__t">fix merged into a ready branch</span></li>
-      <li><span class="night__n num">1</span><span class="night__t">fix blocked by the Guard</span></li>
-      <li><span class="night__n num">3</span><span class="night__t">repos handed to a person</span></li>
+      <li><span class="night__n num rust">1</span><span class="night__t">fix merged into a ready branch in the night of 22 Dec</span></li>
+      <li><span class="night__n num">1</span><span class="night__t">fix blocked by the Guard; it came from an earlier run</span></li>
+      <li><span class="night__n num">3</span><span class="night__t">repos left to a person</span></li>
       <li><span class="night__n num">6 h 11</span><span class="night__t">alive of 7 h planned, through a kill</span></li>
     </ol>
-    <div class="night__src"><span>Night 20261222T142613Z-4597. Recorded spend $0.007803, plus one model call without a recorded cost.</span><a class="src" href="https://github.com/KaustubhUp025/brownout/blob/main/runs/2026-12-22/night-20261222T142613Z-4597.jsonl">night ledger, 1,714 lines</a></div>
+    <div class="night__src"><span>The side-by-side runs are from 21 Dec (12:53 to 13:03 UTC) and 22 Dec (06:41 to 06:50 UTC); the night of 22 Dec (20261222T142613Z-4597) reused them. Recorded spend in the night $0.007803, plus one model call without a recorded cost.</span><a class="src" href="https://github.com/KaustubhUp025/brownout/blob/main/runs/2026-12-22/night-20261222T142613Z-4597.jsonl">night ledger, 1,714 lines</a></div>
   </div>
 </section>
 
@@ -353,7 +353,7 @@ html.anim .ledger.is-on ol { animation: scroll 12s linear infinite; }
         <p class="err">ERROR: Playwright does not support chromium on ubuntu26.04-x64</p>
       </div>
     </div>
-    <div class="figcap"><span>quote-selection fork, base 2779532. The diagnoser matched it to the signature <span class="code">playwright-unsupported-os</span>.</span><a class="src" href="https://github.com/KaustubhUp025/brownout/blob/main/runs/2026-12-22/diagnosis-KaustubhUp025-quote-selection-2779532.json">diagnosis file</a></div>
+    <div class="figcap"><span>quote-selection fork, base 2779532. This job ran on 21 December at 12:53 UTC; the night reused the result. The diagnoser matched it to the signature <span class="code">playwright-unsupported-os</span>.</span><a class="src" href="https://github.com/KaustubhUp025/brownout/blob/main/runs/2026-12-22/diagnosis-KaustubhUp025-quote-selection-2779532.json">diagnosis file</a></div>
     <figure class="card fit" style="margin: var(--space-xl) 0 0">
       <img src="shots/qs-canary-job.png" width="1242" height="690" loading="lazy" alt="GitHub Actions: canary ubuntu-26.04 at 2779532, build (24.x) failed in 53 s at Run npx playwright install chromium; npm test skipped.">
     </figure>
@@ -461,8 +461,8 @@ html.anim .ledger.is-on ol { animation: scroll 12s linear infinite; }
       <p>Brownout’s code is written by Tirion from specs. The gate on main passes today. When the gate went red, a later spec sent the findings back to Tirion until it passed.</p>
     </div>
     <div class="figs">
-      <div><span class="tally__fig tally__fig--s num">101</span><p>prompt files in prompts/, the specs Tirion built from</p></div>
-      <div><span class="tally__fig tally__fig--s num">68</span><p>commits on main titled “built by Tirion”</p></div>
+      <div><span class="tally__fig tally__fig--s num">103</span><p>prompt files in prompts/, the specs Tirion built from</p></div>
+      <div><span class="tally__fig tally__fig--s num">69</span><p>commits on main titled “built by Tirion”</p></div>
       <div><span class="tally__fig tally__fig--s num">7</span><p>red gates, each repaired by a later Tirion step</p></div>
     </div>
     <div class="tablebox">
@@ -480,7 +480,7 @@ html.anim .ledger.is-on ol { animation: scroll 12s linear infinite; }
   <div class="container">
     <div class="sec__head">
       <h2>Pull the plug. It picks up where it stopped.</h2>
-      <p>At 15:11 the night was killed with <span class="code">kill -9</span> in the middle of a canary. Three seconds later it resumed from Omega’s last checkpoint.</p>
+      <p>At 15:11 the night was killed with <span class="code">kill -9</span> in the middle of a canary. Three seconds later it resumed from Omega’s last checkpoint; finished stages were not run or paid again.</p>
     </div>
     <div class="split split--wide">
       <div class="slab ledger" aria-label="Kill and resume, ledger lines 794 to 800">
@@ -491,7 +491,7 @@ html.anim .ledger.is-on ol { animation: scroll 12s linear infinite; }
       </div>
       <div class="tally">
         <div><span class="tally__fig num">3.2</span><p>seconds from the last event to night.resumed</p></div>
-        <div><span class="tally__fig tally__fig--s num">0</span><p>duplicate pull requests for the interrupted repo</p></div>
+        <div><span class="tally__fig tally__fig--s num">1</span><p>pull request and 1 paid call, not two, when the replay kills Brownout right after it opens a fix PR</p></div>
         <a class="src" href="https://github.com/KaustubhUp025/brownout/blob/main/runs/2026-12-22/night-20261222T142613Z-4597.jsonl">night ledger</a>
       </div>
     </div>
@@ -539,7 +539,7 @@ html.anim .ledger.is-on ol { animation: scroll 12s linear infinite; }
       <a class="sponsor" href="https://github.com/KaustubhUp025/brownout/tree/main/src/migrator">
         <span class="sponsor__org">SonarSource</span><span class="sponsor__tool">Tirion</span>
         <span class="code sponsor__pkg">headless, in a sandbox</span>
-        <p>Wrote Brownout itself, 68 commits from 99 specs, and wrote the night’s merged fix.</p><span class="sponsor__link">src/migrator</span>
+        <p>Wrote Brownout itself, 69 commits from 103 prompt files, and wrote the night’s merged fix.</p><span class="sponsor__link">src/migrator</span>
       </a>
       <a class="sponsor" href="https://github.com/KaustubhUp025/brownout/tree/main/src/verifier">
         <span class="sponsor__org">SonarSource</span><span class="sponsor__tool">SonarQube Cloud</span>

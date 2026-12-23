@@ -13,20 +13,21 @@ Brownout CI is an open-source crew that runs overnight:
 
 The crew runs on **Omega** (`@future-agi/omega-core`) by Future AGI. **Tirion** and **SonarQube Cloud** are by SonarSource.
 
-## One real night: 22 December 2026
+## Real results: 21 and 22 December 2026
 
-In one night on 8 forks, Brownout:
-- found jobs that break only on ubuntu-26.04 in 5 of them;
+Brownout compared 8 forks on both images on 21 and 22 December and found jobs that break only on ubuntu-26.04 in 5 of them. In the night of 22 December it:
 - got one fix merged into a ready branch after all checks passed;
-- blocked a second fix that broke a test (that fix was reused from an earlier night);
-- handed three repos to a person.
+- blocked a second fix that came from an earlier run;
+- left three repos to a person.
 
 It survived a kill, a lost connection and a sleeping laptop.
+
+The side-by-side GitHub Actions runs are from 21 December (12:53 to 13:03 UTC) and 22 December (06:41 to 06:50 UTC). The night started at 14:26 UTC and reused them. New in the night: quote-selection's fix, verification, Guard pass and merge; motion-render's Guard block; and 12 recheck runs, all green.
 
 | Fork | Result |
 |---|---|
 | quote-selection | Tirion fixed it on the second attempt (Playwright `^1.60.0` to `^1.66.1`; $0.007803 for both attempts). SonarQube and all 14 Guard checks passed, and GitHub merged it into `ready/ubuntu-26.04` ([PR #3](https://github.com/KaustubhUp025/quote-selection/pull/3), [guard file](runs/2026-12-22/guard-KaustubhUp025-quote-selection-1ea6944.json)) |
-| motion-render | The fix was reused from an earlier, paused night. SonarQube passed it; the Guard blocked it on 3 of 14 checks: a second `package.json` still pins the old Playwright, and one test fails on both images ([PR #3](https://github.com/KaustubhUp025/motion-render/pull/3), [guard file](runs/2026-12-22/guard-KaustubhUp025-motion-render-d64433b.json)) |
+| motion-render | The fix and its verification were reused from an earlier, paused run; the Guard verdict is from the night. SonarQube passed it; the Guard blocked it on 3 of 14 checks: a second `package.json` still pins the old Playwright, and one test fails on both images ([PR #3](https://github.com/KaustubhUp025/motion-render/pull/3), [guard file](runs/2026-12-22/guard-KaustubhUp025-motion-render-d64433b.json)) |
 | EX-Installer, dba-master, kiwi-js | Handed to a person. dba-master and kiwi-js start from the commit before their owners' own fixes |
 | apitap, crx-gcal-url-opener | One job in each fails on both images, so it was not judged. These are not called healthy |
 | playwright | Passes on both images |
@@ -63,7 +64,7 @@ Every stage is an Omega workflow that checkpoints each step, so a killed night r
 
 ## Tirion built Brownout, and SonarQube failed it seven times
 
-Brownout's code was written by Tirion from the specs in [`prompts/`](prompts/) (101 files). Commits it built end with "(built by Tirion)". When the SonarQube gate failed, a later spec sent the findings back to Tirion until the gate passed:
+Brownout's code was written by Tirion from the specs in [`prompts/`](prompts/) (103 files). Commits it built end with "(built by Tirion)". When the SonarQube gate failed, a later spec sent the findings back to Tirion until the gate passed:
 
 | Tirion built | SonarQube Cloud | Repaired in |
 |---|---|---|
@@ -81,7 +82,8 @@ The quality gate on `main` passes today.
 
 During the night, Brownout was killed with `kill -9` in the middle of a canary at 15:11:14 UTC:
 - It resumed from Omega's last checkpoint 3.2 seconds later ([ledger lines 794 to 800](runs/2026-12-22/night-20261222T142613Z-4597.jsonl)).
-- It opened no duplicate pull request.
+- Finished stages were not run or paid again.
+- The duplicate case is shown by the replay below: killed right after it opens a fix PR, Brownout resumes with 1 pull request and 1 paid call.
 
 You can replay a kill and a resume yourself. It needs no keys, no forks, and costs nothing:
 
