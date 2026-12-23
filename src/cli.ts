@@ -1,4 +1,8 @@
 #!/usr/bin/env node
+import fs from "node:fs";
+import path from "node:path";
+import { assertRepoAllowed, resolveBaseRef } from "./config.js";
+import { renderDoctor, runDoctor } from "./doctor.js";
 import { RUN_LIMIT_SECS } from "./sandbox/agentWatch.js";
 import { DEFAULT_MAX_ATTEMPTS } from "./migrator/agentRuns.js";
 
@@ -15,7 +19,7 @@ import { runPin } from "./crew/pinPr.js";
 import { runReadySetup } from "./crew/readySetup.js";
 import { runRemediation } from "./crew/remediate.js";
 import { resumeScoutWorkflow, runScoutWorkflow, writeScoutResult } from "./crew/scoutWorkflow.js";
-import { GhCliClient } from "./github/gh.js";
+import { GhCliClient, GitHubClient, isNotFound } from "./github/gh.js";
 import { Ledger } from "./store/ledger.js";
 import { ScoredJob } from "./scout/scoreRisk.js";
 import { CheckpointStore } from "./store/checkpointStore.js";
@@ -203,14 +207,14 @@ function repeatedOption(args: string[], key: string): string[] {
   return args.flatMap((arg, i) => (arg === `--${key}` && args[i + 1] && !args[i + 1].startsWith("--") ? [args[i + 1]] : []));
 }
 
-async function runReadySetupCommand(options: Record<string, string>, require: string[], gh: GhCliClient, runsDir: string) {
+async function runReadySetupCommand(options: Record<string, string>, require: string[], gh: GitHubClient, runsDir: string) {
   const { repo, to } = options;
   if (!repo || !to) {
     console.error("Error: --repo <owner/name> and --to <label> are required for ready-setup command.");
     process.exit(1);
   }
   try {
-    const result = await runReadySetup({ repo, to, require, gh, runsDir });
+    const result = await runReadySetup({ repo, to, require, ref: explicitRef(options), gh, runsDir });
     const changes = result.changes.length > 0 ? result.changes : ["nothing: already set up"];
     for (const change of changes) console.log(`Changed: ${sanitizeTerminalOutput(change)}`);
     console.log(`Rules: ${result.rulesUrl}`);
@@ -219,6 +223,71 @@ async function runReadySetupCommand(options: Record<string, string>, require: st
     console.error(`Ready-setup failed: ${sanitizeTerminalOutput(msg)}`);
     process.exit(1);
   }
+}
+
+/** The branch given with `--ref`, if any. */
+function explicitRef(options: Record<string, string>, key = "ref"): string | undefined {
+  const value = options[key];
+  if (value === "true") throw new Error(`--${key} needs a branch name.`);
+  return value;
+}
+
+/**
+ * The text of a failure of `scout` or `canary`. A 404 from GitHub (`HTTP 404: <url>` anywhere in the text, e.g. after
+ * `workflow failed: step ...:`) or a `gh` 422 `No commit found for SHA` says what is missing: the repository, the branch or
+ * commit, or the workflows folder. Extra reads happen only after such a failure; any other error keeps its text.
+ */
+async function explainFailure(gh: GitHubClient, repo: string, ref: string | undefined, err: unknown): Promise<string> {
+  const text = err instanceof Error ? err.message : String(err);
+  const url = /HTTP 404: (https?:\/\/\S+)/i.exec(text)?.[1];
+  const unknownCommit = /No commit found for SHA/i.test(text) && /HTTP 422/i.test(text);
+  if (!url && !unknownCommit) return text;
+  try {
+    await gh.api(`repos/${repo}`);
+  } catch (probe: unknown) {
+    return isNotFound(probe) ? `${repo} was not found, or your gh account cannot read it.` : text;
+  }
+  if (ref === undefined) return text;
+  try {
+    await gh.api(`repos/${repo}/commits/${ref}`);
+  } catch (probe: unknown) {
+    return isNotFound(probe) || /HTTP 422/i.test(String(probe)) ? `${repo} has no branch or commit '${ref}'.` : text;
+  }
+  return url?.includes("/contents/.github/workflows") ? `${repo} has no GitHub Actions workflows on '${ref}'.` : text;
+}
+
+/** Exits 1, naming the option and the path as it was given, when a file option points at nothing. */
+function requireFiles(options: Record<string, string>, keys: string[]): void {
+  for (const key of keys) {
+    const given = options[key];
+    if (given !== undefined && !fs.existsSync(path.resolve(process.cwd(), given))) {
+      console.error(`Error: --${key} file not found: ${sanitizeTerminalOutput(given)}`);
+      process.exit(1);
+    }
+  }
+}
+
+export function usageLines(): string[] {
+  return [
+    "Usage:",
+    "  brownout doctor [--repo <owner/name>]",
+    "  brownout scout --repo <owner/name> [--ref <branch>] [--manifest <file>]",
+    "  brownout canary --repo <owner/name> --to <label> [--from <label>] [--ref <branch>] [--poll-seconds 30] [--timeout-minutes 90]",
+    "  brownout diagnose --canary <path-to-canary-result.json> [--method auto|llm]",
+    `  brownout migrate --diagnosis <file> [--ref <branch>] [--tirion-timeout ${RUN_LIMIT_SECS}] [--max-attempts ${DEFAULT_MAX_ATTEMPTS}] [--fresh]`,
+    "  brownout pin --canary <path-to-canary-result.json> [--image <label>] [--ref <branch>]",
+    "  brownout ready-setup --repo <owner/name> --to <label> [--ref <branch>] [--require <context>]...",
+    "  brownout verify --migration <file> [--from <label>] [--ref <branch>] [--poll-seconds 30] [--timeout-minutes 90] [--gate-timeout-minutes 20]",
+    "  brownout remediate --verification <file> --migration <file>",
+    "  brownout guard --verification <file> --migration <file> --canary <file> [--comment]",
+    "  brownout provenance --guard <guard-file.json>",
+    "  brownout evidence [--runs <dir>] [--out <dir>] [--offline]",
+    "  brownout resume --run <runId>",
+    "  brownout night [--hours 7] [--interval-minutes 30] [--max-usd 1.00] [--recheck-hours 3] [--from <label>] [--to ubuntu-26.04] [--new] [--slack]",
+    "  brownout report --night <id> [--slack]",
+    "  brownout replay [--kill-at scout|canary|diagnose|agent|migrate|verify|guard|none]",
+    "  brownout help"
+  ];
 }
 
 function printVerification({ result, outFile }: VerifierOutcome) {
@@ -234,9 +303,13 @@ function printVerification({ result, outFile }: VerifierOutcome) {
   console.log(`Verification written to ${sanitizeTerminalOutput(outFile)}`);
 }
 
-export async function main() {
-  const args = process.argv.slice(2);
+export async function main(args: string[] = process.argv.slice(2), deps: { gh?: GitHubClient } = {}) {
   const { command, options } = parseArgs(args);
+
+  if (command === "help" || command === "--help" || command === "-h") {
+    for (const line of usageLines()) console.log(line);
+    return;
+  }
 
   const rawStateDir = options["state-dir"] || ".brownout-state";
   const rawRunsDir = options["runs-dir"] || "runs";
@@ -244,21 +317,26 @@ export async function main() {
   const runsDir = resolveInside(process.cwd(), rawRunsDir);
   const store = new CheckpointStore({ stateDir });
   // A night records a lost connection in its own ledger: its stages run inside the night's ledger file.
-  const gh = new GhCliClient(command === "night" ? new Ledger({ runId: "gh_client", runsDir }) : undefined);
+  const gh: GitHubClient = deps.gh ?? new GhCliClient(command === "night" ? new Ledger({ runId: "gh_client", runsDir }) : undefined);
 
-  if (command === "scout") {
+  if (command === "doctor") {
+    const report = await runDoctor({ repo: options.repo }, { gh });
+    for (const line of renderDoctor(report)) console.log(sanitizeTerminalOutput(line));
+    process.exitCode = report.ok ? 0 : 1;
+  } else if (command === "scout") {
     const repo = options.repo;
     if (!repo) {
       console.error("Error: --repo <owner/name> is required for scout command.");
       process.exit(1);
     }
-    const ref = options.ref || "main";
+    requireFiles(options, ["manifest"]);
     const rawManifest = options.manifest || "data/image-shifts/ubuntu-24.04_to_ubuntu-26.04.json";
     const manifestPath = resolveInside(process.cwd(), rawManifest);
 
-    console.log(`Running scout workflow for ${sanitizeTerminalOutput(repo)} (${sanitizeTerminalOutput(ref)})...`);
-
+    let ref: string | undefined;
     try {
+      ref = await resolveBaseRef(repo, explicitRef(options), () => gh.getDefaultBranch(repo));
+      console.log(`Running scout workflow for ${sanitizeTerminalOutput(repo)} (${sanitizeTerminalOutput(ref)})...`);
       const result = await runScoutWorkflow({
         repo,
         ref,
@@ -273,7 +351,7 @@ export async function main() {
       const outFile = writeScoutResult(runsDir, { repo, ref, manifestPath, runId: result.runId, jobs: result.scoredJobs });
       console.log(`Scout results written to ${outFile}`);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
+      const msg = await explainFailure(gh, repo, ref, err);
       console.error(`Scout failed: ${sanitizeTerminalOutput(msg)}`);
       process.exit(1);
     }
@@ -285,13 +363,16 @@ export async function main() {
       process.exit(1);
     }
     const from = options.from || "ubuntu-24.04";
-    const baseRef = options.ref || options["base-ref"] || "main";
     const pollIntervalMs = (parseInt(options["poll-seconds"] || "30", 10)) * 1000;
     const timeoutMs = (parseInt(options["timeout-minutes"] || "90", 10)) * 60 * 1000;
 
-    console.log(`Running canary workflow for ${sanitizeTerminalOutput(repo)} (${sanitizeTerminalOutput(from)} -> ${sanitizeTerminalOutput(to)})...`);
-
+    let baseRef: string | undefined;
     try {
+      const given = explicitRef(options) ?? explicitRef(options, "base-ref");
+      // Before the first GitHub call: Brownout pushes branches to the repository.
+      assertRepoAllowed(repo, undefined, undefined, given);
+      baseRef = await resolveBaseRef(repo, given, () => gh.getDefaultBranch(repo));
+      console.log(`Running canary workflow for ${sanitizeTerminalOutput(repo)} (${sanitizeTerminalOutput(from)} -> ${sanitizeTerminalOutput(to)})...`);
       const baseSha = await gh.resolveRef(repo, baseRef);
       const sha7 = baseSha.slice(0, 7);
       const runKey = `canary:v2:${repo}:${sha7}:${from}->${to}`;
@@ -326,7 +407,7 @@ export async function main() {
 
       printCanaryTable(canaryRes);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
+      const msg = await explainFailure(gh, repo, baseRef, err);
       console.error(`Canary failed: ${sanitizeTerminalOutput(msg)}`);
       process.exit(1);
     }
@@ -403,6 +484,7 @@ export async function main() {
       console.error("Error: --canary <path-to-canary-result.json> is required for diagnose command.");
       process.exit(1);
     }
+    requireFiles(options, ["canary", "manifest"]);
     const method = (options.method === "llm" ? "llm" : "auto") as "auto" | "llm";
     const manifestPath = options.manifest || "data/image-shifts/ubuntu-24.04_to_ubuntu-26.04.json";
 
@@ -430,6 +512,7 @@ export async function main() {
       console.error("Error: --diagnosis <file> is required for migrate command.");
       process.exit(1);
     }
+    requireFiles(options, ["diagnosis"]);
     const tirionTimeoutSecs = Number.parseInt(options["tirion-timeout"] || String(RUN_LIMIT_SECS), 10);
     const maxAttempts = Number.parseInt(options["max-attempts"] || String(DEFAULT_MAX_ATTEMPTS), 10);
 
@@ -447,6 +530,7 @@ export async function main() {
         runsDir,
         sandboxRunner,
         lockfileRegenerator,
+        baseRef: explicitRef(options),
         fresh: "fresh" in options
       });
 
@@ -466,9 +550,10 @@ export async function main() {
       console.error("Error: --canary <path-to-canary-result.json> is required for pin command.");
       process.exit(1);
     }
+    requireFiles(options, ["canary"]);
 
     try {
-      const outcome = await runPin({ canaryPath, image: options.image, gh, runsDir });
+      const outcome = await runPin({ canaryPath, image: options.image, ref: explicitRef(options), gh, runsDir });
       printPinResult(outcome.result, outcome.outFile, outcome.reused);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
@@ -483,6 +568,7 @@ export async function main() {
       console.error("Error: --migration <file> is required for verify command.");
       process.exit(1);
     }
+    requireFiles(options, ["migration"]);
 
     console.log(`Running verifier workflow for ${sanitizeTerminalOutput(migrationPath)}...`);
 
@@ -496,7 +582,8 @@ export async function main() {
         gh,
         sonar: new SonarCloudClient(process.env.SONAR_TOKEN),
         store,
-        runsDir
+        runsDir,
+        ref: explicitRef(options)
       });
       printVerification(outcome);
     } catch (err: unknown) {
@@ -510,6 +597,7 @@ export async function main() {
       console.error("Error: --verification <file> and --migration <file> are required for remediate command.");
       process.exit(1);
     }
+    requireFiles(options, ["verification", "migration"]);
     try {
       const sandboxRunner = new DockerSandboxRunner();
       const outcome = await runRemediation({
@@ -536,6 +624,7 @@ export async function main() {
       console.error("Error: --verification <file>, --migration <file> and --canary <file> are required for guard command.");
       process.exit(1);
     }
+    requireFiles(options, ["verification", "migration", "canary"]);
 
     try {
       const { record, outFile } = await runGuard({
@@ -558,6 +647,7 @@ export async function main() {
       process.exit(1);
     }
   } else if (command === "provenance") {
+    requireFiles(options, ["guard"]);
     await runProvenanceCommand(options.guard, gh, runsDir);
   } else if (command === "evidence") {
     await runEvidenceCommand(options, gh);
@@ -575,20 +665,8 @@ export async function main() {
       process.exitCode = 1;
     }
   } else {
-    console.log("Usage:");
-    console.log("  brownout scout --repo <owner/name> [--ref main] [--manifest <file>]");
-    console.log("  brownout canary --repo <owner/name> --to <label> [--from <label>] [--poll-seconds 30] [--timeout-minutes 90]");
-    console.log("  brownout diagnose --canary <path-to-canary-result.json> [--method auto|llm]");
-    console.log(`  brownout migrate --diagnosis <file> [--tirion-timeout ${RUN_LIMIT_SECS}] [--max-attempts ${DEFAULT_MAX_ATTEMPTS}] [--fresh]`);
-    console.log("  brownout pin --canary <path-to-canary-result.json> [--image <label>]");
-    console.log("  brownout ready-setup --repo <owner/name> --to <label> [--require <context>]...");
-    console.log("  brownout verify --migration <file> [--from <label>] [--poll-seconds 30] [--timeout-minutes 90] [--gate-timeout-minutes 20]");
-    console.log("  brownout remediate --verification <file> --migration <file>");
-    console.log("  brownout guard --verification <file> --migration <file> --canary <file> [--comment]");
-    console.log("  brownout resume --run <runId>");
-    console.log("  brownout night [--hours 7] [--interval-minutes 30] [--max-usd 1.00] [--recheck-hours 3] [--from <label>] [--to ubuntu-26.04] [--new] [--slack]");
-    console.log("  brownout report --night <id> [--slack]");
-    console.log("  brownout replay [--kill-at scout|canary|diagnose|agent|migrate|verify|guard|none]");
+    if (command) console.error(`Unknown command: ${sanitizeTerminalOutput(command)}`);
+    for (const line of usageLines()) console.log(line);
     process.exit(command ? 1 : 0);
   }
 }

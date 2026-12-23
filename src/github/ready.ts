@@ -17,7 +17,14 @@ export function isReadyBranch(ref: string | undefined): boolean {
 }
 
 /** The branch a fix PR targets: `ready/<label>` when the repository has it, otherwise the default branch. */
-export async function fixPrBase(gh: GitHubClient, repo: string, label: string, defaultBranch: string): Promise<string> {
+export async function fixPrBase(
+  gh: GitHubClient,
+  repo: string,
+  label: string,
+  defaultBranch: string | (() => Promise<string>)
+): Promise<string> {
   const ready = readyBranchName(label);
-  return (await gh.getRef(repo, ready)) ? ready : defaultBranch;
+  if (await gh.getRef(repo, ready)) return ready;
+  // Asked only when there is no ready branch.
+  return typeof defaultBranch === "function" ? defaultBranch() : defaultBranch;
 }

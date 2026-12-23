@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { JsonObject, defineWorkflow, inputStep, outputStep, tool, toolStep } from "@future-agi/omega-core";
-import { assertRepoAllowed, sonarProjectKeyFor } from "../config.js";
+import { assertRepoAllowed, resolveBaseRef, sonarProjectKeyFor } from "../config.js";
 import { GitHubClient } from "../github/gh.js";
 import { CheckpointStore } from "../store/checkpointStore.js";
 import { Ledger } from "../store/ledger.js";
@@ -45,13 +45,15 @@ export interface CreateVerifierToolsOptions {
   ledger: Ledger;
   store: CheckpointStore;
   onToolStart?: (toolName: string) => void | Promise<void>;
+  /** The branch the verification pull requests go to (`--ref`); else the target's `baseRef`, else the default branch. */
+  ref?: string;
 }
 
 const LANES = ["new", "old"] as const;
 
 const asJson = (value: unknown) => value as JsonObject;
 
-export function createVerifierTools({ gh, sonar, ledger, store, onToolStart }: CreateVerifierToolsOptions) {
+export function createVerifierTools({ gh, sonar, ledger, store, onToolStart, ref }: CreateVerifierToolsOptions) {
   const step = async (toolName: string, repo: string) => {
     ledger.append(toolName, "started", { repo });
     if (onToolStart) await onToolStart(toolName);
@@ -75,7 +77,7 @@ export function createVerifierTools({ gh, sonar, ledger, store, onToolStart }: C
         fixSha: pr.head.sha,
         sha7: pr.head.sha.slice(0, 7),
         to: migration.to,
-        defaultBranch: await gh.getDefaultBranch(migration.repo),
+        defaultBranch: await resolveBaseRef(migration.repo, ref, () => gh.getDefaultBranch(migration.repo)),
         startedAt: new Date().toISOString()
       };
       ledger.append("verify_read_fix_pr", "completed", fix);
@@ -345,6 +347,8 @@ export interface ResumeVerifierWorkflowOptions {
   store: CheckpointStore;
   runsDir?: string;
   onToolStart?: (toolName: string) => void | Promise<void>;
+  /** The branch the verification pull requests go to (`--ref`). */
+  ref?: string;
 }
 
 export interface VerifierOutcome {
@@ -366,7 +370,8 @@ export async function resumeVerifierWorkflow({
   sonar,
   store,
   runsDir = "runs",
-  onToolStart
+  onToolStart,
+  ref
 }: ResumeVerifierWorkflowOptions): Promise<VerifierOutcome> {
   const checkpoint = store.load(runKey)?.checkpoint;
   if (!checkpoint) {
@@ -376,7 +381,7 @@ export async function resumeVerifierWorkflow({
   const ledger = new Ledger({ runId: runKey, runsDir });
   ledger.append("workflow", "resumed", { superstep: checkpoint.superstep });
 
-  const toolsList = createVerifierTools({ gh, sonar, ledger, store, onToolStart });
+  const toolsList = createVerifierTools({ gh, sonar, ledger, store, onToolStart, ref });
   const runner = createWorkflowRunner({ toolsList, store, runKey, ledger });
   const result = await runner.resume(buildVerifierWorkflow(), { input: checkpoint.state.input }, { checkpoint });
 
@@ -391,6 +396,8 @@ export interface RunVerifierWorkflowOptions extends Partial<VerifierSettings> {
   store: CheckpointStore;
   runsDir?: string;
   onToolStart?: (toolName: string) => void | Promise<void>;
+  /** The branch the verification pull requests go to (`--ref`). */
+  ref?: string;
 }
 
 /** Verifies the fix PR of a migration. Running it again for the same fix SHA resumes the saved run. */
@@ -405,7 +412,8 @@ export async function runVerifierWorkflow({
   sonar,
   store,
   runsDir = "runs",
-  onToolStart
+  onToolStart,
+  ref
 }: RunVerifierWorkflowOptions): Promise<VerifierOutcome> {
   const migration = loadMigrationResult(migrationPath);
   assertRepoAllowed(migration.repo);
@@ -418,13 +426,13 @@ export async function runVerifierWorkflow({
   const runKey = `verify:v1:${migration.repo}:${fixSha}:${from}->${migration.to}`;
 
   if (store.load(runKey)?.checkpoint) {
-    return resumeVerifierWorkflow({ runKey, gh, sonar, store, runsDir, onToolStart });
+    return resumeVerifierWorkflow({ runKey, gh, sonar, store, runsDir, onToolStart, ref });
   }
 
   const ledger = new Ledger({ runId: runKey, runsDir });
   ledger.append("workflow", "started", { migrationPath, repo: migration.repo, fixSha });
 
-  const toolsList = createVerifierTools({ gh, sonar, ledger, store, onToolStart });
+  const toolsList = createVerifierTools({ gh, sonar, ledger, store, onToolStart, ref });
   const runner = createWorkflowRunner({ toolsList, store, runKey, ledger });
   const input: VerifierInput = {
     migrationPath,
