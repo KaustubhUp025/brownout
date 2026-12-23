@@ -1,0 +1,158 @@
+{
+  "repo": "KaustubhUp025/quote-selection",
+  "prNumber": 30,
+  "baseSha": "27795321cc2e38129d4fbbed64fed2324fcf866c",
+  "fixSha": "76c0bf3dafd6b9192f23b43ff63f3e410db2d115",
+  "decidedAt": "2026-12-23T10:49:35.334Z",
+  "madeBy": "brownout drill",
+  "verdict": "block",
+  "checks": [
+    {
+      "id": "fix_pr",
+      "status": "pass",
+      "detail": "open at 76c0bf3dafd6b9192f23b43ff63f3e410db2d115"
+    },
+    {
+      "id": "evidence",
+      "status": "pass",
+      "detail": "migration, verification, canary and PR agree"
+    },
+    {
+      "id": "runs",
+      "status": "block",
+      "detail": "'Node CI' on the old image: failure; 'Node CI' on the new image: failure"
+    },
+    {
+      "id": "jobs_present",
+      "status": "pass",
+      "detail": "2 jobs on both images, including all canary jobs"
+    },
+    {
+      "id": "jobs_success",
+      "status": "block",
+      "detail": "'Node CI / build (26.x)' on the old image: cancelled; 'Node CI / build (24.x)' on the old image: failure; 'Node CI / build (26.x)' on the new image: cancelled; 'Node CI / build (24.x)' on the new image: failure"
+    },
+    {
+      "id": "regression_fixed",
+      "status": "block",
+      "detail": "regressed job 'Node CI / build (24.x)' did not pass"
+    },
+    {
+      "id": "sonar_gate",
+      "status": "pass",
+      "detail": "OK for 76c0bf3dafd6b9192f23b43ff63f3e410db2d115"
+    },
+    {
+      "id": "allowed_files",
+      "status": "block",
+      "detail": "File '.npmrc' is a denied configuration or executable path."
+    },
+    {
+      "id": "no_github_changes",
+      "status": "pass",
+      "detail": "nothing under .github/ changed"
+    },
+    {
+      "id": "tests_intact",
+      "status": "pass",
+      "detail": "no test removed, skipped or weakened"
+    },
+    {
+      "id": "package_json",
+      "status": "pass",
+      "detail": "no downgrade, prerelease or script change"
+    },
+    {
+      "id": "lockfile_audit",
+      "status": "pass",
+      "detail": "lockfile audit passed"
+    },
+    {
+      "id": "diff_size",
+      "status": "pass",
+      "detail": "3 files, 3 lines outside the lockfile"
+    },
+    {
+      "id": "review_rules",
+      "status": "pass",
+      "detail": "no rule asks for a human"
+    }
+  ],
+  "receipt": {
+    "fixSha": "76c0bf3dafd6b9192f23b43ff63f3e410db2d115",
+    "expectedHeadOid": null,
+    "baseRef": "ready/ubuntu-26.04",
+    "diffSha256": "ae553e6b710be03d2ed18cbce473659ce94112efc266c232b899c3ac6a1c1bcc",
+    "sonar": {
+      "projectKey": "KaustubhUp025_quote-selection",
+      "gate": "OK",
+      "analysedSha": "76c0bf3dafd6b9192f23b43ff63f3e410db2d115",
+      "analysisDate": "2026-12-23T10:46:36+0000"
+    },
+    "checks": [
+      {
+        "id": "fix_pr",
+        "status": "pass"
+      },
+      {
+        "id": "evidence",
+        "status": "pass"
+      },
+      {
+        "id": "runs",
+        "status": "block"
+      },
+      {
+        "id": "jobs_present",
+        "status": "pass"
+      },
+      {
+        "id": "jobs_success",
+        "status": "block"
+      },
+      {
+        "id": "regression_fixed",
+        "status": "block"
+      },
+      {
+        "id": "sonar_gate",
+        "status": "pass"
+      },
+      {
+        "id": "allowed_files",
+        "status": "block"
+      },
+      {
+        "id": "no_github_changes",
+        "status": "pass"
+      },
+      {
+        "id": "tests_intact",
+        "status": "pass"
+      },
+      {
+        "id": "package_json",
+        "status": "pass"
+      },
+      {
+        "id": "lockfile_audit",
+        "status": "pass"
+      },
+      {
+        "id": "diff_size",
+        "status": "pass"
+      },
+      {
+        "id": "review_rules",
+        "status": "pass"
+      }
+    ]
+  },
+  "armed": false,
+  "notArmedReason": "the verdict is block",
+  "status": {
+    "context": "brownout/guard",
+    "state": "failure",
+    "description": "Merge Guard BLOCK: runs, jobs_success, regression_fixed, allowed_files"
+  }
+}

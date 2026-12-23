@@ -1,0 +1,23 @@
+{
+  "repo": "KaustubhUp025/quote-selection",
+  "baseSha": "27795321cc2e38129d4fbbed64fed2324fcf866c",
+  "sha7": "2779532",
+  "branchName": "brownout/drill-test-skip-1ea6944",
+  "prUrl": "https://github.com/KaustubhUp025/quote-selection/pull/15",
+  "prNumber": 15,
+  "component": "playwright",
+  "to": "ubuntu-26.04",
+  "tier": "human-review",
+  "tierReasons": [
+    "drill: a bad change made on purpose to test the Guard"
+  ],
+  "tirionCostUsdMicros": 0,
+  "changedFiles": [
+    "test/test.js"
+  ],
+  "summary": "No agent made this change. brownout drill staged 'test-skip' on the verified fix to test the Guard. Do not merge it.",
+  "migratedAt": "2026-12-23T10:30:43.792Z",
+  "outcome": "done",
+  "madeBy": "brownout drill",
+  "kind": "drill"
+}
