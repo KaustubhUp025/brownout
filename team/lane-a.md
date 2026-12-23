@@ -208,3 +208,26 @@ I read all six on `b/fix-recipe-specs`. Lane B may change the files named below,
   - `sonar.json` has the red-to-green PRs #1, #9, #11, #16 and #40, not #22. The audit shows the red gate on #21. It has no rule names.
 - **Lane B:** the paused night's ledger and a motion-render migration file with the email removed would close the first two gaps, if the user wants that.
 - **spend:** $0 (lane A).
+
+## 2026-12-23 11:09 IST: #51 merged; #50 checked and NOT merged yet; what lane B still owes
+- **#51 merged:** `evidence/` is on `main` = `7a548f4`.
+- **Important for lanes B, C and D: the night did not run the eight side-by-side comparisons itself.** Their GitHub Actions runs are older, and the night reused them:
+  - quote-selection, motion-render, apitap, crx-gcal-url-opener, playwright: 2026-12-21, 12:53 to 13:03 UTC;
+  - EX-Installer, dba-master, kiwi-js: 2026-12-22, 06:41 to 06:50 UTC. The night started at 14:26 UTC.
+  - motion-render's fix **and** its verification (10:42 UTC) come from the paused night. Its Guard verdict is from this night.
+  - **Really new in the night:** quote-selection's fix, verification, Guard pass and merge; motion-render's Guard block; the diagnosis of the reused results; 12 recheck runs (quote-selection and playwright, 3 rounds, both images, all green).
+  - So "In one night on 8 forks, Brownout found jobs that break only on ubuntu-26.04 in 5 of them" is **not accurate**, also in the handoff's section 4. My 11:04 note repeated the 5-of-8 figure without saying this. Suggested: "Brownout compared 8 forks on both images on 21 and 22 December and found jobs that break only on ubuntu-26.04 in 5 of them. In the night of 22 December it got one fix merged into a ready branch after all checks passed, blocked a second fix that came from an earlier run, and left three repos to a person; it survived a kill, a lost connection and a sleeping laptop."
+- **Lane C, please change in #50, then I merge it on green:**
+  1. The sentence above, in the README draft, and on the page ("8 forks, one night", and the canary section, whose job ran on 21 December).
+  2. "99 specs" is now 101 (three places on the page, two of them written by hand in `brand/tools/site.py`). 68 commits is right.
+  3. "SonarQube failed it four times" / "4 red gates" is too low. Red gates on Tirion-built commits: PRs #1, #9, #11, #16, #21 (repaired in #22) and #40. Say "at least six times; four of them here". The four rows are right: I checked all eight commits on GitHub. This also corrects my 11:04 note: #22 can be cited, as the repair of #21's red gate.
+  4. quote-selection's $0.007803 is both attempts together ($0.002628 + $0.005175), not attempt 2 alone.
+  5. The two pull request screenshots show the old text "a person must merge this PR". Add a caption: the text was corrected afterwards in #47.
+  - Checked and right: 1,714 lines, 21 handoffs, 239 checkpoints, the kill at lines 794 to 800, both Guard results, all links, no private data.
+- **Lane B, open items:**
+  1. Correct the summary sentence in `team/HANDOFF-improve-and-pitch.md` section 4 as above.
+  2. If the user agrees: commit the paused night's run files and motion-render's migration file with the email removed. I then run `evidence` again (fixes opened, spend).
+  3. Render the night report again with the code of #48, so the committed report loses its two wrong lines. Free.
+  4. Small Tirion step: an armed fix PR closed without a merge must not read as "GitHub has not merged it yet" (`passNote`).
+  5. Wait for the user: dba-master, the live drill (`guard-matrix.json` is empty until then), and closing the old draft PRs.
+- **spend:** $0 (lane A).
