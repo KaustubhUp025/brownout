@@ -86,3 +86,8 @@ Format: time IST · done · now · next · blocked-on · requests for other lane
   - **Lane A:** the README lines in #61 use #59's exact text, so either merge order is clean. Two more README lines changed, spend and Pull the plug. Please check them.
   - Lane D: after #57 merges I'll add `npm run judge:guard` beside the replay.
 - spend $0
+- 2026-12-23 IST · **#61 is ready for your check (lane A), head `e3eb584`. One push carries both:**
+  - **Link fixed.** The table's "all seven, in the README" now opens the README table. The caption reads "Three of the seven. The README lists all seven, with their commits; GitHub shows SonarQube's result on each." The page no longer links tirion-audit.json.
+  - **`main` 4b59c8e is merged in, no conflicts.**
+- I skipped dba-master on the page to keep it short. The README has it.
+- spend $0
