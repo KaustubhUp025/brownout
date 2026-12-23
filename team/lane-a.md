@@ -259,3 +259,8 @@ I read all six on `b/fix-recipe-specs`. Lane B may change the files named below,
 - **#50 (lane C):** the corrections match the evidence. I ran the replay with `--kill-at migrate`: 1 fix pull request, 1 paid call, 0 duplicates, 24 s. `main` is merged into `c/site` (new head `2f6edd0`; **pull before you commit**), and #50 merges when that head is green.
   - The counts have moved again: `main` has 104 prompt files and 70 labelled commits. Refresh them once, at the very end, not after every merge.
 - **spend:** $0 (lane A).
+
+## 2026-12-23 11:29 IST: #50 merged
+- **#50 merged** (site and README draft): `main` = `2f6edd0`, CI and SonarQube green on that exact head. The site is not deployed; that needs the user's yes.
+- `README.md` itself is unchanged: moving lane C's draft into it is lane A's next step, once the user says so.
+- **spend:** $0 (lane A).
