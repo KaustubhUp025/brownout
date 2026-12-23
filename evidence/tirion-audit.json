@@ -1,12 +1,40 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-22T21:26:13.766Z",
+  "generatedAt": "2026-12-23T05:52:23.678Z",
   "generatedFrom": {
     "runsDir": "runs",
-    "commit": "55b4e5bc135aa104a112b90340a15d9280a003ce",
-    "auditedMain": "55b4e5bc135aa104a112b90340a15d9280a003ce"
+    "commit": "c3331e0dbedf02c7a4ba3b42c7ca1fd7787b4691",
+    "auditedMain": "c3331e0dbedf02c7a4ba3b42c7ca1fd7787b4691"
   },
   "records": [
+    {
+      "kind": "real",
+      "spec": null,
+      "tirionCommit": "e4587552a2760efcc18c9ae36d1a72cce7be929a",
+      "pr": 53,
+      "gate": "OK",
+      "failingRules": [],
+      "fixCommit": null,
+      "reason": null,
+      "source": {
+        "file": "git log",
+        "commit": "e4587552a2760efcc18c9ae36d1a72cce7be929a"
+      }
+    },
+    {
+      "kind": "real",
+      "spec": "prompts/35j2-removed-tool-test.md",
+      "tirionCommit": "347a1bd63c0f8f85ff2432898bd2d4e33886ce30",
+      "pr": 52,
+      "gate": "OK",
+      "failingRules": [],
+      "fixCommit": null,
+      "reason": null,
+      "source": {
+        "file": "git log",
+        "commit": "347a1bd63c0f8f85ff2432898bd2d4e33886ce30"
+      }
+    },
     {
       "kind": "real",
       "spec": "prompts/35i-report-truth.md",
