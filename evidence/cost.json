@@ -1,0 +1,214 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-22T21:26:13.766Z",
+  "generatedFrom": {
+    "runsDir": "runs",
+    "commit": "55b4e5bc135aa104a112b90340a15d9280a003ce"
+  },
+  "records": [
+    {
+      "kind": "real",
+      "runId": "migrator:KaustubhUp025/keep-a-changelog:08d0df5",
+      "command": "migrate",
+      "model": "gemini-3.5-flash",
+      "usd": null,
+      "assumedUsd": 0.05,
+      "listPriceUsd": null,
+      "priceSource": null,
+      "capUsd": null,
+      "at": "2026-12-19T15:11:21.627Z",
+      "source": {
+        "file": "runs/2026-12-19/ledger.jsonl",
+        "line": 187,
+        "runId": "migrator:KaustubhUp025/keep-a-changelog:08d0df5"
+      }
+    },
+    {
+      "kind": "real",
+      "runId": "migrator:KaustubhUp025/keep-a-changelog:08d0df5",
+      "command": "migrate",
+      "model": "gemini-3.5-flash",
+      "usd": null,
+      "assumedUsd": 0.05,
+      "listPriceUsd": null,
+      "priceSource": null,
+      "capUsd": null,
+      "at": "2026-12-19T17:38:51.505Z",
+      "source": {
+        "file": "runs/2026-12-19/ledger.jsonl",
+        "line": 224,
+        "runId": "migrator:KaustubhUp025/keep-a-changelog:08d0df5"
+      }
+    },
+    {
+      "kind": "real",
+      "runId": "migrator:KaustubhUp025/keep-a-changelog:08d0df5",
+      "command": "migrate",
+      "model": "gemini-3.5-flash",
+      "usd": null,
+      "assumedUsd": 0.05,
+      "listPriceUsd": null,
+      "priceSource": null,
+      "capUsd": null,
+      "at": "2026-12-19T18:09:29.257Z",
+      "source": {
+        "file": "runs/2026-12-19/ledger.jsonl",
+        "line": 261,
+        "runId": "migrator:KaustubhUp025/keep-a-changelog:08d0df5"
+      }
+    },
+    {
+      "kind": "real",
+      "runId": "migrator:KaustubhUp025/keep-a-changelog:08d0df5",
+      "command": "migrate",
+      "model": "claude-haiku-5-5",
+      "usd": null,
+      "assumedUsd": 0.05,
+      "listPriceUsd": null,
+      "priceSource": null,
+      "capUsd": null,
+      "at": "2026-12-19T18:26:57.292Z",
+      "source": {
+        "file": "runs/2026-12-19/ledger.jsonl",
+        "line": 298,
+        "runId": "migrator:KaustubhUp025/keep-a-changelog:08d0df5"
+      }
+    },
+    {
+      "kind": "real",
+      "runId": "migrator:KaustubhUp025/keep-a-changelog:08d0df5",
+      "command": "migrate",
+      "model": "claude-haiku-5-5",
+      "usd": 0.005779,
+      "assumedUsd": null,
+      "listPriceUsd": null,
+      "priceSource": null,
+      "capUsd": null,
+      "at": "2026-12-19T18:35:27.605Z",
+      "source": {
+        "file": "runs/2026-12-19/ledger.jsonl",
+        "line": 335,
+        "runId": "migrator:KaustubhUp025/keep-a-changelog:08d0df5"
+      }
+    },
+    {
+      "kind": "real",
+      "runId": "migrator:KaustubhUp025/keep-a-changelog:08d0df5",
+      "command": "migrate",
+      "model": "claude-haiku-5-5",
+      "usd": 0.005415,
+      "assumedUsd": null,
+      "listPriceUsd": null,
+      "priceSource": null,
+      "capUsd": null,
+      "at": "2026-12-19T19:02:21.845Z",
+      "source": {
+        "file": "runs/2026-12-19/ledger.jsonl",
+        "line": 408,
+        "runId": "migrator:KaustubhUp025/keep-a-changelog:08d0df5"
+      }
+    },
+    {
+      "kind": "real",
+      "runId": "migrator:KaustubhUp025/keep-a-changelog:08d0df5",
+      "command": "migrate",
+      "model": "claude-haiku-5-5",
+      "usd": 0.002907,
+      "assumedUsd": null,
+      "listPriceUsd": null,
+      "priceSource": null,
+      "capUsd": null,
+      "at": "2026-12-20T11:08:38.575Z",
+      "source": {
+        "file": "runs/2026-12-20/ledger.jsonl",
+        "line": 33,
+        "runId": "migrator:KaustubhUp025/keep-a-changelog:08d0df5"
+      }
+    },
+    {
+      "kind": "real",
+      "runId": "migrator:KaustubhUp025/keep-a-changelog:08d0df5",
+      "command": "migrate",
+      "model": "claude-haiku-5-5",
+      "usd": 0.002871,
+      "assumedUsd": null,
+      "listPriceUsd": null,
+      "priceSource": null,
+      "capUsd": null,
+      "at": "2026-12-21T18:47:38.985Z",
+      "source": {
+        "file": "runs/2026-12-21/ledger.jsonl",
+        "line": 605,
+        "runId": "migrator:KaustubhUp025/keep-a-changelog:08d0df5"
+      }
+    },
+    {
+      "kind": "real",
+      "runId": "migrator:KaustubhUp025/keep-a-changelog:08d0df5",
+      "command": "migrate",
+      "model": "claude-haiku-5-5",
+      "usd": 0.005001,
+      "assumedUsd": null,
+      "listPriceUsd": null,
+      "priceSource": null,
+      "capUsd": null,
+      "at": "2026-12-21T18:47:43.559Z",
+      "source": {
+        "file": "runs/2026-12-21/ledger.jsonl",
+        "line": 611,
+        "runId": "migrator:KaustubhUp025/keep-a-changelog:08d0df5"
+      }
+    },
+    {
+      "kind": "real",
+      "runId": "migrator:KaustubhUp025/quote-selection:2779532",
+      "command": "night",
+      "model": "claude-haiku-5-5",
+      "usd": 0.002628,
+      "assumedUsd": null,
+      "listPriceUsd": null,
+      "priceSource": null,
+      "capUsd": 4.96,
+      "at": "2026-12-22T15:01:39.226Z",
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T142613Z-4597.jsonl",
+        "line": 349,
+        "runId": "migrator:KaustubhUp025/quote-selection:2779532"
+      }
+    },
+    {
+      "kind": "real",
+      "runId": "migrator:KaustubhUp025/quote-selection:2779532",
+      "command": "night",
+      "model": "claude-haiku-5-5",
+      "usd": 0.005175,
+      "assumedUsd": null,
+      "listPriceUsd": null,
+      "priceSource": null,
+      "capUsd": 4.96,
+      "at": "2026-12-22T15:01:43.966Z",
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T142613Z-4597.jsonl",
+        "line": 355,
+        "runId": "migrator:KaustubhUp025/quote-selection:2779532"
+      }
+    },
+    {
+      "kind": "real",
+      "runId": "diagnoser:KaustubhUp025/EX-Installer:d72aa13:auto",
+      "command": "night",
+      "model": null,
+      "usd": null,
+      "assumedUsd": 0.05,
+      "listPriceUsd": null,
+      "priceSource": null,
+      "capUsd": 4.96,
+      "at": "2026-12-22T15:13:03.441Z",
+      "source": {
+        "file": "runs/2026-12-22/night-20261222T142613Z-4597.jsonl",
+        "line": 873,
+        "runId": "diagnoser:KaustubhUp025/EX-Installer:d72aa13:auto"
+      }
+    }
+  ]
+}
