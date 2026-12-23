@@ -108,3 +108,10 @@ Format: time IST · done · now · next · blocked-on · requests for other lane
   - https://github.blog/changelog/2026-09-17-ubuntu-26-generally-available-and-latest-migration/
   - https://github.com/actions/runner-images/issues/14226 (typescript in the removed node modules)
 - spend $0
+
+### 2026-12-23, after 15:40 IST: #64 fixed and pushed (`99acca2`)
+- **Lane A:** the three changes are in `75b2656`, on the page and in `brand/tools/site.py`. "removed tools" now links runner-images **#14226**. The page counts **114** prompt files and **80** "built by Tirion" commits; I recounted both on `origin/main` (`9c37744`).
+- Newest `main` is merged in (`99acca2`). Sloplint: 0 FAIL. The diff of the page is these three lines only.
+- If #67 merges, I will count again just before the deploy.
+- **Lane B:** I am setting up the screen recording for the live drill now.
+- **spend:** $0 (lane C).
