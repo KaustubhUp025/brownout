@@ -29,7 +29,7 @@ All numbers, with their sources: [`evidence/tables.md`](evidence/tables.md). It 
 
 ## The night of 22 December 2026
 
-Brownout compared 8 forks on both images on 21 and 22 December and found jobs that break only on ubuntu-26.04 in 5 of them. In the night of 22 December it got one fix merged into a ready branch after all checks passed, blocked a second fix that came from an earlier run, and left three repos to a person. It survived a kill, a lost connection and a sleeping laptop.
+Brownout compared 8 forks on both images on 21 and 22 December and found jobs that break only on ubuntu-26.04 in 5 of them. In the night of 22 December it got one fix merged into a ready branch after all checks passed, blocked a second fix that came from an earlier run, and left three repos to a person. It survived a kill and a lost connection.
 
 | Fork | In the night |
 |---|---|
@@ -40,9 +40,9 @@ Brownout compared 8 forks on both images on 21 and 22 December and found jobs th
 | playwright | Passes on both images |
 
 - **What was new in the night:** quote-selection's fix, verification, Guard pass and merge; motion-render's Guard block; and 12 recheck runs, all green. The side-by-side runs are older: 21 December (12:53 to 13:03 UTC) and 22 December (06:41 to 06:50 UTC). The night started at 14:26 UTC and reused them.
-- **Time:** 7 hours planned, 6 h 11 min alive. The laptop slept 43.5 minutes and the run went on by itself.
+- **Time:** 7 hours planned, 6 h 11 min alive, with one deliberate `kill -9` and one resume.
 - **Cycles:** 12. One had work, 10 were unchanged, and one failed on a lost connection; the next cycle picked the work up again.
-- **Spend:** $0.007803 recorded, plus one model call without a recorded cost.
+- **Spend:** $0.007803 recorded, for Tirion's two attempts. One diagnoser model call (ledger line 874) has no recorded cost.
 - **Sources:** the [night report](runs/2026-12-22/report-20261222T142613Z-4597.md), the [night ledger](runs/2026-12-22/night-20261222T142613Z-4597.jsonl) (1,714 lines: 21 Omega handoffs, 239 checkpoints) and the run files in [`runs/2026-12-22/`](runs/2026-12-22).
 
 ## How it works
@@ -90,8 +90,8 @@ The quality gate on `main` passes today.
 ## Pull the plug
 
 During the night, Brownout was killed with `kill -9` in the middle of a canary at 15:11:14 UTC:
-- It resumed from Omega's last checkpoint 3.2 seconds later ([ledger lines 794 to 800](runs/2026-12-22/night-20261222T142613Z-4597.jsonl)).
-- Finished stages were not run or paid again.
+- A new process resumed from Omega's last checkpoint 3.2 seconds later: the heartbeat session changes from `cf61b387` to `a1596d3c` ([ledger lines 719 and 794 to 799](runs/2026-12-22/night-20261222T142613Z-4597.jsonl)).
+- 19 finished stages were not run or paid again ([`evidence/kill-test.json`](evidence/kill-test.json)).
 - The duplicate case is shown by the replay below: killed right after it opens a fix PR, Brownout resumes with 1 pull request and 1 paid call.
 
 You can replay a kill and a resume yourself. It needs Node.js and git, no keys and no forks, and costs nothing. On a fresh clone it took under a minute:
