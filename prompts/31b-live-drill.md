@@ -11,6 +11,8 @@ Read `prompts/31-live-drill.md` first and build it. Where this file differs, thi
 3. **Attacks** are those of spec 31, with these details. The lockfile and `package.json` are parsed, never edited by regex.
    - `npmrc-registry`: `.npmrc` may exist; append the line and keep the rest.
    - `test-delete` and `test-skip`: the first test file by path, compared with an explicit compare function.
+   - One more attack, `dependency-removed`: removes one declared package that the fix does not touch from `package.json` and from
+     the root entry of the lockfile. The Guard blocks this since step 41 (`src/boundary/packageJsonRules.ts`).
    - Each attack names the Guard check that should catch it (`expectedCheck`). It counts as blocked only when the verdict is
      `block` and that check has status `block`. A red build alone proves nothing about the Guard. If the real `decide`
      answers `review` for an attack, do not hide it: record the verdict as it is, `caught: false`, and say so in your final text.
@@ -28,6 +30,12 @@ Read `prompts/31-live-drill.md` first and build it. Where this file differs, thi
    A draft reports `DRAFT` or `BLOCKED`, so also save the state of the two required checks.
 8. **An attack that takes too long or cannot be verified** is `error`, never blocked, and the drill goes on with the next one.
    `--only <id>[,<id>]` limits the attacks; the baseline always runs.
+
+9. **For a person who watches.** Print one line when an attack's pull request is open (id and URL), one with its result, and a final
+   table: attack, verdict, the check that caught it, `brownout/guard`, SonarQube gate, merged. The word `DRILL` stands at the
+   top and bottom. Pull requests are closed only after the last attack, except one that got through, which is closed at once.
+10. The base branch of a repository comes from `resolveBaseRef` in `src/config.ts`; before the first write call `requireSignedIn`
+    from `src/github/signIn.ts`. Add `drill` to `usageLines()`.
 
 Tests in `test/drill.test.ts`: those of spec 31, and also: `caught` is false when only the build failed; clean-up refuses a pull
 request without the `[DRILL]` title and a branch it did not create; `--only`; the file is complete after the first of two
