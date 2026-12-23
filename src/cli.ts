@@ -16,6 +16,7 @@ import { MigrationResult, resumeMigratorWorkflow, runMigratorWorkflow } from "./
 import { DockerSandboxRunner } from "./sandbox/runner.js";
 import { DockerLockfileRegenerator } from "./boundary/lockfileRules.js";
 import { runPin } from "./crew/pinPr.js";
+import { runDrill } from "./replay/drill.js";
 import { runReadySetup } from "./crew/readySetup.js";
 import { runRemediation } from "./crew/remediate.js";
 import { resumeScoutWorkflow, runScoutWorkflow, writeScoutResult } from "./crew/scoutWorkflow.js";
@@ -225,6 +226,53 @@ async function runReadySetupCommand(options: Record<string, string>, require: st
   }
 }
 
+/** `brownout drill`: without --yes it only prints what it would open. */
+async function runDrillCommand(options: Record<string, string>, gh: GitHubClient, store: CheckpointStore, runsDir: string) {
+  const { repo, to, canary, migration, verification } = options;
+  if (!repo || !to || !canary || !migration || !verification) {
+    console.error("Error: --repo <owner/name>, --to <label>, --canary <file>, --migration <file> and --verification <file> are required for drill command.");
+    process.exit(1);
+  }
+  requireFiles(options, ["canary", "migration", "verification"]);
+  try {
+    if (options.only === "true") throw new Error("--only needs an attack id, or a comma-separated list of them.");
+    const ref = explicitRef(options);
+    const outcome = await runDrill({
+      repo,
+      to,
+      from: options.from,
+      canaryPath: canary,
+      migrationPath: migration,
+      verificationPath: verification,
+      gh,
+      runsDir,
+      ref,
+      yes: "yes" in options,
+      keep: "keep" in options,
+      only: options.only?.split(",").map((id) => id.trim()).filter(Boolean),
+      verify: (migrationPath, from) =>
+        runVerifierWorkflow({
+          migrationPath,
+          from,
+          pollIntervalMs: Number.parseInt(options["poll-seconds"] || "30", 10) * 1000,
+          timeoutMs: Number.parseInt(options["timeout-minutes"] || "90", 10) * 60 * 1000,
+          gateTimeoutMs: Number.parseInt(options["gate-timeout-minutes"] || "20", 10) * 60 * 1000,
+          gh,
+          sonar: new SonarCloudClient(process.env.SONAR_TOKEN),
+          store,
+          runsDir,
+          ref
+        })
+    });
+    if (outcome.file) console.log(`Drill record written to ${sanitizeTerminalOutput(outcome.file)}`);
+    process.exitCode = outcome.exitCode;
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.error(`Drill failed: ${sanitizeTerminalOutput(msg)}`);
+    process.exit(1);
+  }
+}
+
 /** The branch given with `--ref`, if any. */
 function explicitRef(options: Record<string, string>, key = "ref"): string | undefined {
   const value = options[key];
@@ -280,6 +328,7 @@ export function usageLines(): string[] {
     "  brownout verify --migration <file> [--from <label>] [--ref <branch>] [--poll-seconds 30] [--timeout-minutes 90] [--gate-timeout-minutes 20]",
     "  brownout remediate --verification <file> --migration <file>",
     "  brownout guard --verification <file> --migration <file> --canary <file> [--comment]",
+    "  brownout drill --repo <owner/name> --to <label> --canary <file> --migration <file> --verification <file> [--from <label>] [--only <id>[,<id>]] [--yes] [--keep] [--ref <branch>] [--poll-seconds 30] [--timeout-minutes 90] [--gate-timeout-minutes 20]",
     "  brownout provenance --guard <guard-file.json>",
     "  brownout evidence [--runs <dir>] [--out <dir>] [--offline]",
     "  brownout resume --run <runId>",
@@ -561,6 +610,8 @@ export async function main(args: string[] = process.argv.slice(2), deps: { gh?: 
       console.error(`Pin failed: ${sanitizeTerminalOutput(msg)}`);
       process.exit(1);
     }
+  } else if (command === "drill") {
+    await runDrillCommand(options, gh, store, runsDir);
   } else if (command === "ready-setup") {
     await runReadySetupCommand(options, repeatedOption(args, "require"), gh, runsDir);
   } else if (command === "verify") {
