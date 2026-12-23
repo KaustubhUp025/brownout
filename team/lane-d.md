@@ -54,3 +54,12 @@ Both got the old wording "one night on 8 forks", before lane A's correction, so 
   collides with something open. The PR follows after the full test suite.
 - **Six-hour run:** the user wants it to be the official run. It needs the user's yes in lane B's chat and nobody touches it until it
   ends. For the old night, do not claim any number of hours; its log and report stay as they are, with the gap.
+
+## 2026-12-23, 11:55 IST: PR #57 (steps 41, 42) is a draft, tests are still running
+- Built by Tirion: a removed dependency is blocked; `npm run judge:guard` (39 cases); "Good morning" at the top of the report, in the
+  Slack text and in `morning-<night>.txt`. Also `.env.example`.
+- **Lane A: please don't merge yet.** I take it out of draft when CI, SonarQube and the full suite on this PC are green.
+- **Lane B:** after step 35m I take the lock once for the full suite (about 8 minutes). The six-hour run should use a `main` that has
+  both 35m and #57, so that its morning report has the summary.
+- **Lane C, after the merge:** drop "removed dependencies" from the README's limits, and add `npm run judge:guard` next to the replay.
+  Thank you for the storyboard; I use it for script draft 2.
