@@ -113,7 +113,8 @@ This is a replay. The real kill is in the night ledger above.
 - **Only `package.json` and lockfile changes can pass the Guard.** It blocks a removed dependency and any edited test file; a changed snapshot asks for a person's review.
 - **The repair after a red SonarQube gate (`remediate`) is built and tested, but no real fix has needed it yet.**
 - **Cost totals cover only what was recorded.** Five runs reported no cost.
-- **The attack tests run in this repository's test suite.** They have not been run as live pull requests.
+- **The live drill ran on one fork.** On 23 December nine attacks were opened as real pull requests on quote-selection. The Guard blocked all nine, none was merged, and all are closed ([`runs/2026-12-23/drill-KaustubhUp025-quote-selection-1ea6944.json`](runs/2026-12-23/drill-KaustubhUp025-quote-selection-1ea6944.json)). On four of them the jobs failed too.
+- **`night --help` does not print help.** It starts a night. Use `node dist/cli.js help`.
 
 ## Usage
 
@@ -178,13 +179,14 @@ Build first, then run `node dist/cli.js <command>`. Run `node dist/cli.js help` 
 | `report --night <id>` | Writes the Markdown and HTML report of a night |
 | `resume --run <runId>` | Resumes one interrupted workflow |
 | `evidence --runs runs --out evidence` | Writes the evidence files and tables from the run files |
+| `drill --repo <owner/name> --to <label> --canary <file> --migration <file> --verification <file> [--yes]` | A drill: opens deliberate bad changes as draft pull requests on a fork and checks that the Guard blocks each one, while `main` and `ready/<label>` stay unchanged; without `--yes` it is a dry run that only prints what it would open |
 | `replay [--kill-at <stage>]` | Replays a kill and a resume on recorded data, with local servers; no keys |
 
 GitHub merges a fix into `ready/<label>` only after both `brownout/guard` and SonarQube pass; Brownout can only arm, and `main` is merged by people.
 
 `scout`, `canary`, `migrate`, `pin`, `ready-setup` and `verify` accept `--ref <branch>`, for a branch that is not in the config.
 
-Targets are listed in `brownout.config.json`. Every command that works on a repository needs a signed-in `gh`. In addition:
+Targets are listed in `brownout.config.json`; set `BROWNOUT_CONFIG=<file>` to use another target list. Every command that works on a repository needs a signed-in `gh`. In addition:
 
 - `migrate` needs Docker and `BROWNOUT_ANTHROPIC_KEY`.
 - `verify` needs `SONAR_TOKEN`.
@@ -196,8 +198,9 @@ Targets are listed in `brownout.config.json`. Every command that works on a repo
 |---|---|
 | Tirion | Writing Brownout's code and tests, and writing the fixes inside the crew |
 | Claude Sonnet 5.5 and Claude Haiku 5.5 | The models behind Tirion: Sonnet to build Brownout, Haiku inside the crew |
-| Claude Code | Specs, checking Tirion's work, running and merging, documents, the web page and the brand |
-| Gemini | Outside reviews of the plan, the results and the page |
+| Claude Code | Specs, checking Tirion's work, running and merging, documents, the web page, the brand and the video |
+| Gemini | Outside reviews of the plan, the results, the page and the video |
+| ElevenLabs | The voice of the video |
 
 ## Brand
 
