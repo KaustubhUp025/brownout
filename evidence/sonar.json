@@ -1,0 +1,130 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-22T21:26:13.766Z",
+  "generatedFrom": {
+    "runsDir": "runs",
+    "commit": "55b4e5bc135aa104a112b90340a15d9280a003ce"
+  },
+  "records": [
+    {
+      "kind": "real",
+      "where": "brownout",
+      "repo": "KaustubhUp025/brownout",
+      "pr": 1,
+      "rules": [],
+      "before": {
+        "gate": "ERROR",
+        "issues": null,
+        "analysisId": null,
+        "sha": "62830cfc52062f1f7ae5ec4c3c98713ad2d9bca3"
+      },
+      "after": {
+        "gate": "OK",
+        "issues": null,
+        "analysisId": null,
+        "sha": "fefc16e9cc5fcb38fd3c9e686198e5331e068922"
+      },
+      "fixedBy": "tirion",
+      "source": {
+        "file": "git log",
+        "commit": "96424de6b46f6bf156d79b6b59974754c94e57f4"
+      }
+    },
+    {
+      "kind": "real",
+      "where": "brownout",
+      "repo": "KaustubhUp025/brownout",
+      "pr": 9,
+      "rules": [],
+      "before": {
+        "gate": "ERROR",
+        "issues": null,
+        "analysisId": null,
+        "sha": "0d2c5b3959eb5db4c6f689415b8589bff7d8f00b"
+      },
+      "after": {
+        "gate": "OK",
+        "issues": null,
+        "analysisId": null,
+        "sha": "abb4cd81a3736ccf62f6b9756ba0b61cb84fc2b3"
+      },
+      "fixedBy": "tirion",
+      "source": {
+        "file": "git log",
+        "commit": "68216da9684fc5d9db837172f496295736c65083"
+      }
+    },
+    {
+      "kind": "real",
+      "where": "brownout",
+      "repo": "KaustubhUp025/brownout",
+      "pr": 11,
+      "rules": [],
+      "before": {
+        "gate": "ERROR",
+        "issues": null,
+        "analysisId": null,
+        "sha": "340c5531d94b4994dd35acb51efc12fa8bf4f26b"
+      },
+      "after": {
+        "gate": "OK",
+        "issues": null,
+        "analysisId": null,
+        "sha": "003473d3c63cbacbf7d7adc98278384974db4e79"
+      },
+      "fixedBy": "tirion",
+      "source": {
+        "file": "git log",
+        "commit": "931a64a8b8c17551f9457146c692f8f89a30a2ce"
+      }
+    },
+    {
+      "kind": "real",
+      "where": "brownout",
+      "repo": "KaustubhUp025/brownout",
+      "pr": 16,
+      "rules": [],
+      "before": {
+        "gate": "ERROR",
+        "issues": null,
+        "analysisId": null,
+        "sha": "63274ddff2aaa14b86856a9cd5c81571584e0e31"
+      },
+      "after": {
+        "gate": "OK",
+        "issues": null,
+        "analysisId": null,
+        "sha": "ac7ee17b87854144eb1ee116860f00bcf7771ae2"
+      },
+      "fixedBy": "tirion",
+      "source": {
+        "file": "git log",
+        "commit": "63274ddff2aaa14b86856a9cd5c81571584e0e31"
+      }
+    },
+    {
+      "kind": "real",
+      "where": "brownout",
+      "repo": "KaustubhUp025/brownout",
+      "pr": 40,
+      "rules": [],
+      "before": {
+        "gate": "ERROR",
+        "issues": null,
+        "analysisId": null,
+        "sha": "b397bd5c3b5026666e8a3cdad1750db655f4c1e3"
+      },
+      "after": {
+        "gate": "OK",
+        "issues": null,
+        "analysisId": null,
+        "sha": "c1edf32bc16bced6b3901d88139afc997fccac83"
+      },
+      "fixedBy": "tirion",
+      "source": {
+        "file": "git log",
+        "commit": "3fe194bd01d5b8e5e11fce29655a413742594e02"
+      }
+    }
+  ]
+}

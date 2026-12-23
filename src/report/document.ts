@@ -47,6 +47,7 @@ function passNote(result: TargetResult): string | undefined {
   if (fix?.outcome === "merged") {
     return fix.headMatches && fix.forkMainUnchanged ? undefined : `the merge of the fix for ${repo} needs a look`;
   }
+  if (fix?.outcome === "closed") return `the fix pull request for ${repo} was closed without a merge`;
   if (result.stages.guard?.data?.armed !== true) return VERDICT_NOTES.pass(repo);
   if (!fix || fix.outcome === "unknown") return `the fix pull request for ${repo} is armed; its merge state was not read from GitHub`;
   return `the fix pull request for ${repo} is armed and GitHub has not merged it yet`;
@@ -208,6 +209,7 @@ function mergedState(record: Record<string, any>, fix: MergedProvenance): string
 /** Armed, merged (as GitHub says now) or not armed and why. */
 function armState(record: Record<string, any>, fix: Provenance | undefined): string {
   if (fix?.outcome === "merged") return mergedState(record, fix);
+  if (fix?.outcome === "closed") return fix.closedAt ? `closed without a merge at ${fix.closedAt}` : "closed without a merge";
   if (record.armed !== true) return `not armed: ${value(record.notArmedReason)}`;
   if (!fix) return "armed";
   return fix.outcome === "unknown" ? "armed (merge state not read from GitHub)" : "armed, not merged yet";

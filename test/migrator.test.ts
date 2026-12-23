@@ -76,7 +76,45 @@ const REAL_FIX_SURFACE: NonNullable<Diagnosis["fixSurface"]> = [
   { path: ".github/workflows/ci.yml", line: 80, declared: "run: npx playwright test test/visual/a11y.spec.js --project=chromium", kind: "run-step" }
 ];
 
-async function setupMigration(name: string, fixSurface: NonNullable<Diagnosis["fixSurface"]>) {
+interface MigrationExtras {
+  /** Fields that replace those of the diagnosis. */
+  diagnosis?: Record<string, unknown>;
+  /** What the fake lockfile regenerator returns. */
+  lockfile?: string;
+}
+
+// Shaped like the real diagnosis of a removed tool: only npm scripts call it.
+const REMOVED_TOOL_FIX_SURFACE: NonNullable<Diagnosis["fixSurface"]> = [
+  { path: "package.json", line: 6, declared: "tsc --noEmit", kind: "npm-script" },
+  { path: "package.json", line: 7, declared: "tsc -p tsconfig.build.json", kind: "npm-script" }
+];
+const REMOVED_TOOL_DIAGNOSIS = {
+  failedStep: "Typecheck",
+  component: "typescript",
+  kind: "removed-tool",
+  evidence: ["tsc: command not found"],
+  candidatePackage: "typescript",
+  candidateVersion: "7.0.2"
+};
+
+/** The fixture's own lockfile, plus exactly what `npm install typescript@7.0.2 --save-dev` adds. */
+function lockWithTypescript(): string {
+  const lock = JSON.parse(fs.readFileSync("test/fixtures/keep-a-changelog.package-lock.json", "utf8"));
+  lock.packages[""].devDependencies.typescript = "7.0.2";
+  lock.packages["node_modules/typescript"] = {
+    version: "7.0.2",
+    resolved: "https://registry.npmjs.org/typescript/-/typescript-7.0.2.tgz",
+    integrity: "sha512-dHlwZXNjcmlwdA==",
+    dev: true
+  };
+  return JSON.stringify(lock, null, 2);
+}
+
+async function setupMigration(
+  name: string,
+  fixSurface: NonNullable<Diagnosis["fixSurface"]>,
+  extras: MigrationExtras = {}
+) {
   const tmpDir = path.join(os.tmpdir(), `brownout-${name}-${Date.now()}`);
   const { remoteUrl, baseSha } = await setupTestGitRepo(tmpDir);
 
@@ -99,7 +137,8 @@ async function setupMigration(name: string, fixSurface: NonNullable<Diagnosis["f
         confidence: 0.95,
         evidence: ["ERROR: Playwright does not support chromium on ubuntu26.04-x64"],
         fixSurface,
-        candidateVersion: "1.61.0"
+        candidateVersion: "1.61.0",
+        ...extras.diagnosis
       }]
     })
   );
@@ -113,11 +152,11 @@ async function setupMigration(name: string, fixSurface: NonNullable<Diagnosis["f
     gh,
     store: new CheckpointStore({ stateDir }),
     runsDir,
-    lockfileRegenerator: new FakeLockfileRegenerator(),
+    lockfileRegenerator: new FakeLockfileRegenerator(extras.lockfile),
     sandboxRunner,
     wait: async () => {}
   };
-  const branchName = `tm/fix/${baseSha.slice(0, 7)}/playwright-ubuntu-26.04`;
+  const branchName = `tm/fix/${baseSha.slice(0, 7)}/${String(extras.diagnosis?.component ?? "playwright")}-ubuntu-26.04`;
   const readLedger = (): Array<{ step: string; event: string; data: any }> =>
     fs.readdirSync(runsDir).flatMap((date) => {
       const file = path.join(runsDir, date, "ledger.jsonl");
@@ -234,6 +273,59 @@ describe("Migrator Module Tests", () => {
 
       expect(outcome.result?.outcome).toBe("needs-human");
       expect(outcome.result?.summary).toContain("Only a workflow change could fix this");
+      expect(m.gh.prs.size).toBe(0);
+      expect(await m.gh.getRef(m.remoteUrl, m.branchName)).toBeNull();
+    } finally {
+      delete process.env.FAKE_TIRION_MODE;
+      fs.rmSync(m.tmpDir, { recursive: true, force: true });
+    }
+  }, 30000);
+
+  it("a removed-npm-tool fix with only npm-script items reaches a pushed branch and a draft PR for review", async () => {
+    const m = await setupMigration("removed-tool", REMOVED_TOOL_FIX_SURFACE, {
+      diagnosis: REMOVED_TOOL_DIAGNOSIS,
+      lockfile: lockWithTypescript()
+    });
+    const runAttempt = scriptModes(m.sandboxRunner, ["add-typescript"]);
+
+    try {
+      const outcome = await runMigratorWorkflow(m.options);
+
+      expect(outcome.status).toBe("succeeded");
+      expect(outcome.result?.outcome).toBe("done");
+      expect(outcome.result?.recipe).toBe("removed-npm-tool");
+      expect(outcome.result?.tier).toBe("human-review");
+      expect(outcome.result?.violations).toEqual([]);
+      expect(outcome.result?.prNumber).toBeGreaterThan(0);
+      expect(m.gh.prs.size).toBe(1);
+      expect(m.gh.prs.get(outcome.result!.prNumber)?.draft).toBe(true);
+      expect(await m.gh.getRef(m.remoteUrl, m.branchName)).not.toBeNull();
+      const changed = await execFileAsync("git", ["diff", "--name-only", await m.gh.resolveRef(m.remoteUrl, "main"), `refs/heads/${m.branchName}`], {
+        cwd: m.remoteUrl
+      });
+      expect(changed.stdout.trim().split(/\r?\n/).sort((a, b) => a.localeCompare(b))).toEqual(["package-lock.json", "package.json"]);
+      expect(runAttempt).toHaveBeenCalledTimes(1);
+    } finally {
+      delete process.env.FAKE_TIRION_MODE;
+      fs.rmSync(m.tmpDir, { recursive: true, force: true });
+    }
+  }, 30000);
+
+  it("a removed-npm-tool fix that also edits .github/ gives needs-human, names the file and pushes nothing", async () => {
+    const m = await setupMigration("removed-tool-workflow", REMOVED_TOOL_FIX_SURFACE, {
+      diagnosis: REMOVED_TOOL_DIAGNOSIS,
+      lockfile: lockWithTypescript()
+    });
+    process.env.FAKE_TIRION_MODE = "add-typescript-edit-workflow";
+
+    try {
+      const outcome = await runMigratorWorkflow(m.options);
+
+      expect(outcome.result?.outcome).toBe("needs-human");
+      expect(outcome.result?.recipe).toBe("removed-npm-tool");
+      expect(outcome.result?.summary).toContain(".github/workflows/ci.yml");
+      expect(outcome.result?.violations?.join(" ")).toContain("workflow.agent-edit-forbidden");
+      expect(outcome.result?.reason).toBe(outcome.result?.summary);
       expect(m.gh.prs.size).toBe(0);
       expect(await m.gh.getRef(m.remoteUrl, m.branchName)).toBeNull();
     } finally {

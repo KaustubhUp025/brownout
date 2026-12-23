@@ -276,7 +276,7 @@ function listChangedFiles(changeSet?: ChangeSet): string[] {
 }
 
 /** Returns why a human is needed, or undefined when the migration can continue normally. */
-function needsHumanReason(diagnosis?: Diagnosis, boundaryRes?: BoundaryResult): string | undefined {
+function needsHumanReason(recipe: FixRecipe, diagnosis?: Diagnosis, boundaryRes?: BoundaryResult): string | undefined {
   const reasons: string[] = [];
 
   const workflowEdits = listChangedFiles(boundaryRes?.changeSet).filter(
@@ -286,7 +286,8 @@ function needsHumanReason(diagnosis?: Diagnosis, boundaryRes?: BoundaryResult): 
     reasons.push(`The agent changed files under .github/, which is forbidden: ${workflowEdits.join(", ")}.`);
   }
 
-  const noDependency = noDependencyReason(diagnosis);
+  // Only a dependency recipe needs a dependency item; the fix surface of `removed-npm-tool` is npm scripts by design.
+  const noDependency = recipe.surfaceKind === "dependency" ? noDependencyReason(diagnosis) : undefined;
   if (noDependency) reasons.push(noDependency);
 
   if (reasons.length === 0) return undefined;
@@ -518,13 +519,13 @@ export function createMigratorTools({
           cleanUp: () => cleanWorkCopy(snapshotDir, workDir, ledger),
           checkWork: () =>
             checkBoundary({ snapshotDir, workDir, fixSurface: diagnosis.fixSurface, recipe, allowTestRegistry, lockfileRegenerator, expectedVersion: diagnosis.candidateVersion }),
-          needsPerson: (boundary) => needsHumanReason(diagnosis, boundary) !== undefined,
+          needsPerson: (boundary) => needsHumanReason(recipe, diagnosis, boundary) !== undefined,
           mayPay,
           wait,
           hintModel
         });
 
-        const humanReason = needsHumanReason(diagnosis, boundaryRes);
+        const humanReason = needsHumanReason(recipe, diagnosis, boundaryRes);
         const changedFiles = listChangedFiles(boundaryRes.changeSet).map(sanitizeTerminalOutput);
         const violations = boundaryRes.violations.map(sanitizeTerminalOutput);
         if (humanReason) {
@@ -584,7 +585,7 @@ export function createMigratorTools({
 
       ledger.append("check_boundary", "completed", { ok: res.ok, violations: res.violations, tier: res.tier });
       if (!res.ok) {
-        if (needsHumanReason(diagnosis, res)) {
+        if (needsHumanReason(recipe, diagnosis, res)) {
           return { ...res, outcome: "needs-human" } as unknown as JsonObject;
         }
         throw new Error(`Migrator boundary check failed: ${res.violations.join("; ")}`);
@@ -607,7 +608,8 @@ export function createMigratorTools({
       runKey: "string",
       tirionResult: "object",
       boundaryResult: "object",
-      diagnosis: "object"
+      diagnosis: "object",
+      recipe: "string"
     },
     execute: async (input: Record<string, unknown>) => {
       const cleanDir = String(input.cleanDir);
@@ -625,7 +627,7 @@ export function createMigratorTools({
       const diagnosis = input.diagnosis as Diagnosis;
       const proposedOutcome = String(input.outcome ?? "");
 
-      if (proposedOutcome === "needs-human" || needsHumanReason(diagnosis, boundaryResult)) {
+      if (proposedOutcome === "needs-human" || needsHumanReason(recipeOfInput(input, diagnosis), diagnosis, boundaryResult)) {
         const proposedDiff = createSanitizedDiff(boundaryResult.changeSet);
         ledger.append("save_patch", "completed", { headSha: baseSha, outcome: "needs-human", tier: boundaryResult.tier });
         return {
@@ -855,8 +857,9 @@ export function createMigratorTools({
         typeof text === "string" && text ? sanitizeTerminalOutput(text) : undefined;
       const tirionSummary = tirionText(tirionResult.outcome?.summary);
       const tirionReason = tirionText(tirionResult.outcome?.reason);
+      const recipe = recipeOfInput(input, input.diagnosis as Diagnosis);
       const humanReason = outcome === "needs-human"
-        ? needsHumanReason(input.diagnosis as Diagnosis, boundaryResult)
+        ? needsHumanReason(recipe, input.diagnosis as Diagnosis, boundaryResult)
         : undefined;
       const summary = outcome === "needs-human"
         ? (humanReason ?? "A human is needed. Nothing was committed or pushed.")
@@ -881,7 +884,7 @@ export function createMigratorTools({
         summary,
         migratedAt: new Date().toISOString(),
         outcome: outcome as MigrationResult["outcome"],
-        recipe: recipeOfInput(input, input.diagnosis as Diagnosis).id,
+        recipe: recipe.id,
         proposedDiff: createSanitizedDiff(boundaryResult.changeSet),
         reason: humanReason ?? tirionReason,
         violations: (boundaryResult.violations ?? []).map(sanitizeTerminalOutput),
@@ -965,7 +968,8 @@ export function buildMigratorWorkflow() {
           runKey: "{{input.runKey}}",
           tirionResult: "{{nodes.run_tirion.content.tirionResult}}",
           boundaryResult: "{{nodes.run_tirion.content.boundaryResult}}",
-          diagnosis: "{{nodes.load_diagnosis.content.diagnosis}}"
+          diagnosis: "{{nodes.load_diagnosis.content.diagnosis}}",
+          recipe: "{{input.recipe}}"
         }
       }),
       toolStep("push_branch", "migrator_push_branch", {

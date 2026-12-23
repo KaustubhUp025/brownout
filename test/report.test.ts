@@ -3,10 +3,10 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Provenance } from "../src/guard/provenance.js";
-import { attentionLine } from "../src/report/document.js";
+import { attentionLine, buildDocument } from "../src/report/document.js";
 import type { TargetResult } from "../src/report/facts.js";
 import { forAPerson } from "../src/report/forAPerson.js";
-import { safeUrl } from "../src/report/render.js";
+import { renderMarkdown, safeUrl } from "../src/report/render.js";
 import { createReport, slackSummary } from "../src/report/report.js";
 import { newWorld, startNight } from "./fakes/nightScenario.js";
 
@@ -174,6 +174,31 @@ describe("report", () => {
       const note = "Needs your attention: the fix pull request for o/r is waiting for your review.";
       expect((await lineFor({ armed: false, notArmedReason: "x" }, { outcome: "waiting", autoMerge: false })).line).toBe(note);
       expect((await lineFor({})).line).toBe(note);
+    });
+
+    it("says a fix pull request was closed without a merge, armed or not", async () => {
+      const note = "the fix pull request for o/r was closed without a merge";
+      for (const guard of [{ armed: true }, { armed: false, notArmedReason: "x" }]) {
+        const { line, slack } = await lineFor(guard, { outcome: "closed", closedAt: "2026-12-21T10:00:00Z" });
+        expect(line).toBe(`Needs your attention: ${note}.`);
+        expect(slack).toContain(note);
+      }
+    });
+
+    it("says closed without a merge in the Two keys line, with the time when it is recorded", async () => {
+      const twoKeys = async (guard: object, fix: Provenance) => {
+        const { facts } = await reportOf({ guard: { verdict: "pass", checks: [], ...guard } });
+        facts.results[0].fix = fix;
+        return renderMarkdown(buildDocument(facts)).split("\n").find((l) => l.includes("Two keys:")) ?? "";
+      };
+      for (const guard of [{ armed: true }, { armed: false, notArmedReason: "x" }]) {
+        const withTime = await twoKeys(guard, { outcome: "closed", closedAt: "2026-12-21T10:00:00Z" });
+        expect(withTime).toMatch(/, closed without a merge at 2026-12-21T10:00:00Z$/);
+        const without = await twoKeys(guard, { outcome: "closed" });
+        expect(without).toMatch(/, closed without a merge$/);
+        expect(without).not.toContain("not armed");
+        expect(without).not.toContain("not merged yet");
+      }
     });
   });
 
