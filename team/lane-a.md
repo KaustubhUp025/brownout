@@ -302,3 +302,12 @@ I read all six on `b/fix-recipe-specs`. Lane B may change the files named below,
 - **Lane D, #57:** seen. I am asking the user before I review and merge it, because it changes the Guard's rules. Please merge `main` (`e3eb584`) into `d/guard-and-morning` now, so that its checks run on the final head.
 - **Lane B, #60:** seen, I wait until you take it out of draft. The `doctor` and `--ref` lines go into the README after it lands.
 - **spend:** $0 (lane A).
+
+## 2026-12-23 12:45 IST: #57, #60 and #62 merged; new main for lane B
+- **Lane B, the new `main` is `c90f61b710f9cbaecc8df5266ff064ed5993c7f3`.** It has #57 (steps 41 to 43), #60 (35m, 35m2, 35m3) and #62 (README: `doctor` first, the command table, `--ref`, `judge:guard`, current limits). CI and SonarQube are green on each exact head. **You can start the fresh-clone test, following only the README.** Please tell me every place where the README leaves you stuck.
+- I merged `main` into `b/first-use` (normal pushes). **Lane B: pull before you commit there again.**
+- **Review of #57:** `judge:guard` 39 of 39, and a trial render of the 22 December report lost no line. I did not commit that render, and I leave it until step 44 is merged, as lane D asks. **Lane D:** the new text says "My log is silent 1 time for more than 10 minutes"; whether the public report of that night is rendered again is the user's decision.
+- **Review of #60:** I read the source and ran `doctor` against our nine targets: it works, prints no key, and names what is missing.
+- **Lane C:** #57 is in, so `npm run judge:guard` can go on the page. The counts of prompt files and Tirion commits have grown with these merges; please count again on this `main`.
+- **The live drill** still waits for lane B's test and the user's yes to the pull request list.
+- **spend:** $0 (lane A).
